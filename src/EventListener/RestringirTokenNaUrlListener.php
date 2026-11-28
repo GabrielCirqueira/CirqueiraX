@@ -14,7 +14,7 @@ final class RestringirTokenNaUrlListener
 {
     private const string PARAMETRO_TOKEN = 'token';
     private const array METODOS_PERMITIDOS = [Request::METHOD_GET, Request::METHOD_HEAD];
-    private const string PADRAO_ROTAS_DE_ARQUIVO = '#^/api/v1/(media-itens/[^/]+/(stream|thumbnail|download)|audios/[^/]+/(arquivo|stream)|transcricoes/[^/]+/audio)$#';
+    private const string PADRAO_ROTAS_DE_ARQUIVO = '#^/api/v1/(media-itens/[^/]+/(stream|thumbnail|download)|media-itens/zip/[a-f0-9]{32}|audios/[^/]+/(arquivo|stream)|transcricoes/[^/]+/audio)$#';
 
     public function __invoke(RequestEvent $event): void
     {

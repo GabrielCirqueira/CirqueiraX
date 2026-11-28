@@ -114,7 +114,7 @@ Fica em `useFilaDownloadsStore`, com Zustand persistido na chave `cirqueirax-fil
 | **Categorizar** | Aplica a categoria e dispara distribuição e envio |
 | **Remover categoria** | Veja [CATEGORIAS_E_REGRAS.md](CATEGORIAS_E_REGRAS.md#5-trocar-ou-remover-categoria) |
 | **Rebaixar** | Veja [RETENCAO_E_LIMPEZA.md](RETENCAO_E_LIMPEZA.md#4-rebaixar) |
-| **Baixar .zip** | `POST /api/v1/media-itens/zip` guarda a seleção por 15 min e devolve um id; o navegador baixa `GET /api/v1/media-itens/zip/{id}?token=`. O .zip é montado enquanto é enviado, sem compressão e com ZIP64 acima de 4 GB, e o tamanho exato vai no `Content-Length`. Até 500 itens |
+| **Baixar .zip** | `POST /api/v1/media-itens/zip` guarda a seleção por 15 min e devolve um id; o navegador baixa `GET /api/v1/media-itens/zip/{id}?token=`. O .zip é montado enquanto é enviado, sem compressão e com ZIP64 acima de 4 GB, e o tamanho exato vai no `Content-Length`. Até 500 itens. A rota está na lista do `RestringirTokenNaUrlListener`, que só aceita `?token=` em rotas de arquivo |
 | **Apagar** | Remove registro e arquivo |
 
 ### Distribuir horários (`ModalDistribuirHorariosLote`)
