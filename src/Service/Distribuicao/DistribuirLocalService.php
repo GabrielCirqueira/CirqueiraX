@@ -12,6 +12,7 @@ use App\Interface\ArmazenamentoInterface;
 use App\Repository\CategoriaRepository;
 use App\Repository\MediaItemRepository;
 use App\Service\MediaItem\AplicarMetadataArquivoService;
+use App\Service\MediaItem\Upload\ArmazemSessoesUploadService;
 use App\Support\TextoUtil;
 
 final readonly class DistribuirLocalService
@@ -21,9 +22,11 @@ final readonly class DistribuirLocalService
         private CategoriaRepository $categoriaRepository,
         private ArmazenamentoInterface $armazenamentoClient,
         private AplicarMetadataArquivoService $aplicarMetadataArquivoService,
+        private ArmazemSessoesUploadService $armazemSessoesUpload,
         private string $mediaStoragePath = './var/storage',
         private string $projectDir = '',
-    ) {}
+    ) {
+    }
 
     public function executar(string $mediaItemUuid): MediaItem
     {
@@ -49,14 +52,14 @@ final readonly class DistribuirLocalService
 
         $baseStorage = $this->resolverBaseStorage();
 
-        $diretorioDestino = rtrim($baseStorage, '/') . '/' . $categoria->diretorioRelativo();
+        $diretorioDestino = rtrim($baseStorage, '/').'/'.$categoria->diretorioRelativo();
         $this->armazenamentoClient->criarDiretorio($diretorioDestino);
 
         $nomeArquivo = basename((string) $caminhoOrigem);
-        $caminhoDestinoFinal = $diretorioDestino . '/' . $nomeArquivo;
+        $caminhoDestinoFinal = $diretorioDestino.'/'.$nomeArquivo;
 
         if ($caminhoOrigem !== $caminhoDestinoFinal) {
-            $this->armazenamentoClient->copiar((string) $caminhoOrigem, $caminhoDestinoFinal);
+            $this->levarParaCategoria((string) $caminhoOrigem, $caminhoDestinoFinal);
         }
 
         $mediaItem->setCaminhoLocal($caminhoDestinoFinal);
@@ -68,14 +71,31 @@ final readonly class DistribuirLocalService
         return $mediaItem;
     }
 
+    /**
+     * Arquivo que já está no armazenamento (pasta de espera do envio manual ou outra categoria) é movido,
+     * para não deixar uma cópia de gigas para trás. O que vem de fora (ex.: var/downloads) continua copiado,
+     * porque a origem ainda é usada pela tela de Downloads.
+     */
+    private function levarParaCategoria(string $caminhoOrigem, string $caminhoDestino): void
+    {
+        $dentroDoArmazenamento = str_starts_with($caminhoOrigem, rtrim($this->resolverBaseStorage(), '/').'/');
+        if ($dentroDoArmazenamento || $this->armazemSessoesUpload->ehArquivoDoUpload($caminhoOrigem)) {
+            $this->armazenamentoClient->mover($caminhoOrigem, $caminhoDestino);
+
+            return;
+        }
+
+        $this->armazenamentoClient->copiar($caminhoOrigem, $caminhoDestino);
+    }
+
     private function resolverBaseStorage(): string
     {
         $baseStorage = str_starts_with($this->mediaStoragePath, '/')
             ? $this->mediaStoragePath
-            : rtrim($this->projectDir, '/') . '/' . ltrim($this->mediaStoragePath, './');
+            : rtrim($this->projectDir, '/').'/'.ltrim($this->mediaStoragePath, './');
 
-        if (!is_dir($baseStorage) && '' !== $this->projectDir && is_dir($this->projectDir . '/var/storage')) {
-            return $this->projectDir . '/var/storage';
+        if (!is_dir($baseStorage) && '' !== $this->projectDir && is_dir($this->projectDir.'/var/storage')) {
+            return $this->projectDir.'/var/storage';
         }
 
         return $baseStorage;

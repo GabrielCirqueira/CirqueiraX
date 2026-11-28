@@ -8,18 +8,11 @@ import {
 } from '@/features/downloads-video/api'
 import { AppContainer } from '@/layouts'
 import { addToast } from '@/shared/components/ui/toaster'
-import {
-  Badge,
-  Box,
-  Button,
-  Dialog,
-  Flex,
-  HStack,
-  Portal,
-  Text,
-  VStack,
-} from '@chakra-ui/react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMountEffect, useSEO, useUpdateEffect } from '@/shared/hooks'
+import { usuarioPossuiPermissao } from '@/shared/utils/funcionalidadesSistema'
+import { useAuthStore } from '@/stores'
+import { Badge, Box, Button, Dialog, Flex, HStack, Portal, Text, VStack } from '@chakra-ui/react'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle,
   ArrowLeft,
@@ -29,20 +22,22 @@ import {
   UploadCloud,
   Zap,
 } from 'lucide-react'
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useSEO } from '@/shared/hooks'
-import { usuarioPossuiPermissao } from '@/shared/utils/funcionalidadesSistema'
-import { useAuthStore } from '@/stores'
 import { DropzoneUpload } from './components/DropzoneUpload'
+import { FilaEnvio } from './components/FilaEnvio'
 import { FilaTriagemUpload } from './components/FilaTriagemUpload'
 import { ModalConfirmarSincronizacaoDuplicado } from './components/ModalConfirmarSincronizacaoDuplicado'
-import { useUploadManual } from './hooks/useUploadManual'
+import { estaConcluido, useUploadManual } from './hooks/useUploadManual'
+import { arquivoAceito } from './utils/arquivosUpload'
+
+const ITENS_POR_PAGINA_TRIAGEM = 60
 
 const UploadManual = memo(function UploadManual() {
   useSEO({
     title: 'Upload Manual & Triagem',
-    description: 'Envio manual de arquivos, detecção de duplicados e distribuição automática em lotes.',
+    description:
+      'Envio manual de arquivos, detecção de duplicados e distribuição automática em lotes.',
     keywords: 'upload manual, triagem de midias, cirqueirax',
   })
 
@@ -50,6 +45,7 @@ const UploadManual = memo(function UploadManual() {
   const podeGoogleFotos = usuarioPossuiPermissao(usuario, 'google_fotos')
   const queryClient = useQueryClient()
   const [filtroStatus, setFiltroStatus] = useState<string>('todos')
+  const [filtroTipo, setFiltroTipo] = useState<'todos' | 'imagem' | 'video'>('todos')
   const [busca, setBusca] = useState<string>('')
   const [selecionados, setSelecionados] = useState<string[]>([])
   const [modalConfirmarApagar, setModalConfirmarApagar] = useState(false)
@@ -57,24 +53,32 @@ const UploadManual = memo(function UploadManual() {
 
   const {
     fila,
+    resumo,
     estaProcessando,
     categoriaPadraoId,
     itemDuplicadoPendente,
     sincronizandoDuplicado,
     setCategoriaPadraoId,
     adicionarArquivos,
-    removerArquivo,
+    removerArquivos,
     atualizarCategoriaItem,
-    aplicarCategoriaParaTodos,
-    aplicarCategoriaParaSelecionados,
+    aplicarCategoria,
     aplicarCategoriaParaSemCategoria,
     limparConcluidos,
     enviarTodosPendentes,
+    enviarItens,
     reenviarItemIndividual,
+    cancelarItem,
+    pararTudo,
     abrirConfirmacaoDuplicado,
     fecharConfirmacaoDuplicado,
     confirmarSincronizacaoDuplicado,
   } = useUploadManual()
+
+  const concluidosNaFila = fila.filter(estaConcluido).length
+  useUpdateEffect(() => {
+    queryClient.invalidateQueries({ queryKey: ['media-itens'] })
+  }, [concluidosNaFila])
 
   const { data: categorias = [] } = useQuery({
     queryKey: ['categorias'],
@@ -86,22 +90,33 @@ const UploadManual = memo(function UploadManual() {
     isLoading: carregandoMedia,
     isFetching,
     refetch,
-  } = useQuery({
-    queryKey: ['media-itens', 'upload-manual', filtroStatus, busca],
-    queryFn: () =>
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: ['media-itens', 'upload-manual', filtroStatus, busca, filtroTipo],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
       listarMediaItens({
         origem: 'manual',
+        tipo: filtroTipo === 'todos' ? undefined : filtroTipo,
         status:
           filtroStatus === 'todos' || filtroStatus === 'sem_categoria' ? undefined : filtroStatus,
         categoriaId: filtroStatus === 'sem_categoria' ? 'none' : undefined,
         busca: busca.trim() || undefined,
-        porPagina: 50,
+        pagina: pageParam,
+        porPagina: ITENS_POR_PAGINA_TRIAGEM,
       }),
+    getNextPageParam: (ultima, todas) =>
+      todas.length * ITENS_POR_PAGINA_TRIAGEM < ultima.total ? todas.length + 1 : undefined,
   })
 
-  const itensMedia = useMemo(() => respostaMedia?.data ?? [], [respostaMedia])
+  const itensMedia = useMemo(
+    () => respostaMedia?.pages.flatMap((p) => p.data) ?? [],
+    [respostaMedia]
+  )
 
-  const totalTriagem = itensMedia.length
+  const totalTriagem = respostaMedia?.pages[0]?.total ?? 0
   const semCategoriaCount = useMemo(
     () => itensMedia.filter((i) => !i.categoriaId).length,
     [itensMedia]
@@ -115,7 +130,10 @@ const UploadManual = memo(function UploadManual() {
     [itensMedia]
   )
 
-  useEffect(() => {
+  const adicionarArquivosRef = useRef(adicionarArquivos)
+  adicionarArquivosRef.current = adicionarArquivos
+
+  useMountEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
       if (
         document.activeElement instanceof HTMLInputElement ||
@@ -124,25 +142,19 @@ const UploadManual = memo(function UploadManual() {
         return
       }
 
-      if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length > 0) {
+      if (e.clipboardData?.files && e.clipboardData.files.length > 0) {
         const files = Array.from(e.clipboardData.files)
-        const mediaFiles = files.filter(
-          (f) => f.type.startsWith('image/') || f.type.startsWith('video/')
-        )
+        const mediaFiles = files.filter(arquivoAceito)
         if (mediaFiles.length > 0) {
           e.preventDefault()
-          adicionarArquivos(mediaFiles)
-          addToast({
-            title: `${mediaFiles.length} mídia(s) colada(s) via clipboard!`,
-            color: 'success',
-          })
+          adicionarArquivosRef.current(mediaFiles)
         }
       }
     }
 
     window.addEventListener('paste', handlePaste)
     return () => window.removeEventListener('paste', handlePaste)
-  }, [adicionarArquivos])
+  })
 
   const mutationClassificar = useMutation({
     mutationFn: ({ uuid, categoriaId }: { uuid: string; categoriaId: string }) =>
@@ -211,9 +223,7 @@ const UploadManual = memo(function UploadManual() {
 
   const handleCategorizarTodasSemCategoria = useCallback(
     (categoriaId: string) => {
-      const uuidsSemCategoria = itensMedia
-        .filter((i) => !i.categoriaId)
-        .map((i) => i.uuid)
+      const uuidsSemCategoria = itensMedia.filter((i) => !i.categoriaId).map((i) => i.uuid)
       if (uuidsSemCategoria.length > 0) {
         mutationCategorizarLote.mutate({ uuids: uuidsSemCategoria, categoriaId })
       }
@@ -222,9 +232,7 @@ const UploadManual = memo(function UploadManual() {
   )
 
   const handleSelecionarTodasSemCategoria = useCallback(() => {
-    const uuidsSemCategoria = itensMedia
-      .filter((i) => !i.categoriaId)
-      .map((i) => i.uuid)
+    const uuidsSemCategoria = itensMedia.filter((i) => !i.categoriaId).map((i) => i.uuid)
     setSelecionados(uuidsSemCategoria)
   }, [itensMedia])
 
@@ -305,7 +313,8 @@ const UploadManual = memo(function UploadManual() {
               </HStack>
 
               <Text fontSize="xs" color="fg.subtle">
-                Envie fotos ou vídeos locais com classificação instantânea. Cole diretamente com Ctrl+V em qualquer lugar.
+                Envie fotos ou vídeos locais com classificação instantânea. Cole diretamente com
+                Ctrl+V em qualquer lugar.
               </Text>
             </VStack>
 
@@ -350,22 +359,32 @@ const UploadManual = memo(function UploadManual() {
           </Flex>
 
           <DropzoneUpload
-            fila={fila}
-            estaProcessando={estaProcessando}
             categorias={categorias}
             categoriaPadraoId={categoriaPadraoId}
+            temItensNaFila={fila.length > 0}
             onSetCategoriaPadraoId={setCategoriaPadraoId}
-            onAdicionarArquivos={adicionarArquivos}
-            onRemoverArquivo={removerArquivo}
-            onAtualizarCategoriaItem={atualizarCategoriaItem}
-            onAplicarCategoriaParaTodos={aplicarCategoriaParaTodos}
-            onAplicarCategoriaParaSelecionados={aplicarCategoriaParaSelecionados}
             onAplicarCategoriaParaSemCategoria={aplicarCategoriaParaSemCategoria}
-            onLimparConcluidos={limparConcluidos}
-            onEnviarTodos={enviarTodosPendentes}
-            onReenviarItem={reenviarItemIndividual}
-            onAbrirConfirmacaoDuplicado={abrirConfirmacaoDuplicado}
+            onAdicionarArquivos={adicionarArquivos}
           />
+
+          {fila.length > 0 && (
+            <FilaEnvio
+              fila={fila}
+              resumo={resumo}
+              estaProcessando={estaProcessando}
+              categorias={categorias}
+              onEnviarTodos={enviarTodosPendentes}
+              onEnviarItens={enviarItens}
+              onParar={pararTudo}
+              onAplicarCategoria={aplicarCategoria}
+              onAtualizarCategoriaItem={atualizarCategoriaItem}
+              onRemoverArquivos={removerArquivos}
+              onLimparConcluidos={limparConcluidos}
+              onReenviarItem={reenviarItemIndividual}
+              onCancelarItem={cancelarItem}
+              onAbrirConfirmacaoDuplicado={abrirConfirmacaoDuplicado}
+            />
+          )}
 
           <VStack gap={4} pt={2} alignItems="stretch">
             <HStack justify="space-between" align="center" flexWrap="wrap">
@@ -486,6 +505,11 @@ const UploadManual = memo(function UploadManual() {
               }
               filtroStatus={filtroStatus}
               onMudarFiltroStatus={setFiltroStatus}
+              filtroTipo={filtroTipo}
+              onMudarFiltroTipo={setFiltroTipo}
+              temMais={Boolean(hasNextPage)}
+              carregandoMais={isFetchingNextPage}
+              onCarregarMais={() => fetchNextPage()}
               busca={busca}
               onMudarBusca={setBusca}
             />
@@ -515,48 +539,53 @@ const UploadManual = memo(function UploadManual() {
           <Portal>
             <Dialog.Backdrop bg="cirqueira.grey.950/80" />
             <Dialog.Positioner>
-            <Dialog.Content borderRadius="8px" bg="bg.panel" borderWidth="1px" borderColor="border.subtle">
-              <Dialog.Header pb={2}>
-                <HStack gap={2} color="cirqueira.red.500">
-                  <AlertTriangle size={18} />
-                  <Dialog.Title fontSize="md" fontWeight="bold">
-                    Confirmar Exclusão
-                  </Dialog.Title>
-                </HStack>
-              </Dialog.Header>
+              <Dialog.Content
+                borderRadius="8px"
+                bg="bg.panel"
+                borderWidth="1px"
+                borderColor="border.subtle"
+              >
+                <Dialog.Header pb={2}>
+                  <HStack gap={2} color="cirqueira.red.500">
+                    <AlertTriangle size={18} />
+                    <Dialog.Title fontSize="md" fontWeight="bold">
+                      Confirmar Exclusão
+                    </Dialog.Title>
+                  </HStack>
+                </Dialog.Header>
 
-              <Dialog.Body py={3}>
-                <Text fontSize="xs" color="fg.subtle">
-                  {itemApagarAlvo
-                    ? 'Tem certeza de que deseja apagar esta mídia? Os arquivos e metadados serão excluídos permanentemente.'
-                    : `Tem certeza de que deseja apagar as ${selecionados.length} mídias selecionadas? Esta ação é irreversível.`}
-                </Text>
-              </Dialog.Body>
+                <Dialog.Body py={3}>
+                  <Text fontSize="xs" color="fg.subtle">
+                    {itemApagarAlvo
+                      ? 'Tem certeza de que deseja apagar esta mídia? Os arquivos e metadados serão excluídos permanentemente.'
+                      : `Tem certeza de que deseja apagar as ${selecionados.length} mídias selecionadas? Esta ação é irreversível.`}
+                  </Text>
+                </Dialog.Body>
 
-              <Dialog.Footer pt={2}>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setModalConfirmarApagar(false)}
-                  borderRadius="full"
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  size="sm"
-                  colorPalette="red"
-                  onClick={handleConfirmarApagar}
-                  disabled={mutationApagarLote.isPending}
-                  borderRadius="full"
-                  fontWeight="bold"
-                >
-                  {mutationApagarLote.isPending ? 'Apagando...' : 'Sim, Excluir'}
-                </Button>
-              </Dialog.Footer>
-            </Dialog.Content>
-          </Dialog.Positioner>
-        </Portal>
-      </Dialog.Root>
+                <Dialog.Footer pt={2}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setModalConfirmarApagar(false)}
+                    borderRadius="full"
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    size="sm"
+                    colorPalette="red"
+                    onClick={handleConfirmarApagar}
+                    disabled={mutationApagarLote.isPending}
+                    borderRadius="full"
+                    fontWeight="bold"
+                  >
+                    {mutationApagarLote.isPending ? 'Apagando...' : 'Sim, Excluir'}
+                  </Button>
+                </Dialog.Footer>
+              </Dialog.Content>
+            </Dialog.Positioner>
+          </Portal>
+        </Dialog.Root>
       </Box>
     </AppContainer>
   )

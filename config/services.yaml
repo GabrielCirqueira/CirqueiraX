@@ -123,6 +123,11 @@ services:
             $mediaStoragePath: '%env(MEDIA_STORAGE_PATH)%'
             $projectDir: '%kernel.project_dir%'
 
+    App\Service\MediaItem\Upload\ArmazemSessoesUploadService:
+        arguments:
+            $mediaStoragePath: '%env(MEDIA_STORAGE_PATH)%'
+            $projectDir: '%kernel.project_dir%'
+
     App\Service\Video\BaixarVideoDownloadService:
         arguments:
             $mediaStoragePath: '%env(MEDIA_STORAGE_PATH)%'

@@ -80,6 +80,8 @@ const COLUNAS_GRID_PERMITIDAS = [2, 3, 4, 5, 6] as const
 const COLUNAS_COMPACTO_PERMITIDAS = [1, 2, 3] as const
 const POR_PAGINA_PERMITIDOS = [25, 50, 100] as const
 
+/** Vídeos enviados pelo Upload Manual têm tela própria; aqui só entram quando o filtro pede. */
+const ORIGEM_PADRAO_DOWNLOADS = 'downloads'
 export default function DownloadsVideo() {
   useSEO({
     title: 'Downloads de Vídeos',
@@ -155,9 +157,7 @@ export default function DownloadsVideo() {
     if (statusFiltro) {
       obj.status = statusFiltro
     }
-    if (origemFiltro) {
-      obj.origem = origemFiltro
-    }
+    obj.origem = origemFiltro || ORIGEM_PADRAO_DOWNLOADS
     if (categoriaFiltro) {
       obj.categoriaId = categoriaFiltro
     }
@@ -656,10 +656,11 @@ export default function DownloadsVideo() {
                   fontSize="xs"
                   h={9}
                 >
-                  <option value="">Todas as origens</option>
+                  <option value="">Downloads e Telegram</option>
                   <option value="download">Download de Vídeo</option>
                   <option value="bot_telegram">Bot Telegram</option>
                   <option value="manual">Upload Manual (Vídeo)</option>
+                  <option value="todas">Todas as origens</option>
                 </NativeSelect.Field>
                 <NativeSelect.Indicator />
               </NativeSelect.Root>

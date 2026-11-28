@@ -250,3 +250,5 @@
 | M226 | Documentação Revisada e Novos Documentos de Fluxo | ✅ Concluído | 26/11/2026 | [ver](MELHORIAS_12.md#melhoria-226--documentação-revisada-e-novos-documentos-de-fluxo) |
 | M227 | Letra Sem Atraso para Trocar de Linha | ✅ Concluído | 26/11/2026 | [ver](MELHORIAS_12.md#melhoria-227--letra-sem-atraso-para-trocar-de-linha) |
 | M228 | Erro 500 no Tocando Agora da Pronúncia | ✅ Concluído | 26/11/2026 | [ver](MELHORIAS_12.md#melhoria-228--erro-500-no-tocando-agora-da-pronúncia) |
+| M229 | Unity Duplicada no Catálogo de Músicas | ✅ Concluído | 26/11/2026 | [ver](MELHORIAS_12.md#melhoria-229--unity-duplicada-no-catálogo-de-músicas) |
+| M230 | Upload Manual em Partes, Vídeos Grandes e Fila com Filtros | ✅ Concluído | 28/11/2026 | [ver](MELHORIAS_12.md#melhoria-230--upload-manual-em-partes-vídeos-grandes-e-fila-com-filtros) |

@@ -61,7 +61,8 @@ ClassificarMediaItemService ◄─┘
 | Mensagem | Origem | Ação |
 | :--- | :--- | :--- |
 | `ClassificarMediaMessage` | Ingestão | Aplica `OrigemRegra` ou marca `sem_categoria` |
-| `DistribuirLocalMessage` | Classificação | Copia para `{storage}/{pastaLocal}`, reaplica metadados e marca `distribuido_local` |
+| `DistribuirLocalMessage` | Classificação | Leva o arquivo para `{storage}/{pastaLocal}` (move se ele já está no armazenamento, copia se vem de fora, como `var/downloads`), reaplica metadados e marca `distribuido_local` |
+| `ProcessarUploadManualMessage` | `POST /media-itens/upload/envios/{id}/concluir` | Processa o arquivo do envio em partes: hashes, duplicados, ingestão e categoria. Erro fica gravado no envio, sem nova tentativa |
 | `EnviarGoogleFotosMessage` | Classificação, retentativa, reenvio | Envia ou reaproveita a mídia no álbum |
 | `BaixarAudioMessage` | `POST /api/v1/audios` | Gera o MP3 |
 | `ProcessarLivroAudioMessage` | Upload e `app:livro-audio:corrigir-voz`, fila `livro_audio` | Divide o livro em blocos e enfileira o áudio de cada um |

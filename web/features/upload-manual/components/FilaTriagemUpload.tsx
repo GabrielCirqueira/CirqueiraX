@@ -49,6 +49,11 @@ export interface FilaTriagemUploadProps {
   onMudarFiltroStatus: (status: string) => void
   busca: string
   onMudarBusca: (busca: string) => void
+  filtroTipo: 'todos' | 'imagem' | 'video'
+  onMudarFiltroTipo: (tipo: 'todos' | 'imagem' | 'video') => void
+  temMais: boolean
+  carregandoMais: boolean
+  onCarregarMais: () => void
 }
 
 export const FilaTriagemUpload = memo(function FilaTriagemUpload({
@@ -68,11 +73,16 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
   onMudarFiltroStatus,
   busca,
   onMudarBusca,
+  filtroTipo,
+  onMudarFiltroTipo,
+  temMais,
+  carregandoMais,
+  onCarregarMais,
 }: FilaTriagemUploadProps) {
+  const setFiltroTipo = onMudarFiltroTipo
   const [modalCategorizarAberto, setModalCategorizarAberto] = useState(false)
   const [categoriaLoteId, setCategoriaLoteId] = useState('')
   const [modoVisualizacao, setModoVisualizacao] = useState<'grid' | 'tabela'>('grid')
-  const [filtroTipo, setFiltroTipo] = useState<'todos' | 'imagem' | 'video'>('todos')
   const [filtroCategoria, setFiltroCategoria] = useState<string>('')
   const [itemVisualizar, setItemVisualizar] = useState<MediaItem | null>(null)
 
@@ -449,6 +459,12 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
           onRetentar={onRetentar}
           onApagar={onApagarIndividual}
         />
+      )}
+
+      {temMais && (
+        <Button size="sm" variant="outline" borderRadius="full" onClick={onCarregarMais} disabled={carregandoMais}>
+          {carregandoMais ? 'Carregando...' : 'Carregar mais'}
+        </Button>
       )}
 
       <ModalVisualizarMidiaManual

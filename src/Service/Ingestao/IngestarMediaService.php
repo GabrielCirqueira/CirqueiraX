@@ -20,14 +20,17 @@ final readonly class IngestarMediaService
         private ArmazenamentoInterface $armazenamentoClient,
         private ExtratorMetadataService $extratorMetadataService,
         private MessageBusInterface $messageBus,
-    ) {}
+    ) {
+    }
 
     public function executar(IngestarMediaDTO $dto): MediaItem
     {
         $caminhoArquivo = $dto->caminhoArquivo();
         $hash = $dto->hash() ?? $this->armazenamentoClient->calcularHash($caminhoArquivo);
 
-        $metadataEnriquecida = $this->extratorMetadataService->extrair($caminhoArquivo, $dto->metadata());
+        $metadataEnriquecida = isset($dto->metadata()[MetadataKeys::HASH_SHA256])
+            ? $dto->metadata()
+            : $this->extratorMetadataService->extrair($caminhoArquivo, $dto->metadata());
         $md5 = $metadataEnriquecida[MetadataKeys::HASH_MD5] ?? null;
         $tamanho = $metadataEnriquecida[MetadataKeys::TAMANHO_BYTES] ?? null;
         $urlOriginal = $metadataEnriquecida[MetadataKeys::URL_ORIGINAL] ?? null;

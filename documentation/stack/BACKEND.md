@@ -89,7 +89,11 @@ Permissões de módulo: `ResolverPermissaoPorRotaService` + listeners; ações p
 | :--- | :--- | :--- |
 | `GET` | `/media-itens` | Lista com filtros |
 | `GET` | `/media-itens/contagens` | Contadores por aba |
-| `POST` | `/media-itens/upload` | Upload manual |
+| `POST` | `/media-itens/upload` | Upload manual num POST só (antigo; a tela usa o envio em partes) |
+| `POST` | `/media-itens/upload/envios` | Inicia envio em partes (`nome`, `tamanhoBytes`, `tipoMime`, `categoriaId`) |
+| `PUT` | `/media-itens/upload/envios/{id}/partes/{indice}` | Pedaço de 16 MB do arquivo (corpo binário) |
+| `POST` | `/media-itens/upload/envios/{id}/concluir` | Fecha o envio e manda processar na fila (202) |
+| `GET` / `DELETE` | `/media-itens/upload/envios/{id}` | Situação do envio / cancelar |
 | `POST` | `/media-itens/edicoes` | Salva edição do editor |
 | `POST` | `/media-itens/retentar` | Retenta todos os erros |
 | `POST` | `/media-itens/lote/categorizar` | Categoriza em lote |

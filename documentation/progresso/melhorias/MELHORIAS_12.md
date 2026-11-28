@@ -116,3 +116,38 @@
 - **Arquivos**: `src/Service/Spotify/ControleLimiteSpotifyService.php`
 
 ---
+
+### ✅ Melhoria 229 — Unity Duplicada no Catálogo de Músicas
+
+- **Status**: Concluído
+- **Data**: 26 de novembro de 2026
+- **Pedido**: a página da música Unity mostrava só 7 minutos no YouTube, mas pelo Takeout o usuário ouviu muito mais.
+- **Causa**: a identificação do Takeout leu "Walkers" e "x Walkers" nos títulos dos vídeos ("Alan Walker - Unity (Lyrics) ft. Walkers", "Alan x Walkers feat. SAPPHIRE - Unity") como artistas e criou uma segunda Unity. Ela ficou com 29 reproduções (20 streams, ~98 min) em 9 vídeos.
+- **Solução**: a Unity duplicada foi unida à Unity de The Walkers, Alan Walker e SAPPHIRE, e os artistas falsos "Walkers" e "x Walkers" a "The Walkers", com os mesmos serviços do botão **Unir** da Revisão (refazem a projeção das reproduções). YouTube Music da música: de 3 para 32 reproduções, 22 streams e ~104 min. Backup do banco antes da mudança; pode ser desfeita com **Separar**.
+- **Sem mudança de código.**
+
+---
+
+### ✅ Melhoria 230 — Upload Manual em Partes, Vídeos Grandes e Fila com Filtros
+
+- **Status**: Concluído
+- **Data**: 28 de novembro de 2026
+- **Pedido**: vídeos grandes travavam e não chegavam à pasta certa; vídeo enviado aparecia na tela de Downloads, às vezes com erro; enviar muitos arquivos de uma vez e filtrar e selecionar por foto ou vídeo para categorizar.
+- **Causas**:
+  - limite de 500 MB por arquivo (o servidor respondia 422);
+  - durante a própria requisição o servidor calculava o hash visual decodificando o vídeo inteiro com o ffmpeg, e duas vezes (no upload e na ingestão): em vídeo grande passava dos 300 s de tempo limite;
+  - vídeo igual a um já baixado em Downloads era tratado como duplicado e ficava sendo o item de Downloads; a categoria escolhida era gravada sem mover o arquivo de pasta;
+  - arquivo sem categoria ficava na pasta temporária do container (some num deploy), e a distribuição copiava em vez de mover (deixava cópia para trás);
+  - a tela de Downloads lista todos os vídeos, inclusive os do Upload Manual.
+- **Solução**:
+  - **Envio em partes**: o navegador manda pedaços de 16 MB (`/api/v1/media-itens/upload/envios`), repete sozinho um pedaço que falhou (até 5 vezes, espera crescente) e pode cancelar. Limite de 10 GB por arquivo e conferência de espaço em disco. Ao concluir, o processamento (hashes, duplicados, categoria) roda na fila `async` e a tela acompanha o resultado.
+  - Hash visual só para imagens e vídeos de até 200 MB; hashes calculados uma vez só.
+  - Arquivo repetido: a categoria escolhida passa pelo fluxo normal e move o arquivo para a pasta dela; a tela mostra de onde ele já existia (ex.: "Já existia (Downloads)").
+  - Arquivos esperando categoria ficam em `{armazenamento}/.uploads_em_andamento/aguardando_categoria` (fora da sincronização do Syncthing) e são movidos, não copiados, para a pasta da categoria.
+  - Tela: escolher arquivos ou **pasta inteira** (também arrastando pastas), 3 envios ao mesmo tempo, barra geral com velocidade e tempo restante, parar envio, cancelar um arquivo, aviso ao fechar a aba durante o envio, filtros **Todos / Fotos / Vídeos** e por situação, **Só as fotos / Só os vídeos / Selecionar visíveis**, categoria e envio só para a seleção, miniatura de vídeo.
+  - Triagem: filtro de tipo feito no servidor e **Carregar mais** (antes só olhava os 50 primeiros).
+  - Downloads mostra só Downloads e Telegram por padrão; os vídeos do Upload Manual aparecem lá só escolhendo a origem.
+- **Arquivos**: `src/Controller/MediaItem/EnvioUploadController.php`, `src/Service/MediaItem/Upload/{ArmazemSessoesUploadService,EnvioEmPartesUploadService}.php`, `src/MessageHandler/ProcessarUploadManualMessageHandler.php`, `src/Message/ProcessarUploadManualMessage.php`, `src/Domain/MediaItem/RegrasUploadManual.php`, `src/DataObject/{SessaoUploadManual,IniciarEnvioUploadDTO,ArquivoUploadManualDTO}.php`, `src/Enum/StatusSessaoUpload.php`, `src/Service/MediaItem/{UploadManualService,ExtratorMetadataService}.php`, `src/Service/Ingestao/IngestarMediaService.php`, `src/Service/Distribuicao/DistribuirLocalService.php`, `config/services.yaml`, `web/features/upload-manual/` (novos: `components/{FilaEnvio,ItemFilaEnvio}.tsx`, `utils/envioEmPartes.ts`), `web/features/downloads-video/DownloadsVideo.tsx`
+- **No servidor**: `.uploads_em_andamento` adicionado ao `.stignore` da pasta sincronizada.
+
+---

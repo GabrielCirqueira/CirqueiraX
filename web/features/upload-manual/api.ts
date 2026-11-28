@@ -1,42 +1,55 @@
 import { api } from '@/config/api'
 import type { MediaItem } from '@/features/downloads-video/types'
 import type { RespostaApi } from '@/shared/types/api'
-import type { EnviarArquivoParams, ResultadoUploadMediaItem } from './types'
+import type { EnvioServidor } from './types'
 
-export async function enviarArquivoUpload({
-  arquivo,
-  categoriaId,
-  onProgress,
-}: EnviarArquivoParams): Promise<ResultadoUploadMediaItem> {
-  const formData = new FormData()
-  formData.append('arquivo', arquivo)
-  if (categoriaId) {
-    formData.append('categoriaId', categoriaId)
-  }
+const BASE_ENVIOS = '/api/v1/media-itens/upload/envios'
 
-  const { data } = await api.post<RespostaApi<MediaItem & { _warning?: string }>>(
-    '/api/v1/media-itens/upload',
-    formData,
-    {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-      onUploadProgress: (progressEvent) => {
-        if (progressEvent.total && onProgress) {
-          const percentual = Math.round((progressEvent.loaded * 100) / progressEvent.total)
-          onProgress(percentual)
-        }
-      },
-    }
+export interface IniciarEnvioParams {
+  nome: string
+  tamanhoBytes: number
+  tipoMime: string
+  categoriaId: string | null
+}
+
+export async function iniciarEnvio(
+  params: IniciarEnvioParams,
+  signal?: AbortSignal
+): Promise<EnvioServidor> {
+  const { data } = await api.post<RespostaApi<EnvioServidor>>(BASE_ENVIOS, params, { signal })
+  return data.data
+}
+
+export async function enviarParte(
+  id: string,
+  indice: number,
+  parte: Blob,
+  signal: AbortSignal,
+  onProgresso: (bytes: number) => void
+): Promise<void> {
+  await api.put(`${BASE_ENVIOS}/${id}/partes/${indice}`, parte, {
+    signal,
+    headers: { 'Content-Type': 'application/octet-stream' },
+    onUploadProgress: (evento) => onProgresso(evento.loaded),
+  })
+}
+
+export async function concluirEnvio(id: string, signal?: AbortSignal): Promise<EnvioServidor> {
+  const { data } = await api.post<RespostaApi<EnvioServidor>>(
+    `${BASE_ENVIOS}/${id}/concluir`,
+    null,
+    { signal }
   )
+  return data.data
+}
 
-  const ehDuplicado =
-    data.data._warning === 'item_duplicado_existente' || Boolean(data.data.isDuplicado)
+export async function consultarEnvio(id: string, signal?: AbortSignal): Promise<EnvioServidor> {
+  const { data } = await api.get<RespostaApi<EnvioServidor>>(`${BASE_ENVIOS}/${id}`, { signal })
+  return data.data
+}
 
-  return {
-    mediaItem: data.data,
-    ehDuplicado,
-  }
+export async function cancelarEnvio(id: string): Promise<void> {
+  await api.delete(`${BASE_ENVIOS}/${id}`)
 }
 
 export async function forcarSincronizacaoGoogleFotos(

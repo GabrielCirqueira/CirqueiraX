@@ -8,12 +8,15 @@ use App\Support\MetadataKeys;
 
 final readonly class ExtratorMetadataService
 {
+    private const int LIMITE_HASH_VISUAL_VIDEO_BYTES = 200 * 1024 * 1024;
+
     /**
      * Extrai metadados completos de um arquivo no sistema de arquivos local
      * (SHA-256, MD5, tamanho exato em bytes, MIME type, dimensões de imagem, fingerprint)
      * e os mescla de forma segura com os metadados contextuais existentes.
      *
      * @param array<string, mixed> $metadataExistente
+     *
      * @return array<string, mixed>
      */
     public function extrair(string $caminhoArquivo, array $metadataExistente = []): array
@@ -56,7 +59,7 @@ final readonly class ExtratorMetadataService
         }
 
         $hashVisual = null;
-        if (str_starts_with($mimeType, 'image/') || str_starts_with($mimeType, 'video/')) {
+        if ($this->deveCalcularHashVisual($mimeType, $tamanhoBytes)) {
             $cmd = sprintf('ffmpeg -v error -i %s -f md5 - 2>/dev/null', escapeshellarg($caminhoArquivo));
             $saida = trim((string) @shell_exec($cmd));
             if (str_starts_with($saida, 'MD5=')) {
@@ -87,8 +90,21 @@ final readonly class ExtratorMetadataService
             $novosMetadados[MetadataKeys::DATA_CRIACAO_ARQUIVO] = $dataCriacao;
         }
 
-        $novosMetadados = array_filter($novosMetadados, static fn($v) => null !== $v);
+        $novosMetadados = array_filter($novosMetadados, static fn ($v) => null !== $v);
 
         return array_merge($novosMetadados, $metadataExistente);
+    }
+
+    /**
+     * O hash visual decodifica o arquivo inteiro com o ffmpeg. Em vídeo grande isso leva minutos,
+     * então ele só é calculado para imagens e vídeos de até 200 MB; os demais são comparados pelo SHA-256 e MD5.
+     */
+    private function deveCalcularHashVisual(string $mimeType, int $tamanhoBytes): bool
+    {
+        if (str_starts_with($mimeType, 'image/')) {
+            return true;
+        }
+
+        return str_starts_with($mimeType, 'video/') && $tamanhoBytes <= self::LIMITE_HASH_VISUAL_VIDEO_BYTES;
     }
 }
