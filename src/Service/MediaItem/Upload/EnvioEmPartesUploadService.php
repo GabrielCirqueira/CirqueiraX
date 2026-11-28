@@ -48,7 +48,7 @@ final readonly class EnvioEmPartesUploadService
             throw UploadManualException::semEspacoEmDisco();
         }
 
-        return $this->armazem->criar($usuario, $dto->nome, $dto->tamanhoBytes, strtolower($dto->tipoMime), $dto->categoriaId);
+        return $this->armazem->criar($usuario, $dto->nome, $dto->tamanhoBytes, strtolower($dto->tipoMime), $dto->categoriaId, $dto->modificadoEmMs, $dto->dataCaptura);
     }
 
     /**

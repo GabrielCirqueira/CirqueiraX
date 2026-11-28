@@ -179,3 +179,58 @@ export async function forcarSincronizacaoGoogleFotos(
   )
   return data.data
 }
+
+export interface SituacaoCookiesRede {
+  plataforma: 'youtube' | 'instagram' | 'facebook' | 'tiktok' | 'x'
+  nome: string
+  configurado: boolean
+  logado: boolean
+  quantidade: number
+  atualizadoEm: string | null
+  expiraEm: string | null
+  diasParaExpirar: number | null
+}
+
+export async function listarCookiesRedes(): Promise<SituacaoCookiesRede[]> {
+  const { data } = await api.get<RespostaApi<SituacaoCookiesRede[]>>('/api/v1/downloads/cookies')
+  return data.data
+}
+
+export async function salvarCookiesRede(
+  plataforma: string,
+  conteudo: string
+): Promise<SituacaoCookiesRede> {
+  const { data } = await api.put<RespostaApi<SituacaoCookiesRede>>(
+    `/api/v1/downloads/cookies/${plataforma}`,
+    { conteudo }
+  )
+  return data.data
+}
+
+export async function removerCookiesRede(plataforma: string): Promise<void> {
+  await api.delete(`/api/v1/downloads/cookies/${plataforma}`)
+}
+
+export interface PedidoZip {
+  id: string
+  quantidade: number
+  tamanhoBytes: number
+  ignorados: number
+}
+
+/**
+ * Prepara o .zip no servidor e entrega o download ao navegador pelo link com token,
+ * para arquivos grandes não passarem pela memória da aba.
+ */
+export async function baixarVariosEmZip(uuids: string[]): Promise<PedidoZip> {
+  const { data } = await api.post<RespostaApi<PedidoZip>>('/api/v1/media-itens/zip', { uuids })
+  const pedido = data.data
+  const token = localStorage.getItem('token')
+  const link = document.createElement('a')
+  link.href = `${api.defaults.baseURL ?? ''}/api/v1/media-itens/zip/${pedido.id}${token ? `?token=${encodeURIComponent(token)}` : ''}`
+  link.rel = 'noopener'
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  return pedido
+}

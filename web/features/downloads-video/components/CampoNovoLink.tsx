@@ -1,3 +1,6 @@
+import { addToast } from '@/shared/components/ui/toaster'
+import { usuarioPossuiPermissao } from '@/shared/utils/funcionalidadesSistema'
+import { useAuthStore } from '@/stores'
 import {
   Badge,
   Box,
@@ -9,12 +12,11 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react'
-import { usuarioPossuiPermissao } from '@/shared/utils/funcionalidadesSistema'
-import { useAuthStore } from '@/stores'
 import {
   Clipboard,
   Cloud,
   Download,
+  Facebook,
   Folder,
   Globe,
   Instagram,
@@ -29,11 +31,33 @@ import {
 import { type FormEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCategorias } from '../hooks/useDownloadsVideo'
 import { useFilaDownloadsStore } from '../stores/useFilaDownloadsStore'
-import { extrairUrlsTexto } from '../utils/extrairUrls'
+import { extrairLinksDeVideo } from '../utils/extrairUrls'
 import { identificarPlataforma } from '../utils/plataformaVideo'
 
 export interface CampoNovoLinkProps {
   onDownloadIniciado?: () => void
+}
+
+const PLATAFORMAS_DO_SERVIDOR = new Set(['youtube', 'tiktok', 'twitter', 'instagram', 'facebook'])
+
+function ehLinkSuportadoServidor(url: string): boolean {
+  return PLATAFORMAS_DO_SERVIDOR.has(identificarPlataforma(url)?.id ?? '')
+}
+
+/**
+ * Pega só os links de vídeo de um texto colado (uma conversa inteira do WhatsApp, por exemplo)
+ * e avisa quantos links de outros sites ficaram de fora.
+ */
+function extrairLinksDaConversa(texto: string): string[] {
+  const { links, ignorados, repetidos } = extrairLinksDeVideo(texto, ehLinkSuportadoServidor)
+  const avisos = [
+    ignorados > 0 ? `${ignorados} link(s) que não são de vídeo ficaram de fora` : null,
+    repetidos > 0 ? `${repetidos} link(s) repetidos foram juntados` : null,
+  ].filter(Boolean)
+  if (links.length > 0 && avisos.length > 0) {
+    addToast({ title: avisos.join(' • '), color: 'info' })
+  }
+  return links
 }
 
 export const CampoNovoLink = memo(function CampoNovoLink({
@@ -60,7 +84,10 @@ export const CampoNovoLink = memo(function CampoNovoLink({
   const expandido = Boolean(url.trim())
 
   // Múltiplos links detectados no modo lote
-  const urlsLoteDetectadas = useMemo(() => extrairUrlsTexto(textoLote), [textoLote])
+  const urlsLoteDetectadas = useMemo(
+    () => extrairLinksDeVideo(textoLote, ehLinkSuportadoServidor).links,
+    [textoLote]
+  )
 
   const itensPendentesOuBaixando = itens.filter(
     (it) => it.status === 'pendente' || it.status === 'baixando'
@@ -90,10 +117,11 @@ export const CampoNovoLink = memo(function CampoNovoLink({
 
       if (isSearchInput) return
 
+      if (e.defaultPrevented) return
       const pastedText = e.clipboardData?.getData('text')?.trim()
       if (!pastedText) return
 
-      const urlsExtraidas = extrairUrlsTexto(pastedText)
+      const urlsExtraidas = extrairLinksDaConversa(pastedText)
 
       // Se tiver múltiplos links colados, enfileira todos automaticamente!
       if (urlsExtraidas.length > 1) {
@@ -132,7 +160,7 @@ export const CampoNovoLink = memo(function CampoNovoLink({
     if (!urlFormatada) return
 
     // Se o usuário colou múltiplos links dentro do campo de input único
-    const urlsExtraidas = extrairUrlsTexto(urlFormatada)
+    const urlsExtraidas = extrairLinksDaConversa(urlFormatada)
     if (urlsExtraidas.length > 1) {
       adicionarLinkAFila(urlsExtraidas)
       return
@@ -152,7 +180,7 @@ export const CampoNovoLink = memo(function CampoNovoLink({
     const pastedText = e.clipboardData.getData('text')?.trim()
     if (!pastedText) return
 
-    const urlsExtraidas = extrairUrlsTexto(pastedText)
+    const urlsExtraidas = extrairLinksDaConversa(pastedText)
     if (urlsExtraidas.length > 1) {
       e.preventDefault()
       adicionarLinkAFila(urlsExtraidas)
@@ -165,7 +193,7 @@ export const CampoNovoLink = memo(function CampoNovoLink({
       const textoLimpo = texto?.trim()
       if (!textoLimpo) return
 
-      const urlsExtraidas = extrairUrlsTexto(textoLimpo)
+      const urlsExtraidas = extrairLinksDaConversa(textoLimpo)
       if (urlsExtraidas.length > 1) {
         adicionarLinkAFila(urlsExtraidas)
         return
@@ -277,7 +305,7 @@ export const CampoNovoLink = memo(function CampoNovoLink({
                     onPaste={handleInputPaste}
                     onFocus={() => setEmFoco(true)}
                     onBlur={() => setEmFoco(false)}
-                    placeholder="Cole o link do YouTube, TikTok, Instagram ou X (ou cole múltiplos links)..."
+                    placeholder="Cole o link do YouTube, TikTok, Instagram, Facebook ou X (ou cole múltiplos links)..."
                     variant="flushed"
                     fontSize={{ base: 'xs', sm: 'sm' }}
                     fontWeight="medium"
@@ -353,6 +381,14 @@ export const CampoNovoLink = memo(function CampoNovoLink({
                         <Instagram size={11} />
                         <Text as="span" fontSize="10px">
                           Instagram
+                        </Text>
+                      </HStack>
+                    </Badge>
+                    <Badge size="xs" variant="subtle" colorPalette="blue" px={2.5} py={0.5}>
+                      <HStack gap={1} alignItems="center">
+                        <Facebook size={11} />
+                        <Text as="span" fontSize="10px">
+                          Facebook
                         </Text>
                       </HStack>
                     </Badge>
@@ -482,12 +518,12 @@ export const CampoNovoLink = memo(function CampoNovoLink({
                   ref={textareaRef}
                   value={textoLote}
                   onChange={(e: any) => setTextoLote(e.target.value)}
-                  placeholder={`Cole múltiplos links aqui (um por linha ou separados por espaço)...
+                  placeholder={`Cole os links ou uma conversa inteira do WhatsApp. Só os links de vídeo entram na fila.
 
 Exemplo:
-https://x.com/usuario/status/123456789
-https://www.tiktok.com/@criador/video/987654321
-https://youtube.com/watch?v=abcdefghij`}
+[21:42, 23/11] Pai: https://www.facebook.com/share/v/1DatD3cuTo/
+[18:31, 24/11] Pai: https://www.instagram.com/reel/DersIqNAH-v/
+[16:06, 25/11] Pai: olha esse https://www.tiktok.com/@criador/video/987654321`}
                   w="full"
                   rows={4}
                   p={3}

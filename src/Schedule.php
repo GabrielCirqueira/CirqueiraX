@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Message\AtualizarDetalhesVideosYoutubeMessage;
+use App\Message\AtualizarYtDlpMessage;
 use App\Message\ColetarHistoricoYoutubeMusicMessage;
 use App\Message\ExpirarAudiosAntigosMessage;
 use App\Message\ExpirarAudiosTranscricaoMessage;
@@ -37,6 +38,7 @@ class Schedule implements ScheduleProviderInterface
                 RecurringMessage::every('1 minute', new RedispatchMessage(new IdentificarVideosYoutubeMessage(), 'youtube_identificacao')),
                 RecurringMessage::every('1 hour', new RedispatchMessage(new AtualizarDetalhesVideosYoutubeMessage(), 'async')),
                 RecurringMessage::every('1 day', new LimparVideosAntigosMessage(7)),
+                RecurringMessage::every('1 day', new AtualizarYtDlpMessage()),
                 RecurringMessage::every('1 day', new ExpirarAudiosAntigosMessage()),
                 RecurringMessage::every('1 hour', new ExpirarAudiosTranscricaoMessage()),
             );

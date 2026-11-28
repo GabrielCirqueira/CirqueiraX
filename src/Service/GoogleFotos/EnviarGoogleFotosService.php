@@ -13,6 +13,7 @@ use App\Exception\GoogleFotos\GoogleFotosAPIException;
 use App\Exception\MediaItem\MediaItemException;
 use App\Exception\Usuario\UsuarioException;
 use App\Infra\GoogleFotos\GoogleFotosAPI;
+use App\Infra\Video\ConversorVideoGoogleFotos;
 use App\Interface\MetadataImagemInterface;
 use App\Repository\CategoriaRepository;
 use App\Repository\ContaGoogleFotosRepository;
@@ -22,11 +23,12 @@ use App\Service\MediaItem\RebaixarMediaItemService;
 use App\Support\MetadataKeys;
 use App\Support\TextoUtil;
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 final readonly class EnviarGoogleFotosService
 {
     private const string MIME_PNG = 'image/png';
+    private const string MIME_JPEG = 'image/jpeg';
+    private const string MIME_MP4 = 'video/mp4';
 
     public function __construct(
         private MediaItemRepository $mediaItemRepository,
@@ -40,7 +42,9 @@ final readonly class EnviarGoogleFotosService
         private ?RebaixarMediaItemService $rebaixarMediaItemService = null,
         private ?AplicarMetadataArquivoService $aplicarMetadataArquivoService = null,
         private ?LoggerInterface $logger = null,
-    ) {}
+        private ?ConversorVideoGoogleFotos $conversorVideo = null,
+    ) {
+    }
 
     public function executar(string $mediaItemUuid, bool $forcarUpload = false, bool $reenvioManual = false): MediaItem
     {
@@ -90,7 +94,7 @@ final readonly class EnviarGoogleFotosService
 
         try {
             $mediaItemEnviado = $this->enviarMidia($mediaItem, $mediaItemUuid, $forcarUpload, $registro);
-        } catch (Throwable $erro) {
+        } catch (\Throwable $erro) {
             $this->registrarEnvioService->registrarFalha($registro, $erro);
 
             throw $erro;
@@ -235,12 +239,16 @@ final readonly class EnviarGoogleFotosService
         $mimeType = mime_content_type($caminhoLocalStr) ?: 'application/octet-stream';
         $registro->descreverArquivo(basename($caminhoLocalStr), $mimeType, $mediaItem->tamanhoBytes());
 
-        $caminhoCopiaComData = self::MIME_PNG === $mimeType
-            ? $this->metadataImagem->gerarCopiaPngComData($caminhoLocalStr, $mediaItem->dataExibicao())
-            : null;
+        $caminhoCopiaComData = $this->gerarCopiaParaEnvio($caminhoLocalStr, $mimeType, $mediaItem->dataExibicao());
+        $nomeEnviado = basename($caminhoLocalStr);
+        $mimeEnviado = $mimeType;
+        if (null !== $caminhoCopiaComData && str_starts_with($mimeType, 'video/')) {
+            $nomeEnviado = pathinfo($caminhoLocalStr, PATHINFO_FILENAME).'.mp4';
+            $mimeEnviado = self::MIME_MP4;
+        }
 
         try {
-            $uploadToken = $this->googleFotosApi->uploadBytes($token, $caminhoCopiaComData ?? $caminhoLocalStr, $mimeType);
+            $uploadToken = $this->googleFotosApi->uploadBytes($token, $caminhoCopiaComData ?? $caminhoLocalStr, $mimeEnviado);
         } finally {
             $this->removerCopiaTemporaria($caminhoCopiaComData);
         }
@@ -254,7 +262,7 @@ final readonly class EnviarGoogleFotosService
             $mediaItem->origem()->value
         );
 
-        $resultado = $this->googleFotosApi->criarMediaItem($token, $uploadToken, $albumId, $descricao, basename($caminhoLocalStr));
+        $resultado = $this->googleFotosApi->criarMediaItem($token, $uploadToken, $albumId, $descricao, $nomeEnviado);
 
         /** @var array<int, array<string, mixed>>|null $newMediaItemResults */
         $newMediaItemResults = $resultado['newMediaItemResults'] ?? null;
@@ -298,6 +306,28 @@ final readonly class EnviarGoogleFotosService
         $this->mediaItemRepository->salvar($mediaItem);
 
         return $mediaItem;
+    }
+
+    /**
+     * Cópia temporária só para o envio: PNG e JPEG sem EXIF ganham a data de captura (senão o Google Fotos
+     * usa a data do envio) e vídeo em formato que o Google recusa (WEBM...) vira MP4.
+     */
+    private function gerarCopiaParaEnvio(string $caminho, string $mimeType, \DateTimeImmutable $dataCaptura): ?string
+    {
+        if (self::MIME_PNG === $mimeType) {
+            return $this->metadataImagem->gerarCopiaPngComData($caminho, $dataCaptura);
+        }
+
+        if (self::MIME_JPEG === $mimeType) {
+            return $this->metadataImagem->gerarCopiaJpegComData($caminho, $dataCaptura);
+        }
+
+        if (null !== $this->conversorVideo && $this->conversorVideo->precisaConverter($caminho, $mimeType)) {
+            return $this->conversorVideo->converterParaMp4($caminho, $dataCaptura)
+                ?? throw GoogleFotosAPIException::formatoDeVideoNaoAceito(strtoupper(pathinfo($caminho, PATHINFO_EXTENSION)));
+        }
+
+        return null;
     }
 
     private function removerCopiaTemporaria(?string $caminhoCopia): void

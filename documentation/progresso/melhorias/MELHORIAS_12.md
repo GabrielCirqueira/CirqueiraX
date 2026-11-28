@@ -151,3 +151,41 @@
 - **No servidor**: `.uploads_em_andamento` adicionado ao `.stignore` da pasta sincronizada.
 
 ---
+
+### ✅ Melhoria 231 — Facebook e Instagram nos Downloads, Conversa Colada e Baixar em .zip
+
+- **Status**: Concluído
+- **Data**: 28 de novembro de 2026
+- **Pedido**: melhorar o download de vídeos do Facebook e do Instagram; colar uma conversa inteira com vários links (o pai manda vários) e baixar tudo de uma vez; selecionar vários vídeos e baixar num arquivo compactado.
+- **Causas**:
+  - o validador do servidor não aceitava nenhum link do Facebook (`facebook.com/share/r/...`, `fb.watch`), nem `/reels/`, `/usuario/reel/` e `m.instagram.com`;
+  - o yt-dlp vinha do pacote do Alpine (2026.10.21), sem `curl_cffi`, e não era atualizado entre deploys;
+  - não havia como cadastrar cookies sem entrar no servidor, e não existia cookie do Facebook.
+- **Solução**:
+  - **Links**: aceitos Facebook (`facebook.com`, `m.`/`web.`/`mbasic.`, `fb.watch`, `share/v`, `share/r`, `reel`, `watch?v=`) e todas as variações do Instagram. `NormalizadorUrlVideoSocial` deixa o link no formato canônico (tira `?igsh=`, `?mibextid=`, `?utm_...`), o que também evita baixar o mesmo post duas vezes. Link de carrossel com `?img_index=N` baixa o vídeo daquela posição.
+  - **yt-dlp**: instalado num ambiente próprio (`/opt/yt-dlp`) com `curl_cffi`. Facebook e Instagram vão com `--impersonate chrome` (pedido igual ao de um Chrome), com 2 tentativas. Atualização automática uma vez por dia (`AtualizarYtDlpMessage`) e pelo comando `app:yt-dlp:atualizar`.
+  - **Acesso às redes** (botão em Downloads, só administrador): cadastra os cookies de YouTube, Instagram, Facebook, TikTok e X colando o `cookies.txt` ou o JSON do Cookie-Editor. Guarda só os cookies da própria rede, confere se a conta está logada e mostra quando o login expira. Mensagens de erro explicam quando o post pede login (ex.: vídeo de perfil pessoal do Facebook redireciona para a tela de login).
+  - **Conversa colada**: colar um texto qualquer (Ctrl+V na página ou no campo de lote) pega só os links de vídeo das redes suportadas, junta o mesmo post repetido e avisa quantos links ficaram de fora.
+  - **Baixar .zip**: na barra de seleção dos Downloads. O servidor monta o .zip enquanto envia (sem arquivo temporário, sem compressão porque vídeo já é comprimido, ZIP64 acima de 4 GB) e informa o tamanho exato, então o navegador mostra o progresso. Até 500 itens por vez.
+- **Teste com a conversa enviada**: dos 10 links, 7 baixam sem login; 1 post do Instagram só tem fotos; 2 vídeos do Facebook (`share/v`) são de perfil pessoal e só abrem com os cookies do Facebook cadastrados.
+- **Arquivos**: `src/Domain/Video/NormalizadorUrlVideoSocial.php`, `src/Infra/YtDlp/YtDlpClient.php`, `src/Service/Video/{ValidadorUrlPlataforma,BaixarVideoService,AtualizarYtDlpService}.php`, `src/Service/Video/Cookies/CookiesPlataformaService.php`, `src/Controller/Video/CookiesPlataformaController.php`, `src/Enum/PlataformaCookies.php`, `src/Exception/Video/CookiesPlataformaException.php`, `src/{Message,MessageHandler}/AtualizarYtDlp*.php`, `src/Command/AtualizarYtDlpCommand.php`, `src/Schedule.php`, `src/Infra/Zip/{EscritorZipEmFluxo,ArquivoParaZip}.php`, `src/Service/MediaItem/BaixarVariosZipService.php`, `src/Controller/MediaItem/BaixarVariosZipController.php`, `src/Exception/MediaItem/MediaItemException.php`, `devops/php/Dockerfile.prod`, `config/services.yaml`, `web/features/downloads-video/` (novo: `components/ModalAcessoRedes.tsx`)
+
+---
+
+### ✅ Melhoria 232 — Data Certa no Upload, Data e Horário na Fila e WEBM no Google Fotos
+
+- **Status**: Concluído
+- **Data**: 28 de novembro de 2026
+- **Pedido**: os arquivos enviados ficavam com horário em GMT 0000; poder selecionar arquivos, mudar data e horário e distribuir horários na página de Upload; dois vídeos enviados não foram para o Google Fotos, só os prints.
+- **Causas**:
+  - o Upload Manual nunca lia a data de captura: usava o momento do envio, e a data do arquivo ficava gravada em UTC (`+00:00`). Nos prints do PS5 a data real está no nome (`Grand Theft Auto VI_20261127230003` = 27/11 às 23:00:03);
+  - os dois vídeos eram `.webm`, formato que o Google Fotos recusa ("There was an error while trying to create this media item");
+  - JPEG sem EXIF (prints de console) entra no Google Fotos com a data do envio.
+- **Solução**:
+  - **Data detectada** (`DetectorDataCapturaService`), sempre em horário de Brasília, nesta ordem: data escolhida na tela → EXIF da foto (lido sem a extensão `exif`) ou `creation_time` do vídeo → data no nome do arquivo (PS5, Xbox, Android, WhatsApp, prints) → data de modificação do arquivo no computador (o navegador envia) → momento do envio.
+  - **Fila de envio**: cada arquivo mostra a data e de onde ela veio; clicar edita. Botão **Data e horário** para a seleção (ou os visíveis): mesma data para todos, distribuir horários (entre dois horários ou um a cada X minutos, na ordem da data, do nome ou da fila) e adiantar/atrasar (para corrigir fuso), com prévia. Ordenar a fila por entrada, data, nome ou tamanho; Shift+clique seleciona um intervalo.
+  - **Triagem**: botão **Data e horário** na barra de seleção, com o mesmo modal de distribuir horários dos Downloads.
+  - **Google Fotos**: vídeo em formato recusado (WEBM, OGV...) vai como uma cópia temporária em MP4 (H.264 + AAC) com a data certa; o original continua na pasta. JPEG sem EXIF vai com uma cópia que tem a data de captura no EXIF (JPEG com EXIF fica intacto).
+- **Arquivos**: `src/Service/MediaItem/Upload/DetectorDataCapturaService.php`, `src/Domain/MediaItem/DataNoNomeArquivo.php`, `src/DataObject/{IniciarEnvioUploadDTO,SessaoUploadManual}.php`, `src/Service/MediaItem/Upload/{ArmazemSessoesUploadService,EnvioEmPartesUploadService}.php`, `src/MessageHandler/ProcessarUploadManualMessageHandler.php`, `src/Service/MediaItem/UploadManualService.php`, `src/Infra/Video/ConversorVideoGoogleFotos.php`, `src/Infra/Imagem/MetadataImagemClient.php`, `src/Interface/MetadataImagemInterface.php`, `src/Service/GoogleFotos/EnviarGoogleFotosService.php`, `src/Exception/GoogleFotos/GoogleFotosAPIException.php`, `web/features/upload-manual/` (novos: `components/ModalDataHorarioFila.tsx`, `utils/dataCaptura.ts`)
+
+---

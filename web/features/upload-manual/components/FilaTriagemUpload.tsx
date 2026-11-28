@@ -16,6 +16,7 @@ import {
   VStack,
 } from '@chakra-ui/react'
 import {
+  CalendarClock,
   CheckSquare,
   FolderPlus,
   LayoutGrid,
@@ -27,10 +28,10 @@ import {
   X,
 } from 'lucide-react'
 import { memo, useEffect, useMemo, useState } from 'react'
+import { identificarTipoMidia } from '../utils/arquivosUpload'
 import { CardItemTriagem } from './CardItemTriagem'
 import { ModalVisualizarMidiaManual } from './ModalVisualizarMidiaManual'
 import { TabelaTriagemUpload } from './TabelaTriagemUpload'
-import { identificarTipoMidia } from '../utils/arquivosUpload'
 
 export interface FilaTriagemUploadProps {
   itens: MediaItem[]
@@ -42,6 +43,7 @@ export interface FilaTriagemUploadProps {
   onClassificarIndividual: (uuid: string, categoriaId: string) => void
   onCategorizarEmLote: (categoriaId: string) => void
   onApagarEmLote: () => void
+  onDistribuirHorarios?: () => void
   onApagarIndividual?: (uuid: string) => void
   onRetentar: (uuid: string) => void
   onForcarGoogleFotos?: (item: MediaItem) => void
@@ -66,6 +68,7 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
   onClassificarIndividual,
   onCategorizarEmLote,
   onApagarEmLote,
+  onDistribuirHorarios,
   onApagarIndividual,
   onRetentar,
   onForcarGoogleFotos,
@@ -96,14 +99,16 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
 
       if (filtroCategoria) {
         if (filtroCategoria === 'sem_categoria' && item.categoriaId) return false
-        if (filtroCategoria !== 'sem_categoria' && item.categoriaId !== filtroCategoria) return false
+        if (filtroCategoria !== 'sem_categoria' && item.categoriaId !== filtroCategoria)
+          return false
       }
 
       return true
     })
   }, [itens, filtroTipo, filtroCategoria])
 
-  const todosSelecionados = itensFiltrados.length > 0 && selecionados.length === itensFiltrados.length
+  const todosSelecionados =
+    itensFiltrados.length > 0 && selecionados.length === itensFiltrados.length
   const algunsSelecionados = selecionados.length > 0 && !todosSelecionados
 
   useEffect(() => {
@@ -263,7 +268,14 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
             )}
           </Box>
 
-          <HStack gap={1} bg="bg.muted" p={1} borderRadius="8px" borderWidth="1px" borderColor="border.subtle">
+          <HStack
+            gap={1}
+            bg="bg.muted"
+            p={1}
+            borderRadius="8px"
+            borderWidth="1px"
+            borderColor="border.subtle"
+          >
             <IconButton
               size="xs"
               variant={modoVisualizacao === 'grid' ? 'solid' : 'ghost'}
@@ -462,7 +474,13 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
       )}
 
       {temMais && (
-        <Button size="sm" variant="outline" borderRadius="full" onClick={onCarregarMais} disabled={carregandoMais}>
+        <Button
+          size="sm"
+          variant="outline"
+          borderRadius="full"
+          onClick={onCarregarMais}
+          disabled={carregandoMais}
+        >
           {carregandoMais ? 'Carregando...' : 'Carregar mais'}
         </Button>
       )}
@@ -511,7 +529,13 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
               </HStack>
 
               <HStack gap={1.5} flexWrap="wrap" justify="center">
-                <Text as="span" fontSize="11px" color="fg.subtle" fontWeight="medium" display={{ base: 'none', lg: 'inline' }}>
+                <Text
+                  as="span"
+                  fontSize="11px"
+                  color="fg.subtle"
+                  fontWeight="medium"
+                  display={{ base: 'none', lg: 'inline' }}
+                >
                   Atribuir:
                 </Text>
                 {categorias.slice(0, 4).map((cat, idx) => (
@@ -559,6 +583,21 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
                   <Text as="span">Mais...</Text>
                 </Button>
 
+                {onDistribuirHorarios && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={onDistribuirHorarios}
+                    borderRadius="8px"
+                    h={8}
+                    fontSize="xs"
+                    title="Mudar data e horário dos selecionados"
+                  >
+                    <CalendarClock size={13} style={{ marginRight: '5px' }} />
+                    <Text as="span">Data e horário</Text>
+                  </Button>
+                )}
+
                 <Button
                   size="sm"
                   variant="subtle"
@@ -589,7 +628,12 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
         <Portal>
           <Dialog.Backdrop bg="cirqueira.grey.950/80" />
           <Dialog.Positioner>
-            <Dialog.Content borderRadius="8px" bg="bg.panel" borderWidth="1px" borderColor="border.subtle">
+            <Dialog.Content
+              borderRadius="8px"
+              bg="bg.panel"
+              borderWidth="1px"
+              borderColor="border.subtle"
+            >
               <Dialog.Header pb={2}>
                 <Dialog.Title fontSize="md" fontWeight="bold" color="fg">
                   Categorizar Mídias em Lote
@@ -599,7 +643,8 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
               <Dialog.Body py={4}>
                 <VStack gap={3} align="stretch">
                   <Text fontSize="xs" color="fg.subtle">
-                    Selecione a categoria para aplicar a todas as {selecionados.length} mídias selecionadas:
+                    Selecione a categoria para aplicar a todas as {selecionados.length} mídias
+                    selecionadas:
                   </Text>
 
                   <NativeSelect.Root size="sm" w="full">

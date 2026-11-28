@@ -18,6 +18,10 @@ final readonly class IniciarEnvioUploadDTO
         public string $tipoMime,
         #[Assert\Uuid]
         public ?string $categoriaId = null,
+        #[Assert\PositiveOrZero]
+        public ?int $modificadoEmMs = null,
+        #[Assert\Regex(pattern: '/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/', message: 'Data e horário inválidos.')]
+        public ?string $dataCaptura = null,
     ) {
     }
 }

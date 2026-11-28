@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infra\YtDlp;
 
 use App\DataObject\AudioBaixadoDTO;
+use App\Domain\Video\NormalizadorUrlVideoSocial;
 use App\Exception\Video\YtDlpException;
 use App\Interface\ExtratorAudioInterface;
 use App\Interface\ExtratorVideoInterface;
@@ -22,15 +23,19 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
     private const string FORMATO_THUMBNAIL_AUDIO = 'jpg';
     private const string CAMPOS_AUDIO_BAIXADO = 'after_move:%(.{filepath,title,uploader,channel,duration,thumbnail})j';
 
+    private const int TIMEOUT_REDIRECIONAMENTO_SEGUNDOS = 15;
     private const string USER_AGENT_CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
     /** @var array<string, array<string, mixed>> */
     private array $metadataCache = [];
 
+    private ?bool $imitacaoDisponivel = null;
+
     public function __construct(
         private ?string $cookiesPath = null,
         private string $projectDir = '',
-    ) {}
+    ) {
+    }
 
     /**
      * @return array<string, mixed>
@@ -76,13 +81,12 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
             throw YtDlpException::falhaAoExtrairMetadataDoVideo($motivo);
         }
 
-        /** @var mixed $dados */
         $dados = json_decode($process->getOutput(), true);
         if (!is_array($dados)) {
             throw YtDlpException::falhaAoProcessarJsonDeMetadata();
         }
 
-        /** @var array<string, mixed> $dados */
+        /* @var array<string, mixed> $dados */
         return $this->enriquecerMetadataTiktokComOembed($url, $dados);
     }
 
@@ -95,7 +99,7 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
             }
         }
 
-        $templateSaida = $diretorioDestino . '/%(id)s.%(ext)s';
+        $templateSaida = $diretorioDestino.'/%(id)s.%(ext)s';
         $process = $this->executarYtDlpComFallback($url, function (string $alvoUrl) use ($templateSaida): array {
             $comando = [
                 'yt-dlp',
@@ -146,7 +150,7 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
             if (is_string($conteudoJson) && '' !== $conteudoJson) {
                 $dados = json_decode($conteudoJson, true);
                 if (is_array($dados)) {
-                    /** @var array<string, mixed> $dados */
+                    /* @var array<string, mixed> $dados */
                     $this->metadataCache[$url] = $this->enriquecerMetadataTiktokComOembed($url, $dados);
                 }
             }
@@ -230,7 +234,7 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
             throw YtDlpException::falhaAoProcessarJsonDeMetadata();
         }
 
-        /** @var array<string, mixed> $dados */
+        /* @var array<string, mixed> $dados */
         return $dados;
     }
 
@@ -274,11 +278,11 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
      */
     private function consultarTikwmApi(string $url): ?array
     {
-        $apiUrl = 'https://www.tikwm.com/api/?url=' . urlencode(trim($url)) . '&hd=1';
+        $apiUrl = 'https://www.tikwm.com/api/?url='.urlencode(trim($url)).'&hd=1';
         $contexto = stream_context_create([
             'http' => [
                 'method' => 'GET',
-                'header' => "User-Agent: " . self::USER_AGENT_CHROME . "\r\nAccept: application/json\r\n",
+                'header' => 'User-Agent: '.self::USER_AGENT_CHROME."\r\nAccept: application/json\r\n",
                 'timeout' => 15,
                 'ignore_errors' => true,
             ],
@@ -354,7 +358,7 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
 
         $caminhoDestino = $this->baixarArquivoDireto(
             $info['video_url'],
-            rtrim($diretorioDestino, '/') . '/' . $info['id'] . '.mp4',
+            rtrim($diretorioDestino, '/').'/'.$info['id'].'.mp4',
             'https://www.tiktok.com/',
         );
         if (null === $caminhoDestino) {
@@ -380,7 +384,7 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
         $contexto = stream_context_create([
             'http' => [
                 'method' => 'GET',
-                'header' => "User-Agent: " . self::USER_AGENT_CHROME . "\r\nReferer: " . $referer . "\r\nAccept: */*\r\n",
+                'header' => 'User-Agent: '.self::USER_AGENT_CHROME."\r\nReferer: ".$referer."\r\nAccept: */*\r\n",
                 'timeout' => 90,
                 'follow_location' => 1,
             ],
@@ -440,13 +444,13 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
         $contexto = stream_context_create([
             'http' => [
                 'method' => 'GET',
-                'header' => "User-Agent: " . self::USER_AGENT_CHROME . "\r\nAccept: application/json\r\n",
+                'header' => 'User-Agent: '.self::USER_AGENT_CHROME."\r\nAccept: application/json\r\n",
                 'timeout' => 15,
                 'ignore_errors' => true,
             ],
         ]);
 
-        $resposta = @file_get_contents('https://api.fxtwitter.com/status/' . $tweetId, false, $contexto);
+        $resposta = @file_get_contents('https://api.fxtwitter.com/status/'.$tweetId, false, $contexto);
         if (!is_string($resposta) || '' === $resposta) {
             return null;
         }
@@ -497,7 +501,7 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
 
         $caminhoDestino = $this->baixarArquivoDireto(
             $info['video_url'],
-            rtrim($diretorioDestino, '/') . '/' . $info['id'] . '.mp4',
+            rtrim($diretorioDestino, '/').'/'.$info['id'].'.mp4',
             'https://x.com/',
         );
         if (null === $caminhoDestino) {
@@ -519,7 +523,7 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
         // O Instagram devolve "empty media response" de forma intermitente para IPs de datacenter
         $maxTentativas = match (true) {
             $this->ehUrlTiktok($url) => 3,
-            $this->ehUrlInstagram($url) => 2,
+            $this->ehUrlInstagram($url), $this->ehUrlFacebook($url) => 2,
             default => 1,
         };
         $ultimoProcess = null;
@@ -557,28 +561,77 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
             }
         }
 
-        /** @var Process $ultimoProcess */
+        /* @var Process $ultimoProcess */
         return $ultimoProcess;
     }
 
     /**
-     * Remove parâmetros de rastreamento de links do Instagram (?igsh=, ?rpxt=, ?utm_...),
-     * que não identificam o post e às vezes atrapalham a extração.
+     * Links do Instagram e do Facebook vão no formato canônico (sem ?igsh=, ?mibextid=, m.facebook etc.).
+     * Link de compartilhamento do Instagram (/share/...) é seguido até o post de verdade.
      */
     private function normalizarUrl(string $url): string
     {
-        if (!$this->ehUrlInstagram($url)) {
-            return $url;
+        if (NormalizadorUrlVideoSocial::ehLinkCompartilhadoInstagram($url)) {
+            $url = $this->seguirRedirecionamento($url) ?? $url;
         }
 
-        $semQuery = preg_replace('/[?#].*$/', '', trim($url));
+        return NormalizadorUrlVideoSocial::normalizar($url);
+    }
 
-        return is_string($semQuery) && '' !== $semQuery ? $semQuery : $url;
+    private function seguirRedirecionamento(string $url): ?string
+    {
+        $process = new Process([
+            'curl', '-sL', '-o', '/dev/null', '--max-time', (string) self::TIMEOUT_REDIRECIONAMENTO_SEGUNDOS,
+            '-A', self::USER_AGENT_CHROME, '-w', '%{url_effective}', $url,
+        ]);
+        $process->setTimeout(self::TIMEOUT_REDIRECIONAMENTO_SEGUNDOS + 5);
+        $process->run();
+
+        $final = trim($process->getOutput());
+
+        return $process->isSuccessful() && 1 === preg_match('#instagram\.com/(?:[A-Za-z0-9._]+/)?(p|reels?|tv)/#i', $final) ? $final : null;
     }
 
     private function ehUrlInstagram(string $url): bool
     {
-        return 1 === preg_match('/instagram\.com/i', $url);
+        return NormalizadorUrlVideoSocial::ehInstagram($url);
+    }
+
+    private function ehUrlFacebook(string $url): bool
+    {
+        return NormalizadorUrlVideoSocial::ehFacebook($url);
+    }
+
+    /**
+     * O curl_cffi (instalado junto com o yt-dlp na imagem) deixa o pedido igual ao de um Chrome de verdade,
+     * o que reduz bloqueios do Instagram e do Facebook. Sem ele, o yt-dlp falharia com --impersonate.
+     */
+    private function podeImitarNavegador(): bool
+    {
+        if (null === $this->imitacaoDisponivel) {
+            $process = new Process(['yt-dlp', '--list-impersonate-targets']);
+            $process->setTimeout(30);
+            $process->run();
+            $this->imitacaoDisponivel = $process->isSuccessful() && false !== stripos($process->getOutput(), 'curl_cffi');
+        }
+
+        return $this->imitacaoDisponivel;
+    }
+
+    /**
+     * @param list<string> $comando
+     */
+    private function adicionarIdentidadeNavegador(array &$comando): void
+    {
+        if ($this->podeImitarNavegador()) {
+            $comando[] = '--impersonate';
+            $comando[] = 'chrome';
+
+            return;
+        }
+
+        $comando[] = '--user-agent';
+        $comando[] = self::USER_AGENT_CHROME;
     }
 
     private function ehErroPermanente(string $stderr): bool
@@ -594,6 +647,8 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
             "This content isn't available",
             'This video is DRM protected',
             'There is no video in this post',
+            'only available for registered users',
+            'facebook.com/login',
         ];
 
         foreach ($padroes as $padrao) {
@@ -626,7 +681,7 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
 
         $id = $this->extrairTiktokId($url);
 
-        return null !== $id ? 'https://www.tiktok.com/embed/v2/' . $id : null;
+        return null !== $id ? 'https://www.tiktok.com/embed/v2/'.$id : null;
     }
 
     /**
@@ -638,11 +693,11 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
             return null;
         }
 
-        $oembedUrl = 'https://www.tiktok.com/oembed?url=' . urlencode($url);
+        $oembedUrl = 'https://www.tiktok.com/oembed?url='.urlencode($url);
         $contexto = stream_context_create([
             'http' => [
                 'method' => 'GET',
-                'header' => "User-Agent: " . self::USER_AGENT_CHROME . "\r\n",
+                'header' => 'User-Agent: '.self::USER_AGENT_CHROME."\r\n",
                 'timeout' => 10,
                 'ignore_errors' => true,
             ],
@@ -670,6 +725,7 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
 
     /**
      * @param array<string, mixed> $dados
+     *
      * @return array<string, mixed>
      */
     private function enriquecerMetadataTiktokComOembed(string $url, array $dados): array
@@ -747,13 +803,25 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
         }
 
         if ($this->ehUrlInstagram($url)) {
-            $comando[] = '--user-agent';
-            $comando[] = self::USER_AGENT_CHROME;
+            $this->adicionarIdentidadeNavegador($comando);
 
             $arquivoCookiesInstagram = $this->resolverArquivoCookiesPlataforma('instagram');
             if (null !== $arquivoCookiesInstagram) {
                 $comando[] = '--cookies';
                 $comando[] = $arquivoCookiesInstagram;
+            }
+
+            $comando[] = '--playlist-items';
+            $comando[] = (string) (NormalizadorUrlVideoSocial::indiceCarrosselInstagram($url) ?? 1);
+        }
+
+        if ($this->ehUrlFacebook($url)) {
+            $this->adicionarIdentidadeNavegador($comando);
+
+            $arquivoCookiesFacebook = $this->resolverArquivoCookiesPlataforma('facebook');
+            if (null !== $arquivoCookiesFacebook) {
+                $comando[] = '--cookies';
+                $comando[] = $arquivoCookiesFacebook;
             }
         }
 
@@ -770,8 +838,8 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
         }
 
         $candidatos = [
-            $this->projectDir . '/var/cookies/youtube.txt',
-            $this->projectDir . '/var/cookies/cookies.txt',
+            $this->projectDir.'/var/cookies/youtube.txt',
+            $this->projectDir.'/var/cookies/cookies.txt',
             '/var/www/html/var/cookies/youtube.txt',
             '/var/www/html/var/cookies/cookies.txt',
             '/var/www/html/var/storage/cookies/youtube.txt',
@@ -790,9 +858,9 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
     private function resolverArquivoCookiesPlataforma(string $plataforma): ?string
     {
         $candidatos = [
-            $this->projectDir . '/var/cookies/' . $plataforma . '.txt',
-            '/var/www/html/var/cookies/' . $plataforma . '.txt',
-            '/var/www/html/var/storage/cookies/' . $plataforma . '.txt',
+            $this->projectDir.'/var/cookies/'.$plataforma.'.txt',
+            '/var/www/html/var/cookies/'.$plataforma.'.txt',
+            '/var/www/html/var/storage/cookies/'.$plataforma.'.txt',
         ];
 
         foreach ($candidatos as $candidato) {
@@ -804,10 +872,37 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
         return null;
     }
 
+    private function mensagemErroFacebook(string $stderr): ?string
+    {
+        $foiParaLogin = false !== stripos($stderr, 'facebook.com/login');
+        if (false === stripos($stderr, '[facebook') && !$foiParaLogin) {
+            return null;
+        }
+
+        if (!$foiParaLogin && (false !== stripos($stderr, 'Unsupported URL') || false !== stripos($stderr, 'No video formats found'))) {
+            return 'Esse link do Facebook não leva a um vídeo (pode ser um post só com foto ou texto, ou um perfil). Abra o vídeo e copie o link dele.';
+        }
+
+        $pedeLogin = $foiParaLogin
+            || false !== stripos($stderr, 'registered users')
+            || false !== stripos($stderr, 'log in')
+            || false !== stripos($stderr, 'login')
+            || false !== stripos($stderr, 'Cannot parse data')
+            || false !== stripos($stderr, 'No video found')
+            || false !== stripos($stderr, 'checkpoint');
+        if (!$pedeLogin) {
+            return null;
+        }
+
+        return null !== $this->resolverArquivoCookiesPlataforma('facebook')
+            ? 'O Facebook recusou o acesso mesmo com os cookies cadastrados. Eles podem ter expirado: envie cookies novos em Downloads → Acesso às redes.'
+            : 'Este vídeo do Facebook só abre com login (post de perfil pessoal, grupo ou story). Cadastre os cookies do Facebook em Downloads → Acesso às redes.';
+    }
+
     private function extrairMensagemErroRelevante(string $stderr): ?string
     {
-        if (stripos($stderr, 'The provided YouTube account cookies are no longer valid') !== false) {
-            return 'Os cookies do YouTube configurados no servidor expiraram ou foram invalidados pelo Google. Por favor, exporte um novo cookies.txt pelo navegador e atualize em var/cookies/youtube.txt.';
+        if (false !== stripos($stderr, 'The provided YouTube account cookies are no longer valid')) {
+            return 'Os cookies do YouTube cadastrados expiraram ou foram invalidados pelo Google. Envie cookies novos em Downloads → Acesso às redes.';
         }
 
         if (false !== stripos($stderr, 'No video could be found in this tweet')) {
@@ -824,8 +919,13 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
                 || false !== stripos($stderr, 'rate-limit reached')
                 || false !== stripos($stderr, 'Requested content is not available'))) {
             return null !== $this->resolverArquivoCookiesPlataforma('instagram')
-                ? 'O Instagram recusou o acesso mesmo com os cookies do servidor. Eles podem ter expirado: exporte um novo instagram.txt logado no navegador e substitua em var/cookies/instagram.txt.'
-                : 'O Instagram só libera este post com login quando o acesso vem do servidor. Exporte os cookies do instagram.com (logado) e salve em var/cookies/instagram.txt.';
+                ? 'O Instagram recusou o acesso mesmo com os cookies cadastrados. Eles podem ter expirado: envie cookies novos em Downloads → Acesso às redes.'
+                : 'O Instagram só libera este post com login quando o acesso vem do servidor. Cadastre os cookies do Instagram em Downloads → Acesso às redes.';
+        }
+
+        $mensagemFacebook = $this->mensagemErroFacebook($stderr);
+        if (null !== $mensagemFacebook) {
+            return $mensagemFacebook;
         }
 
         $linhas = explode("\n", $stderr);
@@ -835,7 +935,7 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
             $linhaTrim = trim($linha);
             if (str_starts_with($linhaTrim, 'ERROR:')) {
                 $msg = preg_replace('/^ERROR:\s*(\[[^\]]+\]\s*)?/', '', $linhaTrim) ?? $linhaTrim;
-                if (stripos($msg, "Sign in to confirm you're not a bot") !== false || stripos($msg, "confirm you’re not a bot") !== false) {
+                if (false !== stripos($msg, "Sign in to confirm you're not a bot") || false !== stripos($msg, 'confirm you’re not a bot')) {
                     return 'O YouTube exigiu login/autenticação anti-bot para este vídeo (Sign in to confirm you’re not a bot). Forneça o arquivo cookies.txt em var/cookies/youtube.txt.';
                 }
                 $erros[] = $msg;

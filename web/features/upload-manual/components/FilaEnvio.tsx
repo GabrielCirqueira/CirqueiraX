@@ -1,3 +1,4 @@
+import { addToast } from '@/shared/components/ui/toaster'
 import {
   Badge,
   Box,
@@ -10,6 +11,7 @@ import {
   VStack,
 } from '@chakra-ui/react'
 import {
+  CalendarClock,
   CheckSquare,
   CloudUpload,
   FileImage,
@@ -27,6 +29,7 @@ import type { ArquivoFilaUpload, FiltroTipoFila, ItemUploadEstado, ResumoEnvioFi
 import { formatarDuracao, formatarTamanhoBytes } from '../utils/arquivosUpload'
 import { ItemFilaEnvio } from './ItemFilaEnvio'
 import type { ItemDuplicadoConfirmacao } from './ModalConfirmarSincronizacaoDuplicado'
+import { ModalDataHorarioFila } from './ModalDataHorarioFila'
 
 const ITENS_POR_PAGINA = 60
 
@@ -38,6 +41,18 @@ const SITUACOES: Record<FiltroSituacao, { rotulo: string; estados: ItemUploadEst
   andamento: { rotulo: 'Enviando', estados: ['enviando', 'processando'] },
   concluidos: { rotulo: 'Enviados', estados: ['sucesso', 'duplicado'] },
   erros: { rotulo: 'Com erro', estados: ['erro'] },
+}
+
+type OrdemFila = 'entrada' | 'data' | 'dataDesc' | 'nome' | 'tamanho'
+
+const COMPARADORES: Record<
+  Exclude<OrdemFila, 'entrada'>,
+  (a: ArquivoFilaUpload, b: ArquivoFilaUpload) => number
+> = {
+  data: (a, b) => a.dataCaptura.localeCompare(b.dataCaptura),
+  dataDesc: (a, b) => b.dataCaptura.localeCompare(a.dataCaptura),
+  nome: (a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }),
+  tamanho: (a, b) => b.tamanhoBytes - a.tamanhoBytes,
 }
 
 export interface FilaEnvioProps {
@@ -54,6 +69,7 @@ export interface FilaEnvioProps {
   onLimparConcluidos: () => void
   onReenviarItem: (id: string) => void
   onCancelarItem: (id: string) => void
+  onDefinirDatas: (datas: Record<string, string>) => void
   onAbrirConfirmacaoDuplicado?: (confirmacao: ItemDuplicadoConfirmacao) => void
 }
 
@@ -71,8 +87,12 @@ export const FilaEnvio = memo(function FilaEnvio({
   onLimparConcluidos,
   onReenviarItem,
   onCancelarItem,
+  onDefinirDatas,
   onAbrirConfirmacaoDuplicado,
 }: FilaEnvioProps) {
+  const [ordem, setOrdem] = useState<OrdemFila>('entrada')
+  const [modalDataAberto, setModalDataAberto] = useState(false)
+  const [ultimoClicado, setUltimoClicado] = useState<string | null>(null)
   const [filtroTipo, setFiltroTipo] = useState<FiltroTipoFila>('todos')
   const [filtroSituacao, setFiltroSituacao] = useState<FiltroSituacao>('todas')
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set())
@@ -93,12 +113,13 @@ export const FilaEnvio = memo(function FilaEnvio({
 
   const visiveis = useMemo(() => {
     const estados = SITUACOES[filtroSituacao].estados
-    return fila.filter(
+    const filtrados = fila.filter(
       (f) =>
         (filtroTipo === 'todos' || f.tipo === filtroTipo) &&
         (estados === null || estados.includes(f.status))
     )
-  }, [fila, filtroTipo, filtroSituacao])
+    return ordem === 'entrada' ? filtrados : [...filtrados].sort(COMPARADORES[ordem])
+  }, [fila, filtroTipo, filtroSituacao, ordem])
 
   const idsSelecionados = useMemo(
     () => fila.filter((f) => selecionados.has(f.id)).map((f) => f.id),
@@ -112,7 +133,22 @@ export const FilaEnvio = memo(function FilaEnvio({
   const todosVisiveisSelecionados =
     visiveis.length > 0 && visiveis.every((f) => selecionados.has(f.id))
 
-  const alternarSelecao = (id: string) => {
+  const alternarSelecao = (id: string, comShift = false) => {
+    const indiceAtual = visiveis.findIndex((f) => f.id === id)
+    const indiceAnterior = ultimoClicado ? visiveis.findIndex((f) => f.id === ultimoClicado) : -1
+    setUltimoClicado(id)
+    if (comShift && indiceAnterior >= 0 && indiceAtual >= 0) {
+      const [de, ate] = [
+        Math.min(indiceAnterior, indiceAtual),
+        Math.max(indiceAnterior, indiceAtual),
+      ]
+      setSelecionados((anterior) => {
+        const novo = new Set(anterior)
+        for (const item of visiveis.slice(de, ate + 1)) novo.add(item.id)
+        return novo
+      })
+      return
+    }
     setSelecionados((anterior) => {
       const novo = new Set(anterior)
       if (novo.has(id)) {
@@ -142,6 +178,10 @@ export const FilaEnvio = memo(function FilaEnvio({
   const percentualTotal =
     resumo.bytesTotais > 0 ? Math.floor((resumo.bytesEnviados * 100) / resumo.bytesTotais) : 0
   const paraEnviarNoAlvo = fila.filter((f) => alvoAcao.includes(f.id) && podeEnviar(f)).length
+  const itensParaData = useMemo(
+    () => visiveis.filter((f) => alvoAcao.includes(f.id) && podeEnviar(f)),
+    [visiveis, alvoAcao]
+  )
 
   return (
     <VStack w="full" gap={3} align="stretch">
@@ -379,6 +419,36 @@ export const FilaEnvio = memo(function FilaEnvio({
             >
               Aplicar categoria
             </Button>
+            <Button
+              size="xs"
+              variant="subtle"
+              borderRadius="full"
+              h={7}
+              disabled={itensParaData.length === 0}
+              onClick={() => setModalDataAberto(true)}
+              title="Mesma data, distribuir horários ou adiantar/atrasar"
+            >
+              <CalendarClock size={12} />
+              Data e horário
+            </Button>
+            <NativeSelect.Root size="xs" w="36">
+              <NativeSelect.Field
+                value={ordem}
+                onChange={(e) => setOrdem(e.target.value as OrdemFila)}
+                bg="bg.panel"
+                borderRadius="8px"
+                fontSize="11px"
+                h={7}
+                aria-label="Ordenar a fila"
+              >
+                <option value="entrada">Ordem de entrada</option>
+                <option value="data">Data (mais antiga)</option>
+                <option value="dataDesc">Data (mais nova)</option>
+                <option value="nome">Nome</option>
+                <option value="tamanho">Maiores primeiro</option>
+              </NativeSelect.Field>
+              <NativeSelect.Indicator />
+            </NativeSelect.Root>
             {!estaProcessando &&
               paraEnviarNoAlvo > 0 &&
               (idsSelecionados.length > 0 || filtroTipo !== 'todos') && (
@@ -451,6 +521,7 @@ export const FilaEnvio = memo(function FilaEnvio({
               categorias={categorias}
               onAlternarSelecao={alternarSelecao}
               onMudarCategoria={onAtualizarCategoriaItem}
+              onMudarData={(id, data) => onDefinirDatas({ [id]: data })}
               onReenviar={onReenviarItem}
               onCancelar={onCancelarItem}
               onRemover={(id) => onRemoverArquivos([id])}
@@ -470,6 +541,19 @@ export const FilaEnvio = memo(function FilaEnvio({
           )}
         </VStack>
       )}
+
+      <ModalDataHorarioFila
+        aberto={modalDataAberto}
+        itens={itensParaData}
+        onFechar={() => setModalDataAberto(false)}
+        onAplicar={(datas) => {
+          onDefinirDatas(datas)
+          addToast({
+            title: `Data ajustada em ${Object.keys(datas).length} arquivo(s)`,
+            type: 'success',
+          })
+        }}
+      />
     </VStack>
   )
 })

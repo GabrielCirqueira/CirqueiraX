@@ -133,6 +133,10 @@ services:
             $mediaStoragePath: '%env(MEDIA_STORAGE_PATH)%'
             $projectDir: '%kernel.project_dir%'
 
+    App\Service\Video\Cookies\CookiesPlataformaService:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+
     App\Infra\YtDlp\YtDlpClient:
         arguments:
             $cookiesPath: '%env(YTDLP_COOKIES_PATH)%'

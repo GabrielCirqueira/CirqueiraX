@@ -86,6 +86,7 @@ ClassificarMediaItemService ◄─┘
 | `SincronizarVinculoPlaylistMessage` | Sincronizar vínculo, fila `transferencia_playlist` | Leva as faixas novas de uma playlist vinculada para a outra |
 | `RebaixarMediaItemMessage` | Rebaixar em lote | Baixa de novo um vídeo |
 | `LimparVideosAntigosMessage` | Scheduler | Remove vídeos com mais de 7 dias |
+| `AtualizarYtDlpMessage` | Scheduler | Atualiza o yt-dlp e o curl_cffi em `/opt/yt-dlp` (1x por dia) |
 | `ExpirarAudiosAntigosMessage` | Scheduler | Expira MP3 e encerra áudios presos |
 | `BaixarVideoMessage` | Nenhuma no momento | Tem handler, mas a aplicação não a despacha |
 
@@ -102,6 +103,7 @@ RecurringMessage::every('30 seconds', new RedispatchMessage(new ColetarHistorico
 RecurringMessage::every('1 minute', new RedispatchMessage(new IdentificarVideosYoutubeMessage(), 'youtube_identificacao')),
 RecurringMessage::every('1 hour', new RedispatchMessage(new AtualizarDetalhesVideosYoutubeMessage(), 'async')),
 RecurringMessage::every('1 day', new LimparVideosAntigosMessage(7)),
+RecurringMessage::every('1 day', new AtualizarYtDlpMessage()),
 RecurringMessage::every('1 day', new ExpirarAudiosAntigosMessage()),
 RecurringMessage::every('1 hour', new ExpirarAudiosTranscricaoMessage()),
 ```

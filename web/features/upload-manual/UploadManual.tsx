@@ -6,6 +6,8 @@ import {
   listarMediaItens,
   retentarMediaItem,
 } from '@/features/downloads-video/api'
+import { ModalDistribuirHorariosLote } from '@/features/downloads-video/components/ModalDistribuirHorariosLote'
+import { useDistribuirHorariosLote } from '@/features/downloads-video/hooks/useDownloadsVideo'
 import { AppContainer } from '@/layouts'
 import { addToast } from '@/shared/components/ui/toaster'
 import { useMountEffect, useSEO, useUpdateEffect } from '@/shared/hooks'
@@ -49,6 +51,8 @@ const UploadManual = memo(function UploadManual() {
   const [busca, setBusca] = useState<string>('')
   const [selecionados, setSelecionados] = useState<string[]>([])
   const [modalConfirmarApagar, setModalConfirmarApagar] = useState(false)
+  const [modalDistribuirAberto, setModalDistribuirAberto] = useState(false)
+  const { mutate: distribuirHorarios, isPending: distribuindo } = useDistribuirHorariosLote()
   const [itemApagarAlvo, setItemApagarAlvo] = useState<string | null>(null)
 
   const {
@@ -64,6 +68,7 @@ const UploadManual = memo(function UploadManual() {
     atualizarCategoriaItem,
     aplicarCategoria,
     aplicarCategoriaParaSemCategoria,
+    definirDatas,
     limparConcluidos,
     enviarTodosPendentes,
     enviarItens,
@@ -114,6 +119,11 @@ const UploadManual = memo(function UploadManual() {
   const itensMedia = useMemo(
     () => respostaMedia?.pages.flatMap((p) => p.data) ?? [],
     [respostaMedia]
+  )
+
+  const itensSelecionadosTriagem = useMemo(
+    () => itensMedia.filter((item) => selecionados.includes(item.uuid)),
+    [itensMedia, selecionados]
   )
 
   const totalTriagem = respostaMedia?.pages[0]?.total ?? 0
@@ -382,6 +392,7 @@ const UploadManual = memo(function UploadManual() {
               onLimparConcluidos={limparConcluidos}
               onReenviarItem={reenviarItemIndividual}
               onCancelarItem={cancelarItem}
+              onDefinirDatas={definirDatas}
               onAbrirConfirmacaoDuplicado={abrirConfirmacaoDuplicado}
             />
           )}
@@ -480,6 +491,7 @@ const UploadManual = memo(function UploadManual() {
               onCategorizarEmLote={(categoriaId) =>
                 mutationCategorizarLote.mutate({ uuids: selecionados, categoriaId })
               }
+              onDistribuirHorarios={() => setModalDistribuirAberto(true)}
               onApagarEmLote={() => {
                 setItemApagarAlvo(null)
                 setModalConfirmarApagar(true)
@@ -587,6 +599,23 @@ const UploadManual = memo(function UploadManual() {
           </Portal>
         </Dialog.Root>
       </Box>
+      <ModalDistribuirHorariosLote
+        aberto={modalDistribuirAberto}
+        itens={itensSelecionadosTriagem}
+        onFechar={() => setModalDistribuirAberto(false)}
+        onSalvar={(itens) =>
+          distribuirHorarios(
+            { itens },
+            {
+              onSuccess: () => {
+                setModalDistribuirAberto(false)
+                setSelecionados([])
+              },
+            }
+          )
+        }
+        pendente={distribuindo}
+      />
     </AppContainer>
   )
 })

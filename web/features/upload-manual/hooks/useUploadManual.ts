@@ -11,6 +11,7 @@ import {
   formatarTamanhoBytes,
   mimeDoArquivo,
 } from '../utils/arquivosUpload'
+import { detectarDataCaptura } from '../utils/dataCaptura'
 import { EnvioCanceladoError, enviarEmPartes, mensagemDoErro } from '../utils/envioEmPartes'
 
 const ENVIOS_SIMULTANEOS = 3
@@ -131,6 +132,7 @@ export function useUploadManual() {
         }
         existentes.add(chave)
         const tipoMime = mimeDoArquivo(file)
+        const detectada = detectarDataCaptura(file)
         novos.push({
           id: novoId(),
           file,
@@ -146,6 +148,8 @@ export function useUploadManual() {
           ehDuplicado: false,
           categoriaId: categoriaPadraoId,
           mediaItem: null,
+          dataCaptura: detectada.data,
+          fonteData: detectada.fonte,
         })
       }
 
@@ -204,6 +208,19 @@ export function useUploadManual() {
     )
   }, [])
 
+  /**
+   * Troca a data de captura de arquivos que ainda não foram enviados. Recebe um mapa id → data,
+   * para servir tanto a "mesma data para todos" quanto a distribuição de horários.
+   */
+  const definirDatas = useCallback((datas: Record<string, string>) => {
+    setFila((prev) =>
+      prev.map((item) => {
+        const data = datas[item.id]
+        return data && podeEnviar(item) ? { ...item, dataCaptura: data, fonteData: 'manual' } : item
+      })
+    )
+  }, [])
+
   const atualizarCategoriaItem = useCallback(
     (id: string, categoriaId: string | null) => aplicarCategoria([id], categoriaId),
     [aplicarCategoria]
@@ -234,6 +251,7 @@ export function useUploadManual() {
           arquivo: item.file,
           tipoMime: item.tipoMime,
           categoriaId: item.categoriaId,
+          dataCaptura: item.fonteData === 'manual' ? item.dataCaptura : null,
           signal: controlador.signal,
           onBytesEnviados: (bytes) => registrarBytes(id, bytes),
           onProcessando: () =>
@@ -434,6 +452,7 @@ export function useUploadManual() {
     atualizarCategoriaItem,
     aplicarCategoria,
     aplicarCategoriaParaSemCategoria,
+    definirDatas,
     limparConcluidos,
     enviarTodosPendentes,
     enviarItens,

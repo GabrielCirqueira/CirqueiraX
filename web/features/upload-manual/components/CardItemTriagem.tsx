@@ -1,6 +1,9 @@
-import type { MediaItem } from '@/features/downloads-video/types'
 import { obterUrlStreamMediaItem } from '@/features/downloads-video/api'
-import { formatarDataMidia, formatarHorarioMidia } from '@/features/downloads-video/utils/formatadores'
+import type { MediaItem } from '@/features/downloads-video/types'
+import {
+  formatarDataMidia,
+  formatarHorarioMidia,
+} from '@/features/downloads-video/utils/formatadores'
 import {
   Badge,
   Box,
@@ -62,7 +65,8 @@ export const CardItemTriagem = memo(function CardItemTriagem({
   const nomeExibicao = extrairNomeExibicao(item)
   const hashCurto = extrairHashCurto(item.hash)
   const streamUrl = obterUrlStreamMediaItem(item.uuid)
-  const previewImg = item.thumbnailUrl || item.metadata?.thumbnail || (!tipoInfo.isVideo ? streamUrl : undefined)
+  const previewImg =
+    item.thumbnailUrl || item.metadata?.thumbnail || (!tipoInfo.isVideo ? streamUrl : undefined)
   const dataFormatada = formatarDataMidia(item.metadata?.data, item.criadoEm)
   const horarioFormatado = formatarHorarioMidia(item)
   const ehDuplicado = Boolean(item.isDuplicado || item.metadata?.duplicado)
@@ -147,12 +151,7 @@ export const CardItemTriagem = memo(function CardItemTriagem({
 
         <HStack position="absolute" top={2} right={2} zIndex={10} gap={1.5}>
           {ehDuplicado && (
-            <Badge
-              size="xs"
-              variant="subtle"
-              colorPalette="amber"
-              px={1.5}
-            >
+            <Badge size="xs" variant="subtle" colorPalette="amber" px={1.5}>
               <HStack gap={1}>
                 <AlertTriangle size={10} />
                 <Text as="span">Duplicado</Text>
@@ -213,21 +212,16 @@ export const CardItemTriagem = memo(function CardItemTriagem({
 
       <Card.Body p={3.5} display="flex" flexDirection="column" gap={3} flex={1}>
         <VStack align="start" gap={0.5} w="full">
-          <Text
-            fontWeight="bold"
-            fontSize="xs"
-            color="fg"
-            truncate
-            w="full"
-            title={nomeExibicao}
-          >
+          <Text fontWeight="bold" fontSize="xs" color="fg" truncate w="full" title={nomeExibicao}>
             {nomeExibicao}
           </Text>
 
           <HStack justify="space-between" w="full" fontSize="11px" color="fg.subtle">
             <HStack gap={1}>
               <Calendar size={11} />
-              <Text as="span">{dataFormatada} às {horarioFormatado}</Text>
+              <Text as="span">
+                {dataFormatada} às {horarioFormatado}
+              </Text>
             </HStack>
             <Text as="span" fontFamily="mono" fontSize="10px">
               #{hashCurto}
@@ -235,7 +229,14 @@ export const CardItemTriagem = memo(function CardItemTriagem({
           </HStack>
         </VStack>
 
-        <VStack align="start" gap={1} w="full" pt={1} borderTopWidth="1px" borderColor="border.subtle">
+        <VStack
+          align="start"
+          gap={1}
+          w="full"
+          pt={1}
+          borderTopWidth="1px"
+          borderColor="border.subtle"
+        >
           <HStack justify="space-between" w="full">
             <HStack gap={1} fontSize="11px" fontWeight="semibold" color="fg.subtle">
               <FolderPlus size={12} />

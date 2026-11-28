@@ -14,6 +14,7 @@ import {
   DownloadCloud,
   Edit3,
   ExternalLink,
+  Facebook,
   Folder,
   FolderPlus,
   Globe,
@@ -142,6 +143,7 @@ export const CardVideo = memo(function CardVideo({
     if (!plataformaInfo) return null
     if (plataformaInfo.id === 'youtube') return <Youtube size={12} />
     if (plataformaInfo.id === 'instagram') return <Instagram size={12} />
+    if (plataformaInfo.id === 'facebook') return <Facebook size={12} />
     if (plataformaInfo.id === 'twitter') return <Globe size={12} />
     return <Video size={12} />
   }

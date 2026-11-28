@@ -27,6 +27,8 @@ final class SessaoUploadManual
         public StatusSessaoUpload $status = StatusSessaoUpload::Recebendo,
         public ?string $mediaItemUuid = null,
         public ?string $erro = null,
+        public readonly ?int $modificadoEmMs = null,
+        public readonly ?string $dataCaptura = null,
     ) {
     }
 
@@ -79,6 +81,8 @@ final class SessaoUploadManual
             'status' => $this->status->value,
             'mediaItemUuid' => $this->mediaItemUuid,
             'erro' => $this->erro,
+            'modificadoEmMs' => $this->modificadoEmMs,
+            'dataCaptura' => $this->dataCaptura,
         ];
     }
 
@@ -102,6 +106,8 @@ final class SessaoUploadManual
             status: StatusSessaoUpload::from((string) $dados['status']),
             mediaItemUuid: isset($dados['mediaItemUuid']) ? (string) $dados['mediaItemUuid'] : null,
             erro: isset($dados['erro']) ? (string) $dados['erro'] : null,
+            modificadoEmMs: isset($dados['modificadoEmMs']) ? (int) $dados['modificadoEmMs'] : null,
+            dataCaptura: isset($dados['dataCaptura']) ? (string) $dados['dataCaptura'] : null,
         );
     }
 }

@@ -10,6 +10,8 @@ export interface IniciarEnvioParams {
   tamanhoBytes: number
   tipoMime: string
   categoriaId: string | null
+  modificadoEmMs?: number | null
+  dataCaptura?: string | null
 }
 
 export async function iniciarEnvio(

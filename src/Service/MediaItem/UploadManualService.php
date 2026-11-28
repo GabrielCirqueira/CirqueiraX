@@ -100,8 +100,10 @@ final readonly class UploadManualService
             );
         }
 
+        // A data de captura detectada no envio vale mais que a data de gravação do arquivo no servidor
+        $dataDetectada = array_intersect_key($arquivo->metadata, array_flip([MetadataKeys::DATA, MetadataKeys::HORARIO, MetadataKeys::DATA_CRIACAO_ARQUIVO]));
         /** @var array<string, mixed> $metadata */
-        $metadata = array_merge($arquivo->metadata, $metadataExtraida, array_filter([
+        $metadata = array_merge($arquivo->metadata, $metadataExtraida, $dataDetectada, array_filter([
             MetadataKeys::NOME_ORIGINAL => $arquivo->nomeOriginal,
             MetadataKeys::CATEGORIA_ID_DESEJADA => $arquivo->categoriaId,
         ]));

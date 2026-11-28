@@ -18,6 +18,11 @@ class GoogleFotosAPIException extends ClienteHTTPException
         return new self('Falha ao realizar o envio de bytes do arquivo para a API do Google Fotos.', 400);
     }
 
+    public static function formatoDeVideoNaoAceito(string $formato): self
+    {
+        return new self(sprintf('O Google Fotos não aceita vídeo %s e a conversão para MP4 falhou. O arquivo continua salvo na pasta.', $formato), 422);
+    }
+
     public static function falhaRespostaLote(): self
     {
         return new self('Resposta inválida ou vazia recebida do envio em lote do Google Fotos.', 400);

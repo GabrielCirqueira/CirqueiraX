@@ -14,7 +14,7 @@ export type StatusMediaItem =
 
 export type OrigemMedia = 'print_empresa' | 'print_pessoal' | 'bot_telegram' | 'download' | 'manual'
 
-export type PlataformaVideo = 'youtube' | 'tiktok' | 'twitter' | 'instagram' | 'outros'
+export type PlataformaVideo = 'youtube' | 'tiktok' | 'twitter' | 'instagram' | 'facebook' | 'outros'
 
 export interface MetadataVideo {
   titulo?: string

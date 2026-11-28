@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Globe, Instagram, Sparkles, Video, Youtube } from 'lucide-react'
+import { Facebook, Globe, Instagram, Sparkles, Video, Youtube } from 'lucide-react'
 
 export interface PlataformaDetectada {
   id: string
@@ -53,6 +53,14 @@ const PLATAFORMAS_REGISTRADAS: DefinicaoPlataforma[] = [
     dominios: ['instagram.com'],
   },
   {
+    id: 'facebook',
+    nome: 'Facebook',
+    icone: Facebook,
+    colorPalette: 'blue',
+    conhecido: true,
+    dominios: ['facebook.com', 'fb.watch', 'fb.com/'],
+  },
+  {
     id: 'social',
     nome: 'Vídeo Social',
     icone: Video,
@@ -60,8 +68,6 @@ const PLATAFORMAS_REGISTRADAS: DefinicaoPlataforma[] = [
     conhecido: true,
     dominios: [
       'threads.net',
-      'facebook.com',
-      'fb.watch',
       'reddit.com',
       'twitch.tv',
       'vimeo.com',

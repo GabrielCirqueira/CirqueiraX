@@ -1,6 +1,9 @@
-import type { MediaItem } from '@/features/downloads-video/types'
 import { obterUrlStreamMediaItem } from '@/features/downloads-video/api'
-import { formatarDataMidia, formatarHorarioMidia } from '@/features/downloads-video/utils/formatadores'
+import type { MediaItem } from '@/features/downloads-video/types'
+import {
+  formatarDataMidia,
+  formatarHorarioMidia,
+} from '@/features/downloads-video/utils/formatadores'
 import {
   Badge,
   Box,
@@ -182,7 +185,11 @@ export const TabelaTriagemUpload = memo(function TabelaTriagemUpload({
                       justifyContent="center"
                       color="cirqueira.grey.0"
                     >
-                      {tipoInfo.isVideo ? <Play size={14} fill="currentColor" /> : <Eye size={14} />}
+                      {tipoInfo.isVideo ? (
+                        <Play size={14} fill="currentColor" />
+                      ) : (
+                        <Eye size={14} />
+                      )}
                     </Box>
                   </Box>
                 </Table.Cell>
@@ -260,7 +267,9 @@ export const TabelaTriagemUpload = memo(function TabelaTriagemUpload({
 
                 <Table.Cell fontSize="11px" color="fg.subtle">
                   <Text as="div">{dataFormatada}</Text>
-                  <Text as="div" fontSize="10px" color="fg.muted">{horarioFormatado}</Text>
+                  <Text as="div" fontSize="10px" color="fg.muted">
+                    {horarioFormatado}
+                  </Text>
                 </Table.Cell>
 
                 <Table.Cell textAlign="right">

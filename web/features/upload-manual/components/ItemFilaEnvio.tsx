@@ -5,6 +5,7 @@ import {
   Flex,
   HStack,
   IconButton,
+  Input,
   NativeSelect,
   Progress,
   Text,
@@ -12,6 +13,7 @@ import {
 } from '@chakra-ui/react'
 import {
   AlertTriangle,
+  CalendarClock,
   CheckCircle2,
   CheckSquare,
   CircleSlash,
@@ -22,10 +24,11 @@ import {
   X,
   XCircle,
 } from 'lucide-react'
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { podeEnviar } from '../hooks/useUploadManual'
 import type { ArquivoFilaUpload } from '../types'
 import { formatarTamanhoBytes } from '../utils/arquivosUpload'
+import { doInputDataHora, formatarDataExibicao, paraInputDataHora } from '../utils/dataCaptura'
 import type { ItemDuplicadoConfirmacao } from './ModalConfirmarSincronizacaoDuplicado'
 
 const ORIGEM_LEGIVEL: Record<string, string> = {
@@ -40,8 +43,9 @@ interface ItemFilaEnvioProps {
   item: ArquivoFilaUpload
   selecionado: boolean
   categorias: Array<{ uuid: string; nome: string }>
-  onAlternarSelecao: (id: string) => void
+  onAlternarSelecao: (id: string, comShift?: boolean) => void
   onMudarCategoria: (id: string, categoriaId: string | null) => void
+  onMudarData: (id: string, data: string) => void
   onReenviar: (id: string) => void
   onCancelar: (id: string) => void
   onRemover: (id: string) => void
@@ -70,6 +74,63 @@ function Miniatura({ item }: { item: ArquivoFilaUpload }) {
       decoding="async"
       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
     />
+  )
+}
+
+const DESCRICAO_FONTE: Record<ArquivoFilaUpload['fonteData'], string> = {
+  nome: 'Data tirada do nome do arquivo. Fotos com EXIF e vídeos com data gravada usam a data da câmera.',
+  arquivo:
+    'Data de modificação do arquivo no seu computador. Fotos com EXIF e vídeos com data gravada usam a data da câmera.',
+  manual: 'Data escolhida por você; vale mais que qualquer data do arquivo.',
+}
+
+function CampoDataItem({
+  item,
+  onMudarData,
+}: {
+  item: ArquivoFilaUpload
+  onMudarData: (id: string, data: string) => void
+}) {
+  const [editando, setEditando] = useState(false)
+
+  if (editando && podeEnviar(item)) {
+    return (
+      <Input
+        type="datetime-local"
+        size="2xs"
+        h="20px"
+        w="auto"
+        fontSize="11px"
+        autoFocus
+        defaultValue={paraInputDataHora(item.dataCaptura)}
+        onBlur={(e) => {
+          const nova = doInputDataHora(e.target.value)
+          if (nova) onMudarData(item.id, nova)
+          setEditando(false)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Escape') setEditando(false)
+        }}
+      />
+    )
+  }
+
+  return (
+    <Text
+      as="button"
+      display="inline-flex"
+      alignItems="center"
+      gap={1}
+      color={item.fonteData === 'manual' ? 'cirqueira.brand.400' : 'fg.subtle'}
+      title={`${DESCRICAO_FONTE[item.fonteData]}${podeEnviar(item) ? ' Clique para mudar.' : ''}`}
+      onClick={() => podeEnviar(item) && setEditando(true)}
+      cursor={podeEnviar(item) ? 'pointer' : 'default'}
+      _hover={podeEnviar(item) ? { color: 'fg' } : undefined}
+    >
+      <CalendarClock size={11} />
+      {formatarDataExibicao(item.dataCaptura)}
+    </Text>
   )
 }
 
@@ -148,6 +209,7 @@ export const ItemFilaEnvio = memo(function ItemFilaEnvio({
   categorias,
   onAlternarSelecao,
   onMudarCategoria,
+  onMudarData,
   onReenviar,
   onCancelar,
   onRemover,
@@ -173,7 +235,7 @@ export const ItemFilaEnvio = memo(function ItemFilaEnvio({
           <IconButton
             size="xs"
             variant="ghost"
-            onClick={() => onAlternarSelecao(item.id)}
+            onClick={(e) => onAlternarSelecao(item.id, e.shiftKey)}
             aria-label={selecionado ? 'Desmarcar' : 'Selecionar'}
             color={selecionado ? 'cirqueira.brand.400' : 'fg.subtle'}
             minW="auto"
@@ -215,7 +277,7 @@ export const ItemFilaEnvio = memo(function ItemFilaEnvio({
             <Text fontWeight="semibold" fontSize="xs" color="fg" truncate title={item.nome}>
               {item.nome}
             </Text>
-            <HStack gap={1.5} fontSize="11px" color="fg.subtle">
+            <HStack gap={1.5} fontSize="11px" color="fg.subtle" flexWrap="wrap">
               <Text as="span">{item.tipo === 'video' ? 'Vídeo' : 'Foto'}</Text>
               <Text as="span">•</Text>
               <Text as="span">
@@ -223,6 +285,8 @@ export const ItemFilaEnvio = memo(function ItemFilaEnvio({
                   ? `${formatarTamanhoBytes(item.bytesEnviados)} de ${formatarTamanhoBytes(item.tamanhoBytes)}`
                   : formatarTamanhoBytes(item.tamanhoBytes)}
               </Text>
+              <Text as="span">•</Text>
+              <CampoDataItem item={item} onMudarData={onMudarData} />
             </HStack>
             {emAndamento && (
               <Progress.Root

@@ -1,6 +1,6 @@
 # Funcionalidade: Downloads de Vídeos
 
-A tela **Downloads** (`/downloads`) baixa vídeos do **YouTube, TikTok, Instagram e X/Twitter**, extrai os metadados, permite assistir e editar, e encaminha cada vídeo para pasta e álbum pela categoria.
+A tela **Downloads** (`/downloads`) baixa vídeos do **YouTube, TikTok, Instagram, Facebook e X/Twitter**, extrai os metadados, permite assistir e editar, e encaminha cada vídeo para pasta e álbum pela categoria.
 
 ---
 
@@ -54,14 +54,16 @@ A dedupe segue esta ordem: SHA-256 → MD5 → hash visual (ffmpeg) → URL orig
 - **Qualidade:** prioriza até 1080p em H.264, para compatibilidade com celular e Google Fotos.
 - **Timeouts:** vídeo 300 s, áudio 900 s e metadados 60 s.
 - **Erros permanentes**, como vídeo privado ou removido, não geram novas tentativas.
-- **Cookies** ficam em `var/cookies/`: `youtube.txt`, `tiktok.txt`, `instagram.txt` e `x.txt`.
+- **Cookies** ficam em `var/cookies/`: `youtube.txt`, `tiktok.txt`, `instagram.txt`, `facebook.txt` e `x.txt`. O administrador cadastra pelo botão **Acesso às redes** (cola o `cookies.txt` ou o JSON do Cookie-Editor); o sistema guarda só os cookies da rede, confere se a conta está logada e mostra quando o login expira (`/api/v1/downloads/cookies`).
+- **Versão**: o yt-dlp fica em `/opt/yt-dlp` com `curl_cffi` e é atualizado uma vez por dia (`AtualizarYtDlpMessage`) ou com `app:yt-dlp:atualizar`.
 
 ### Por plataforma
 
 | Plataforma | Estratégia |
 | :--- | :--- |
 | **TikTok** | TikWM primeiro (`hd=1`, 2 tentativas); depois yt-dlp (3 tentativas); depois embed (`/embed/v2/{id}`) e oEmbed |
-| **Instagram** | Normaliza a URL, faz 2 tentativas e usa cookies e User-Agent de navegador |
+| **Instagram** | Link canônico (`NormalizadorUrlVideoSocial`), `--impersonate chrome`, cookies se houver, 2 tentativas; `?img_index=N` escolhe o vídeo do carrossel. Link `/share/` é seguido até o post |
+| **Facebook** | Link canônico (tira `mibextid` e afins, troca `m.`/`web.` por `www.`), `--impersonate chrome`, cookies se houver, 2 tentativas. Vídeo de perfil pessoal ou grupo só abre com cookies |
 | **X/Twitter** | yt-dlp, com fallback no FxTwitter |
 | **YouTube** | Com cookies: `--cookies` e `--remote-components ejs:github`, sem forçar client. Sem cookies: `player_client=android` |
 
@@ -70,7 +72,8 @@ A dedupe segue esta ordem: SHA-256 → MD5 → hash visual (ffmpeg) → URL orig
 `ValidadorUrlPlataforma` aceita:
 
 - `youtube.com` (`www`, `m`, `music`) e `youtu.be`
-- `instagram.com` em `/p/`, `/reel/` e `/tv/`
+- `instagram.com` (e `m.`) em `/p/`, `/reel/`, `/reels/`, `/tv/`, `/usuario/reel/`, `/share/` e `/stories/`
+- `facebook.com` (`www`, `m`, `web`, `mbasic`, `touch`), `fb.watch` e `fb.com`
 - `tiktok.com` e qualquer subdomínio, incluindo os links curtos `vm.tiktok.com` e `vt.tiktok.com`
 - `x.com` e `twitter.com` em `/status/`
 
@@ -80,7 +83,7 @@ A dedupe segue esta ordem: SHA-256 → MD5 → hash visual (ffmpeg) → URL orig
 
 Fica em `useFilaDownloadsStore`, com Zustand persistido na chave `cirqueirax-fila-downloads-v2`.
 
-- Aceita vários links, modo lote e **Ctrl+V** global.
+- Aceita vários links, modo lote e **Ctrl+V** global. Colar um texto qualquer (por exemplo, uma conversa do WhatsApp) pega só os links de vídeo das redes suportadas, junta o mesmo post repetido (mesmo link canônico) e avisa quantos ficaram de fora.
 - Processa um link por vez.
 - Estados dos itens: `pendente`, `baixando` e `erro`. Itens concluídos saem da lista e contam em `concluidosLote`.
 - Permite pausar, retomar, retentar um ou todos os erros, remover e limpar erros.
@@ -111,6 +114,7 @@ Fica em `useFilaDownloadsStore`, com Zustand persistido na chave `cirqueirax-fil
 | **Categorizar** | Aplica a categoria e dispara distribuição e envio |
 | **Remover categoria** | Veja [CATEGORIAS_E_REGRAS.md](CATEGORIAS_E_REGRAS.md#5-trocar-ou-remover-categoria) |
 | **Rebaixar** | Veja [RETENCAO_E_LIMPEZA.md](RETENCAO_E_LIMPEZA.md#4-rebaixar) |
+| **Baixar .zip** | `POST /api/v1/media-itens/zip` guarda a seleção por 15 min e devolve um id; o navegador baixa `GET /api/v1/media-itens/zip/{id}?token=`. O .zip é montado enquanto é enviado, sem compressão e com ZIP64 acima de 4 GB, e o tamanho exato vai no `Content-Length`. Até 500 itens |
 | **Apagar** | Remove registro e arquivo |
 
 ### Distribuir horários (`ModalDistribuirHorariosLote`)

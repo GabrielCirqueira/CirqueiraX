@@ -90,7 +90,12 @@ Permissões de módulo: `ResolverPermissaoPorRotaService` + listeners; ações p
 | `GET` | `/media-itens` | Lista com filtros |
 | `GET` | `/media-itens/contagens` | Contadores por aba |
 | `POST` | `/media-itens/upload` | Upload manual num POST só (antigo; a tela usa o envio em partes) |
-| `POST` | `/media-itens/upload/envios` | Inicia envio em partes (`nome`, `tamanhoBytes`, `tipoMime`, `categoriaId`) |
+| `POST` | `/media-itens/upload/envios` | Inicia envio em partes (`nome`, `tamanhoBytes`, `tipoMime`, `categoriaId`, `modificadoEmMs`, `dataCaptura`) |
+| `POST` | `/media-itens/zip` | Prepara o download em .zip de vários itens (`uuids`, até 500) |
+| `GET` | `/media-itens/zip/{id}` | Baixa o .zip montado em fluxo (aceita `?token=`) |
+| `GET` | `/downloads/cookies` | Situação dos cookies de cada rede (admin) |
+| `PUT` | `/downloads/cookies/{rede}` | Salva cookies (`conteudo`: cookies.txt ou JSON) (admin) |
+| `DELETE` | `/downloads/cookies/{rede}` | Apaga os cookies da rede (admin) |
 | `PUT` | `/media-itens/upload/envios/{id}/partes/{indice}` | Pedaço de 16 MB do arquivo (corpo binário) |
 | `POST` | `/media-itens/upload/envios/{id}/concluir` | Fecha o envio e manda processar na fila (202) |
 | `GET` / `DELETE` | `/media-itens/upload/envios/{id}` | Situação do envio / cancelar |

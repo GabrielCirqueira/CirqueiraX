@@ -252,3 +252,5 @@
 | M228 | Erro 500 no Tocando Agora da Pronúncia | ✅ Concluído | 26/11/2026 | [ver](MELHORIAS_12.md#melhoria-228--erro-500-no-tocando-agora-da-pronúncia) |
 | M229 | Unity Duplicada no Catálogo de Músicas | ✅ Concluído | 26/11/2026 | [ver](MELHORIAS_12.md#melhoria-229--unity-duplicada-no-catálogo-de-músicas) |
 | M230 | Upload Manual em Partes, Vídeos Grandes e Fila com Filtros | ✅ Concluído | 28/11/2026 | [ver](MELHORIAS_12.md#melhoria-230--upload-manual-em-partes-vídeos-grandes-e-fila-com-filtros) |
+| M231 | Facebook e Instagram nos Downloads, Conversa Colada e Baixar em .zip | ✅ Concluído | 28/11/2026 | [ver](MELHORIAS_12.md#melhoria-231--facebook-e-instagram-nos-downloads-conversa-colada-e-baixar-em-zip) |
+| M232 | Data Certa no Upload, Data e Horário na Fila e WEBM no Google Fotos | ✅ Concluído | 28/11/2026 | [ver](MELHORIAS_12.md#melhoria-232--data-certa-no-upload-data-e-horário-na-fila-e-webm-no-google-fotos) |

@@ -1,6 +1,10 @@
+import { addToast } from '@/shared/components/ui/toaster'
 import { useLocalStorageState, useSEO } from '@/shared/hooks'
 import { CHAVES_STORAGE } from '@/shared/utils'
-import { usuarioPossuiPermissao } from '@/shared/utils/funcionalidadesSistema'
+import {
+  usuarioEhAdministrador,
+  usuarioPossuiPermissao,
+} from '@/shared/utils/funcionalidadesSistema'
 import { useAuthStore } from '@/stores'
 import {
   Badge,
@@ -25,6 +29,7 @@ import {
   FolderCheck,
   FolderPlus,
   Grid2X2,
+  KeyRound,
   LayoutGrid,
   List,
   Loader2,
@@ -37,9 +42,11 @@ import {
   X,
 } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
+import { baixarVariosEmZip } from './api'
 import { BarraAcoesEmLote } from './components/BarraAcoesEmLote'
 import { CampoNovoLink } from './components/CampoNovoLink'
 import { GridVideos } from './components/GridVideos'
+import { ModalAcessoRedes } from './components/ModalAcessoRedes'
 import { ModalDistribuirHorariosLote } from './components/ModalDistribuirHorariosLote'
 import { ModalEditarMetadata } from './components/ModalEditarMetadata'
 import { ModalRemoverCategoriaLote } from './components/ModalRemoverCategoriaLote'
@@ -92,6 +99,9 @@ export default function DownloadsVideo() {
 
   const usuario = useAuthStore((s) => s.usuario)
   const podeGoogleFotos = usuarioPossuiPermissao(usuario, 'google_fotos')
+  const ehAdmin = usuarioEhAdministrador(usuario)
+  const [acessoRedesAberto, setAcessoRedesAberto] = useState(false)
+  const [preparandoZip, setPreparandoZip] = useState(false)
 
   const [pagina, setPagina] = useState(1)
   const [busca, setBusca] = useState('')
@@ -254,6 +264,37 @@ export default function DownloadsVideo() {
     setSelecionados([])
     setAncoraSelecao(null)
   }, [])
+
+  const handleBaixarZip = useCallback(async () => {
+    setPreparandoZip(true)
+    try {
+      const pedido = await baixarVariosEmZip(selecionados)
+      const tamanhoGb = pedido.tamanhoBytes / 1024 ** 3
+      const tamanho =
+        tamanhoGb >= 1
+          ? `${tamanhoGb.toFixed(1)} GB`
+          : `${Math.max(1, Math.round(pedido.tamanhoBytes / 1024 ** 2))} MB`
+      addToast({
+        title: `Baixando ${pedido.quantidade} arquivo(s) em .zip (${tamanho})`,
+        description:
+          pedido.ignorados > 0
+            ? `${pedido.ignorados} item(ns) ficaram de fora porque o arquivo não está mais no servidor.`
+            : 'Acompanhe o progresso na barra de downloads do navegador.',
+        type: 'success',
+      })
+    } catch (erro) {
+      const resposta = (erro as { response?: { data?: { error?: unknown } } })?.response?.data
+      addToast({
+        title:
+          typeof resposta?.error === 'string'
+            ? resposta.error
+            : 'Não foi possível preparar o .zip.',
+        type: 'error',
+      })
+    } finally {
+      setPreparandoZip(false)
+    }
+  }, [selecionados])
 
   const nomeCategoriaFiltro = useMemo(() => {
     if (categoriaFiltro === 'sem_categoria') return 'Sem Categoria'
@@ -499,6 +540,21 @@ export default function DownloadsVideo() {
               </Box>
             </HStack>
 
+            {ehAdmin && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setAcessoRedesAberto(true)}
+                borderRadius="full"
+                title="Cookies de login usados para baixar posts que pedem conta"
+              >
+                <KeyRound size={14} style={{ marginRight: '6px' }} />
+                <Text as="span" display={{ base: 'none', sm: 'inline' }}>
+                  Acesso às redes
+                </Text>
+              </Button>
+            )}
+
             {temItensComErro && (
               <Button
                 size="sm"
@@ -542,6 +598,13 @@ export default function DownloadsVideo() {
         </Flex>
 
         <CampoNovoLink onDownloadIniciado={() => refetch()} />
+
+        {ehAdmin && (
+          <ModalAcessoRedes
+            aberto={acessoRedesAberto}
+            onFechar={() => setAcessoRedesAberto(false)}
+          />
+        )}
 
         <PainelFilaDownloads onRefetch={() => refetch()} />
 
@@ -1160,6 +1223,8 @@ export default function DownloadsVideo() {
           onRemoverCategoriaLote={() => setModalRemoverCategoriaAberto(true)}
           onRebaixarLote={handleAbrirRebaixarLote}
           onApagarLote={handleAbrirApagarLote}
+          onBaixarZip={handleBaixarZip}
+          preparandoZip={preparandoZip}
           processando={
             pendenteCategorizarLote ||
             pendenteRebaixar ||

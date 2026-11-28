@@ -13,6 +13,9 @@ export type TipoArquivoFila = 'foto' | 'video'
 
 export type FiltroTipoFila = 'todos' | TipoArquivoFila
 
+/** De onde veio a data: nome do arquivo, data de modificação do arquivo ou escolhida na tela. */
+export type FonteDataFila = 'nome' | 'arquivo' | 'manual'
+
 export interface ArquivoFilaUpload {
   id: string
   file: File
@@ -28,6 +31,9 @@ export interface ArquivoFilaUpload {
   ehDuplicado: boolean
   categoriaId: string | null
   mediaItem: MediaItem | null
+  /** "YYYY-MM-DD HH:mm:ss" no horário local */
+  dataCaptura: string
+  fonteData: FonteDataFila
 }
 
 export type StatusEnvioServidor = 'recebendo' | 'processando' | 'concluido' | 'duplicado' | 'erro'

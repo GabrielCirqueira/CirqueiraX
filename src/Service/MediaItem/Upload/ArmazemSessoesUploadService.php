@@ -28,7 +28,7 @@ final readonly class ArmazemSessoesUploadService
     ) {
     }
 
-    public function criar(Usuario $usuario, string $nome, int $tamanhoBytes, string $tipoMime, ?string $categoriaId): SessaoUploadManual
+    public function criar(Usuario $usuario, string $nome, int $tamanhoBytes, string $tipoMime, ?string $categoriaId, ?int $modificadoEmMs = null, ?string $dataCaptura = null): SessaoUploadManual
     {
         $sessao = new SessaoUploadManual(
             id: bin2hex(random_bytes(16)),
@@ -38,6 +38,8 @@ final readonly class ArmazemSessoesUploadService
             tipoMime: $tipoMime,
             categoriaId: $categoriaId,
             criadaEm: time(),
+            modificadoEmMs: $modificadoEmMs,
+            dataCaptura: $dataCaptura,
         );
 
         $pasta = $this->pastaDaSessao($sessao->usuarioId, $sessao->id);

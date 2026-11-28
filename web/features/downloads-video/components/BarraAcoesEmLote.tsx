@@ -2,6 +2,7 @@ import { Badge, Box, Button, Flex, HStack, Portal, Text } from '@chakra-ui/react
 import {
   CalendarClock,
   DownloadCloud,
+  FileArchive,
   FolderMinus,
   FolderPlus,
   Loader2,
@@ -19,6 +20,8 @@ export interface BarraAcoesEmLoteProps {
   onRemoverCategoriaLote: () => void
   onRebaixarLote: () => void
   onApagarLote: () => void
+  onBaixarZip?: () => void
+  preparandoZip?: boolean
   processando?: boolean
 }
 
@@ -30,6 +33,8 @@ export const BarraAcoesEmLote = memo(function BarraAcoesEmLote({
   onRemoverCategoriaLote,
   onRebaixarLote,
   onApagarLote,
+  onBaixarZip,
+  preparandoZip = false,
   processando = false,
 }: BarraAcoesEmLoteProps) {
   if (totalSelecionados === 0) {
@@ -184,6 +189,33 @@ export const BarraAcoesEmLote = memo(function BarraAcoesEmLote({
                 Rebaixar
               </Text>
             </Button>
+
+            {onBaixarZip && (
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={processando || preparandoZip}
+                onClick={onBaixarZip}
+                borderRadius="full"
+                whiteSpace="nowrap"
+                flexShrink={0}
+                title="Baixa todos os selecionados num único arquivo .zip"
+              >
+                {preparandoZip ? (
+                  <Loader2
+                    size={14}
+                    style={{ animation: 'spin 1s linear infinite', marginRight: '6px' }}
+                  />
+                ) : (
+                  <Box as="span" color="cirqueira.brand.400" display="inline-flex" mr={1.5}>
+                    <FileArchive size={14} color="currentColor" />
+                  </Box>
+                )}
+                <Text as="span" whiteSpace="nowrap">
+                  Baixar .zip
+                </Text>
+              </Button>
+            )}
 
             <Button
               size="sm"

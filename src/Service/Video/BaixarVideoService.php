@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Service\Video;
 
-use App\Entity\Usuario;
 use App\DataObject\ClassificarManualDTO;
 use App\DataObject\IngestarMediaDTO;
+use App\Domain\Video\NormalizadorUrlVideoSocial;
 use App\Entity\MediaItem;
+use App\Entity\Usuario;
 use App\Enum\OrigemMedia;
 use App\Exception\Video\YtDlpException;
 use App\Interface\ArmazenamentoInterface;
@@ -28,7 +29,8 @@ final readonly class BaixarVideoService
         private MediaItemRepository $mediaItemRepository,
         private ArmazenamentoInterface $armazenamentoClient,
         private AplicarMetadataArquivoService $aplicarMetadataArquivoService,
-    ) {}
+    ) {
+    }
 
     public function executar(Usuario $usuario, string $url, ?OrigemMedia $origem = null, ?string $categoriaId = null): MediaItem
     {
@@ -36,7 +38,9 @@ final readonly class BaixarVideoService
             throw YtDlpException::urlInvalidaOuNaoSuportada($url);
         }
 
-        $itemExistente = $this->mediaItemRepository->buscarPorUrlOriginal($usuario, $url);
+        $urlCanonica = NormalizadorUrlVideoSocial::normalizar($url);
+        $itemExistente = $this->mediaItemRepository->buscarPorUrlOriginal($usuario, $urlCanonica)
+            ?? $this->mediaItemRepository->buscarPorUrlOriginal($usuario, $url);
         if (null !== $itemExistente) {
             $tentativas = ((int) ($itemExistente->metadata()[MetadataKeys::TENTATIVAS_DUPLICADAS] ?? 0)) + 1;
             $itemExistente->adicionarMetadata(MetadataKeys::TENTATIVAS_DUPLICADAS, $tentativas);
@@ -57,8 +61,8 @@ final readonly class BaixarVideoService
             return $itemExistente;
         }
 
-        $caminhoLocal = $this->baixarVideoDownloadService->baixarParaStorage($url);
-        $metadataExtraida = $this->baixarVideoDownloadService->extrairMetadata($url);
+        $caminhoLocal = $this->baixarVideoDownloadService->baixarParaStorage($urlCanonica);
+        $metadataExtraida = $this->baixarVideoDownloadService->extrairMetadata($urlCanonica);
 
         $dto = new IngestarMediaDTO(
             usuario: $usuario,

@@ -178,8 +178,8 @@ export const GridVideos = memo(function GridVideos({
           Nenhum vídeo encontrado
         </Text>
         <Text fontSize="xs" color="fg.subtle" maxW="md">
-          Cole o link de um vídeo do YouTube, TikTok, Instagram ou X acima para iniciar a ingestão e
-          download automático.
+          Cole o link de um vídeo do YouTube, TikTok, Instagram, Facebook ou X acima para iniciar a
+          ingestão e download automático.
         </Text>
       </VStack>
     )

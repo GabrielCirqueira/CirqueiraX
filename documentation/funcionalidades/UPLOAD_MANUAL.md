@@ -61,11 +61,32 @@ A tela **Upload Manual** (`/upload-manual`) envia fotos e vídeos que já estão
 - Ações para a seleção (ou, sem seleção, para os visíveis): aplicar categoria (lista ou atalhos), **Enviar só esses**, **Tirar da fila**.
 - Cada arquivo mostra miniatura (também de vídeo), tamanho, progresso, situação e categoria. **Processando** significa que o arquivo chegou e o servidor está conferindo duplicados e guardando.
 - Fechar a aba durante o envio pede confirmação.
+- **Data de cada arquivo**: aparece ao lado do tamanho, com a origem no texto de ajuda (nome do arquivo, data de modificação ou escolhida). Clicar edita.
+- **Data e horário** (seleção ou visíveis): mesma data para todos, **distribuir horários** (entre dois horários ou um a cada X minutos, na ordem da data, do nome ou da fila) e **adiantar ou atrasar** (corrige fuso errado), com prévia.
+- Ordenar por ordem de entrada, data, nome ou tamanho. **Shift+clique** seleciona um intervalo.
 
 ### Triagem de mídias recebidas
 
 - Lista dos itens com origem `manual`, com filtros por situação, categoria, tipo (no servidor) e busca por nome ou hash; **Carregar mais** de 60 em 60.
 - Visões em grade e tabela, categoria por item ou em lote, atalhos de teclado (Ctrl+A, teclas 1 a 9).
+- **Data e horário** na barra de seleção abre o mesmo modal de distribuir horários dos Downloads.
+
+### Data de captura
+
+`DetectorDataCapturaService` define `data`, `horario` e `data_criacao_arquivo` em horário de Brasília, nesta ordem:
+
+1. data escolhida na tela (`dataCaptura` ao iniciar o envio);
+2. EXIF da foto JPEG (`DateTimeOriginal` com `OffsetTimeOriginal`) ou `creation_time` do vídeo;
+3. data no nome do arquivo (`DataNoNomeArquivo`): `..._20261127230003`, `IMG_20261127_230003`, `Screenshot_2026-11-27-23-00-03`, `IMG-20261127-WA0001` (só o dia);
+4. data de modificação do arquivo no computador (`modificadoEmMs`, enviada pelo navegador);
+5. momento do envio.
+
+O campo `fonte_data` do metadata guarda qual regra foi usada.
+
+### Google Fotos
+
+- Vídeo em formato que o Google Fotos recusa (WEBM, OGV, FLV...) é enviado como cópia temporária em MP4 (H.264 + AAC) com a data certa (`ConversorVideoGoogleFotos`). O arquivo da pasta não muda.
+- JPEG sem EXIF vai numa cópia com a data de captura no EXIF; PNG continua com o mesmo tratamento de antes. JPEG que já tem EXIF vai como está.
 
 ### Arquivo repetido
 

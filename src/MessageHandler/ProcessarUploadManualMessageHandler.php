@@ -11,6 +11,7 @@ use App\Interface\ArmazenamentoInterface;
 use App\Message\ProcessarUploadManualMessage;
 use App\Repository\UsuarioRepository;
 use App\Service\MediaItem\Upload\ArmazemSessoesUploadService;
+use App\Service\MediaItem\Upload\DetectorDataCapturaService;
 use App\Service\MediaItem\UploadManualService;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -31,6 +32,7 @@ final readonly class ProcessarUploadManualMessageHandler
         private UsuarioRepository $usuarioRepository,
         private ArmazenamentoInterface $armazenamentoClient,
         private LoggerInterface $logger,
+        private DetectorDataCapturaService $detectorData,
     ) {
     }
 
@@ -60,6 +62,7 @@ final readonly class ProcessarUploadManualMessageHandler
                 caminhoArquivo: $caminhoFinal,
                 nomeOriginal: $sessao->nome,
                 categoriaId: $sessao->categoriaId,
+                metadata: $this->detectorData->detectar($caminhoFinal, $sessao->nome, $sessao->modificadoEmMs, $sessao->dataCaptura),
             ), $usuario);
             $sessao->concluir($resultado->mediaItem()->uuid()?->toString() ?? '', $resultado->ehDuplicado());
         } catch (\Throwable $erro) {

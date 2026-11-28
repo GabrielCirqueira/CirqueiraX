@@ -12,6 +12,8 @@ export interface OpcoesEnvioEmPartes {
   arquivo: File
   tipoMime: string
   categoriaId: string | null
+  /** Só vai quando a data foi escolhida na tela; senão o servidor detecta sozinho. */
+  dataCaptura: string | null
   signal: AbortSignal
   onBytesEnviados: (bytes: number) => void
   onProcessando: () => void
@@ -128,6 +130,8 @@ export async function enviarEmPartes(
         tamanhoBytes: arquivo.size,
         tipoMime: opcoes.tipoMime,
         categoriaId: opcoes.categoriaId,
+        modificadoEmMs: arquivo.lastModified > 0 ? arquivo.lastModified : null,
+        dataCaptura: opcoes.dataCaptura,
       },
       signal
     )
