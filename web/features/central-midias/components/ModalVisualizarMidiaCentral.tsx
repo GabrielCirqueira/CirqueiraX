@@ -1,8 +1,17 @@
+import type { MediaItem as MediaItemDownload } from '@/features/downloads-video/types'
+import {
+  formatarDataMidia,
+  formatarHorarioMidia,
+} from '@/features/downloads-video/utils/formatadores'
 import {
   isMidiaEditavelNoEditor,
   montarRotaEditorImagem,
 } from '@/features/editor-imagem/utils/rotaEditor'
+import { montarRotaEditorVideo } from '@/features/editor-video/utils/rotaEditorVideo'
+import { formatarTamanhoBytes } from '@/features/upload-manual/utils/arquivosUpload'
 import { addToast } from '@/shared/components/ui/toaster'
+import { usuarioPossuiPermissao } from '@/shared/utils/funcionalidadesSistema'
+import { useAuthStore } from '@/stores'
 import {
   Badge,
   Box,
@@ -39,9 +48,6 @@ import {
   obterUrlThumbnailMidia,
 } from '../api'
 import type { CategoriaOpcao, MediaItem } from '../types'
-import { formatarTamanhoBytes } from '@/features/upload-manual/utils/arquivosUpload'
-import { formatarDataMidia, formatarHorarioMidia } from '@/features/downloads-video/utils/formatadores'
-import type { MediaItem as MediaItemDownload } from '@/features/downloads-video/types'
 
 export interface ModalVisualizarMidiaCentralProps {
   item: MediaItem | null
@@ -145,244 +151,276 @@ export const ModalVisualizarMidiaCentral = memo(function ModalVisualizarMidiaCen
     <Dialog.Root
       lazyMount
       unmountOnExit
-      open={aberto} onOpenChange={(e) => !e.open && onFechar()} size="xl" placement="center">
+      open={aberto}
+      onOpenChange={(e) => !e.open && onFechar()}
+      size="xl"
+      placement="center"
+    >
       <Portal>
         <Dialog.Backdrop bg="cirqueira.grey.950/85" />
         <Dialog.Positioner>
-        <Dialog.Content
-          borderRadius="8px"
-          bg="bg.panel"
-          borderWidth="1px"
-          borderColor="border.subtle"
-          maxW="1100px"
-          overflow="hidden"
-        >
-          <Dialog.Header p={4} pb={3} borderBottomWidth="1px" borderColor="border.subtle">
-            <Flex justify="space-between" align="center" w="full" gap={3}>
-              <HStack gap={2.5} minW={0} flex={1}>
-                <Box
-                  p={2}
-                  borderRadius="8px"
-                  bg={isVideo ? 'cirqueira.purple.500/15' : 'cirqueira.brand.500/15'}
-                  color={isVideo ? 'cirqueira.purple.400' : 'cirqueira.brand.400'}
-                  display="inline-flex"
-                >
-                  {isVideo ? <Film size={18} /> : <FileImage size={18} />}
-                </Box>
-                <VStack align="start" gap={0} minW={0} flex={1}>
-                  <Dialog.Title fontSize="sm" fontWeight="bold" color="fg" truncate w="full">
-                    {titulo}
-                  </Dialog.Title>
-                  <HStack gap={1.5} fontSize="11px" color="fg.subtle">
-                    <Badge size="xs" variant="subtle" colorPalette={infoOrigem.colorPalette}>
-                      {infoOrigem.label}
-                    </Badge>
-                    <Text as="span">•</Text>
-                    <Text as="span" fontFamily="mono">
-                      {item.hash.slice(0, 12)}
-                    </Text>
-                  </HStack>
-                </VStack>
-              </HStack>
-
-              <IconButton
-                size="sm"
-                variant="ghost"
-                onClick={onFechar}
-                aria-label="Fechar modal"
-                borderRadius="full"
-              >
-                <X size={16} />
-              </IconButton>
-            </Flex>
-          </Dialog.Header>
-
-          <Dialog.Body p={0}>
-            <Flex direction={{ base: 'column', lg: 'row' }} minH="480px" maxH="80vh">
-              <Box
-                flex={1}
-                bg="cirqueira.grey.950"
-                display="flex"
-                alignItems="center"
-                justifyContent="center"
-                overflow="hidden"
-                p={2}
-                position="relative"
-              >
-                {isVideo ? (
-                  <video
-                    src={streamUrl}
-                    poster={thumbUrl}
-                    controls
-                    autoPlay
-                    style={{
-                      maxWidth: '100%',
-                      maxHeight: '70vh',
-                      borderRadius: '8px',
-                      outline: 'none',
-                    }}
-                  />
-                ) : (
-                  <img
-                    src={streamUrl}
-                    alt={titulo}
-                    style={{
-                      maxWidth: '100%',
-                      maxHeight: '70vh',
-                      objectFit: 'contain',
-                      borderRadius: '8px',
-                    }}
-                  />
-                )}
-              </Box>
-
-              <Box
-                w={{ base: 'full', lg: '340px' }}
-                p={5}
-                borderLeftWidth={{ base: '0px', lg: '1px' }}
-                borderTopWidth={{ base: '1px', lg: '0px' }}
-                borderColor="border.subtle"
-                bg="bg.muted/30"
-                overflowY="auto"
-              >
-                <VStack align="stretch" gap={4}>
-                  <VStack align="start" gap={1.5}>
-                    <Text fontSize="xs" fontWeight="bold" color="fg.subtle">
-                      Categoria Atribuída
-                    </Text>
-                    <HStack w="full" gap={2}>
-                      <Box color="cirqueira.brand.400" display="inline-flex">
-                        <FolderPlus size={16} />
-                      </Box>
-                      <NativeSelect.Root size="sm" w="full">
-                        <NativeSelect.Field
-                          value={item.categoriaId ?? ''}
-                          onChange={(e) => onClassificar(item.uuid, e.target.value)}
-                          bg="bg.panel"
-                          borderColor="border.subtle"
-                          borderRadius="8px"
-                          fontSize="xs"
-                          h={8}
-                        >
-                          <option value="">Sem Categoria</option>
-                          {categorias.map((cat) => (
-                            <option key={cat.uuid} value={cat.uuid}>
-                              {cat.nome}
-                            </option>
-                          ))}
-                        </NativeSelect.Field>
-                        <NativeSelect.Indicator />
-                      </NativeSelect.Root>
+          <Dialog.Content
+            borderRadius="8px"
+            bg="bg.panel"
+            borderWidth="1px"
+            borderColor="border.subtle"
+            maxW="1100px"
+            overflow="hidden"
+          >
+            <Dialog.Header p={4} pb={3} borderBottomWidth="1px" borderColor="border.subtle">
+              <Flex justify="space-between" align="center" w="full" gap={3}>
+                <HStack gap={2.5} minW={0} flex={1}>
+                  <Box
+                    p={2}
+                    borderRadius="8px"
+                    bg={isVideo ? 'cirqueira.purple.500/15' : 'cirqueira.brand.500/15'}
+                    color={isVideo ? 'cirqueira.purple.400' : 'cirqueira.brand.400'}
+                    display="inline-flex"
+                  >
+                    {isVideo ? <Film size={18} /> : <FileImage size={18} />}
+                  </Box>
+                  <VStack align="start" gap={0} minW={0} flex={1}>
+                    <Dialog.Title fontSize="sm" fontWeight="bold" color="fg" truncate w="full">
+                      {titulo}
+                    </Dialog.Title>
+                    <HStack gap={1.5} fontSize="11px" color="fg.subtle">
+                      <Badge size="xs" variant="subtle" colorPalette={infoOrigem.colorPalette}>
+                        {infoOrigem.label}
+                      </Badge>
+                      <Text as="span">•</Text>
+                      <Text as="span" fontFamily="mono">
+                        {item.hash.slice(0, 12)}
+                      </Text>
                     </HStack>
                   </VStack>
+                </HStack>
 
-                  <VStack align="start" gap={2.5} pt={2} borderTopWidth="1px" borderColor="border.subtle">
-                    <Text fontSize="xs" fontWeight="bold" color="fg.subtle">
-                      Informações
-                    </Text>
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  onClick={onFechar}
+                  aria-label="Fechar modal"
+                  borderRadius="full"
+                >
+                  <X size={16} />
+                </IconButton>
+              </Flex>
+            </Dialog.Header>
 
-                    <HStack justify="space-between" w="full" fontSize="xs">
-                      <HStack gap={1.5} color="fg.subtle">
-                        <Calendar size={13} />
-                        <Text as="span">Criado em</Text>
-                      </HStack>
-                      <Text fontWeight="medium" color="fg">
-                        {dataFormatada} {horarioFormatado}
+            <Dialog.Body p={0}>
+              <Flex direction={{ base: 'column', lg: 'row' }} minH="480px" maxH="80vh">
+                <Box
+                  flex={1}
+                  bg="cirqueira.grey.950"
+                  display="flex"
+                  alignItems="center"
+                  justifyContent="center"
+                  overflow="hidden"
+                  p={2}
+                  position="relative"
+                >
+                  {isVideo ? (
+                    <video
+                      src={streamUrl}
+                      poster={thumbUrl}
+                      controls
+                      autoPlay
+                      style={{
+                        maxWidth: '100%',
+                        maxHeight: '70vh',
+                        borderRadius: '8px',
+                        outline: 'none',
+                      }}
+                    />
+                  ) : (
+                    <img
+                      src={streamUrl}
+                      alt={titulo}
+                      style={{
+                        maxWidth: '100%',
+                        maxHeight: '70vh',
+                        objectFit: 'contain',
+                        borderRadius: '8px',
+                      }}
+                    />
+                  )}
+                </Box>
+
+                <Box
+                  w={{ base: 'full', lg: '340px' }}
+                  p={5}
+                  borderLeftWidth={{ base: '0px', lg: '1px' }}
+                  borderTopWidth={{ base: '1px', lg: '0px' }}
+                  borderColor="border.subtle"
+                  bg="bg.muted/30"
+                  overflowY="auto"
+                >
+                  <VStack align="stretch" gap={4}>
+                    <VStack align="start" gap={1.5}>
+                      <Text fontSize="xs" fontWeight="bold" color="fg.subtle">
+                        Categoria Atribuída
                       </Text>
-                    </HStack>
-
-                    <HStack justify="space-between" w="full" fontSize="xs">
-                      <HStack gap={1.5} color="fg.subtle">
-                        <HardDrive size={13} />
-                        <Text as="span">Tamanho</Text>
+                      <HStack w="full" gap={2}>
+                        <Box color="cirqueira.brand.400" display="inline-flex">
+                          <FolderPlus size={16} />
+                        </Box>
+                        <NativeSelect.Root size="sm" w="full">
+                          <NativeSelect.Field
+                            value={item.categoriaId ?? ''}
+                            onChange={(e) => onClassificar(item.uuid, e.target.value)}
+                            bg="bg.panel"
+                            borderColor="border.subtle"
+                            borderRadius="8px"
+                            fontSize="xs"
+                            h={8}
+                          >
+                            <option value="">Sem Categoria</option>
+                            {categorias.map((cat) => (
+                              <option key={cat.uuid} value={cat.uuid}>
+                                {cat.nome}
+                              </option>
+                            ))}
+                          </NativeSelect.Field>
+                          <NativeSelect.Indicator />
+                        </NativeSelect.Root>
                       </HStack>
-                      <Text fontWeight="medium" color="fg">
-                        {formatarTamanhoBytes(Number(item.tamanhoBytes ?? 0))}
-                      </Text>
-                    </HStack>
+                    </VStack>
 
-                    {item.metadata?.duracao && (
+                    <VStack
+                      align="start"
+                      gap={2.5}
+                      pt={2}
+                      borderTopWidth="1px"
+                      borderColor="border.subtle"
+                    >
+                      <Text fontSize="xs" fontWeight="bold" color="fg.subtle">
+                        Informações
+                      </Text>
+
                       <HStack justify="space-between" w="full" fontSize="xs">
                         <HStack gap={1.5} color="fg.subtle">
-                          <Clock size={13} />
-                          <Text as="span">Duração</Text>
+                          <Calendar size={13} />
+                          <Text as="span">Criado em</Text>
                         </HStack>
                         <Text fontWeight="medium" color="fg">
-                          {Math.round(Number(item.metadata.duracao))} segundos
+                          {dataFormatada} {horarioFormatado}
                         </Text>
                       </HStack>
-                    )}
 
-                    <HStack justify="space-between" w="full" fontSize="xs">
-                      <HStack gap={1.5} color="fg.subtle">
-                        <Hash size={13} />
-                        <Text as="span">Hash SHA-256</Text>
+                      <HStack justify="space-between" w="full" fontSize="xs">
+                        <HStack gap={1.5} color="fg.subtle">
+                          <HardDrive size={13} />
+                          <Text as="span">Tamanho</Text>
+                        </HStack>
+                        <Text fontWeight="medium" color="fg">
+                          {formatarTamanhoBytes(Number(item.tamanhoBytes ?? 0))}
+                        </Text>
                       </HStack>
-                      <Text fontFamily="mono" fontSize="10px" color="fg">
-                        {item.hash.slice(0, 16)}...
-                      </Text>
-                    </HStack>
-                  </VStack>
 
-                  <VStack align="stretch" gap={2} pt={3} borderTopWidth="1px" borderColor="border.subtle">
-                    {!isVideo && isMidiaEditavelNoEditor(item.status) && (
+                      {item.metadata?.duracao && (
+                        <HStack justify="space-between" w="full" fontSize="xs">
+                          <HStack gap={1.5} color="fg.subtle">
+                            <Clock size={13} />
+                            <Text as="span">Duração</Text>
+                          </HStack>
+                          <Text fontWeight="medium" color="fg">
+                            {Math.round(Number(item.metadata.duracao))} segundos
+                          </Text>
+                        </HStack>
+                      )}
+
+                      <HStack justify="space-between" w="full" fontSize="xs">
+                        <HStack gap={1.5} color="fg.subtle">
+                          <Hash size={13} />
+                          <Text as="span">Hash SHA-256</Text>
+                        </HStack>
+                        <Text fontFamily="mono" fontSize="10px" color="fg">
+                          {item.hash.slice(0, 16)}...
+                        </Text>
+                      </HStack>
+                    </VStack>
+
+                    <VStack
+                      align="stretch"
+                      gap={2}
+                      pt={3}
+                      borderTopWidth="1px"
+                      borderColor="border.subtle"
+                    >
+                      {!isVideo && isMidiaEditavelNoEditor(item.status) && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => navigate(montarRotaEditorImagem(item.uuid))}
+                          borderRadius="8px"
+                          w="full"
+                          fontWeight="semibold"
+                        >
+                          <PenLine size={14} style={{ marginRight: '6px' }} />
+                          <Text as="span">Editar Imagem</Text>
+                        </Button>
+                      )}
+
+                      {isVideo &&
+                        isMidiaEditavelNoEditor(item.status) &&
+                        usuarioPossuiPermissao(useAuthStore.getState().usuario, 'editor_video') && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => navigate(montarRotaEditorVideo(item.uuid))}
+                            borderRadius="8px"
+                            w="full"
+                            fontWeight="semibold"
+                          >
+                            <Film size={14} style={{ marginRight: '6px' }} />
+                            <Text as="span">Editar Vídeo</Text>
+                          </Button>
+                        )}
+
+                      {!isVideo && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={handleCopiar}
+                          disabled={copiando}
+                          borderRadius="full"
+                          w="full"
+                          fontWeight="semibold"
+                        >
+                          {copiadoRecente ? (
+                            <>
+                              <Check size={14} style={{ marginRight: '6px' }} />
+                              <Text as="span">Copiado!</Text>
+                            </>
+                          ) : (
+                            <>
+                              <Copy size={14} style={{ marginRight: '6px' }} />
+                              <Text as="span">Copiar para Clipboard</Text>
+                            </>
+                          )}
+                        </Button>
+                      )}
+
                       <Button
                         size="sm"
-                        variant="outline"
-                        onClick={() => navigate(montarRotaEditorImagem(item.uuid))}
-                        borderRadius="8px"
-                        w="full"
-                        fontWeight="semibold"
-                      >
-                        <PenLine size={14} style={{ marginRight: '6px' }} />
-                        <Text as="span">Editar Imagem</Text>
-                      </Button>
-                    )}
-
-                    {!isVideo && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={handleCopiar}
-                        disabled={copiando}
+                        colorPalette="brand"
+                        onClick={handleBaixar}
+                        disabled={baixando}
                         borderRadius="full"
                         w="full"
-                        fontWeight="semibold"
+                        fontWeight="bold"
                       >
-                        {copiadoRecente ? (
-                          <>
-                            <Check size={14} style={{ marginRight: '6px' }} />
-                            <Text as="span">Copiado!</Text>
-                          </>
-                        ) : (
-                          <>
-                            <Copy size={14} style={{ marginRight: '6px' }} />
-                            <Text as="span">Copiar para Clipboard</Text>
-                          </>
-                        )}
+                        <Download size={14} style={{ marginRight: '6px' }} />
+                        <Text as="span">Baixar Arquivo</Text>
                       </Button>
-                    )}
-
-                    <Button
-                      size="sm"
-                      colorPalette="brand"
-                      onClick={handleBaixar}
-                      disabled={baixando}
-                      borderRadius="full"
-                      w="full"
-                      fontWeight="bold"
-                    >
-                      <Download size={14} style={{ marginRight: '6px' }} />
-                      <Text as="span">Baixar Arquivo</Text>
-                    </Button>
+                    </VStack>
                   </VStack>
-                </VStack>
-              </Box>
-            </Flex>
-          </Dialog.Body>
-        </Dialog.Content>
-      </Dialog.Positioner>
-    </Portal>
-  </Dialog.Root>
-)
+                </Box>
+              </Flex>
+            </Dialog.Body>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Portal>
+    </Dialog.Root>
+  )
 })

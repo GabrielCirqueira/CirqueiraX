@@ -1,8 +1,8 @@
 import { useSEO } from '@/shared/hooks'
 import {
+  type FuncionalidadeSistema,
   ROTULOS_FUNCIONALIDADE,
   usuarioPossuiPermissao,
-  type FuncionalidadeSistema,
 } from '@/shared/utils/funcionalidadesSistema'
 import { useAuthStore } from '@/stores'
 import { Badge, Box, HStack, SimpleGrid, Text, VStack, Wrap, WrapItem } from '@chakra-ui/react'
@@ -23,6 +23,7 @@ const PERMISSOES_MIDIA: FuncionalidadeSistema[] = [
   'upload_manual',
   'google_fotos',
   'editor_imagem',
+  'editor_video',
   'extrair_texto',
 ]
 

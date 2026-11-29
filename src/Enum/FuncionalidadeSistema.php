@@ -16,6 +16,7 @@ enum FuncionalidadeSistema: string
     case Pronuncia = 'pronuncia';
     case Prints = 'prints';
     case EditorImagem = 'editor_imagem';
+    case EditorVideo = 'editor_video';
     case ExtrairTexto = 'extrair_texto';
     case UploadManual = 'upload_manual';
     case GoogleFotos = 'google_fotos';
@@ -34,6 +35,7 @@ enum FuncionalidadeSistema: string
             self::Pronuncia => 'Inglês & Pronúncia',
             self::Prints => 'Prints & Capturas',
             self::EditorImagem => 'Editor de Imagem',
+            self::EditorVideo => 'Editor de Vídeo',
             self::ExtrairTexto => 'Extrair Texto',
             self::UploadManual => 'Upload Manual',
             self::GoogleFotos => 'Google Fotos',

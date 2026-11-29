@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Video;
 
+use App\Infra\Video\CompatibilizadorVideo;
 use App\Infra\YtDlp\YtDlpClient;
 use App\Interface\ArmazenamentoInterface;
 use App\Support\MetadataKeys;
@@ -16,6 +17,7 @@ final readonly class BaixarVideoDownloadService
 
     public function __construct(
         private YtDlpClient $ytDlpClient,
+        private CompatibilizadorVideo $compatibilizadorVideo,
         private ArmazenamentoInterface $armazenamentoClient,
         private string $mediaStoragePath = self::CAMINHO_STORAGE_PADRAO,
         private string $projectDir = '',
@@ -47,7 +49,9 @@ final readonly class BaixarVideoDownloadService
         $diretorioDestino = $this->resolverDiretorioDestino();
         $this->armazenamentoClient->criarDiretorio($diretorioDestino);
 
-        return $this->ytDlpClient->baixarVideo($url, $diretorioDestino);
+        $caminho = $this->ytDlpClient->baixarVideo($url, $diretorioDestino);
+
+        return $this->compatibilizadorVideo->garantir($caminho);
     }
 
     /**

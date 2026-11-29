@@ -15,8 +15,12 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
 {
     private const float TIMEOUT_EXTRACAO_METADATA_SEGUNDOS = 60.0;
     private const float TIMEOUT_DOWNLOAD_VIDEO_SEGUNDOS = 300.0;
-    private const string FORMATO_VIDEO_PREFERIDO = 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best';
-    private const string ORDENACAO_FORMATO_VIDEO = 'res:1080,vcodec:h264';
+    /**
+     * H.264 + AAC primeiro: é o único par que abre no WhatsApp, no iPhone e em qualquer player.
+     * Instagram e Facebook separam vídeo e áudio em VP9/AV1, mas oferecem um arquivo único em H.264.
+     */
+    private const string FORMATO_VIDEO_PREFERIDO = 'bv*[vcodec^=avc]+ba[acodec^=mp4a]/b[vcodec^=avc]/bv*+ba/b';
+    private const string ORDENACAO_FORMATO_VIDEO = 'vcodec:h264,res:1080,acodec:aac';
     private const float TIMEOUT_DOWNLOAD_AUDIO_SEGUNDOS = 900.0;
     private const string FORMATO_AUDIO = 'mp3';
     private const string QUALIDADE_AUDIO = '0';

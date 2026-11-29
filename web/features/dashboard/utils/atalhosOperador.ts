@@ -4,14 +4,15 @@ import {
   BookOpen,
   Camera,
   DownloadCloud,
+  Film,
   Images,
   Layers,
+  type LucideIcon,
   Music,
   PenLine,
   Radio,
   ScanText,
   UploadCloud,
-  type LucideIcon,
 } from 'lucide-react'
 
 export interface AtalhoOperador {
@@ -87,6 +88,14 @@ export const ATALHOS_OPERADOR: AtalhoOperador[] = [
     funcionalidade: 'editor_imagem',
     icone: PenLine,
     cor: 'cirqueira.rose.400',
+  },
+  {
+    rota: '/editor-video',
+    rotulo: 'Editor de Vídeo',
+    descricao: 'Cortar e ajustar vídeos',
+    funcionalidade: 'editor_video',
+    icone: Film,
+    cor: 'cirqueira.orange.400',
   },
   {
     rota: '/extrair-texto',

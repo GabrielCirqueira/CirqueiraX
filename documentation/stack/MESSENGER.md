@@ -9,9 +9,9 @@ Duas operações continuam síncronas: `POST /api/v1/downloads` e o rebaixar ind
 ## 1. Infraestrutura
 
 - **Transporte:** Doctrine, na tabela `messenger_messages`.
-- **Filas:** `async`, `livro_audio`, `spotify_importacao`, `transcricao`, `youtube_coleta`, `youtube_identificacao`, `youtube_importacao`, `transferencia_playlist` e `failed`.
+- **Filas:** `async`, `livro_audio`, `spotify_importacao`, `transcricao`, `youtube_coleta`, `youtube_identificacao`, `youtube_importacao`, `transferencia_playlist`, `editor_video` e `failed`.
 - **Novas tentativas:** `max_retries: 3`, `multiplier: 2`.
-- **Roteamento** (`config/packages/messenger.yaml`): livros em áudio → `livro_audio`; importação do Spotify → `spotify_importacao`; transcrição → `transcricao`; YouTube Music → `youtube_coleta`, `youtube_identificacao`, `youtube_importacao`; transferência de playlists → `transferencia_playlist`; o resto (`'App\Message\*'`) → `async`.
+- **Roteamento** (`config/packages/messenger.yaml`): livros em áudio → `livro_audio`; importação do Spotify → `spotify_importacao`; transcrição → `transcricao`; YouTube Music → `youtube_coleta`, `youtube_identificacao`, `youtube_importacao`; transferência de playlists → `transferencia_playlist`; edição de vídeo → `editor_video`; o resto (`'App\Message\*'`) → `async`.
 
 ### Processos
 
@@ -26,6 +26,7 @@ Duas operações continuam síncronas: `POST /api/v1/downloads` e o rebaixar ind
 | `messenger-youtube-identificacao` | `messenger:consume youtube_identificacao` (192M) | 1 |
 | `messenger-youtube-importacao` | `messenger:consume youtube_importacao` (256M) | 1 |
 | `messenger-transferencia-playlist` | `messenger:consume transferencia_playlist` (256M) | 1 |
+| `messenger-editor-video` | `messenger:consume editor_video` (256M) | 1 |
 
 Em produção, comandos de console rodam como `www-data` (`docker exec -u www-data …`); como root, o cache fica sem permissão e o scheduler para.
 

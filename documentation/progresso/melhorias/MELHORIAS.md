@@ -254,3 +254,5 @@
 | M230 | Upload Manual em Partes, Vídeos Grandes e Fila com Filtros | ✅ Concluído | 28/11/2026 | [ver](MELHORIAS_12.md#melhoria-230--upload-manual-em-partes-vídeos-grandes-e-fila-com-filtros) |
 | M231 | Facebook e Instagram nos Downloads, Conversa Colada e Baixar em .zip | ✅ Concluído | 28/11/2026 | [ver](MELHORIAS_12.md#melhoria-231--facebook-e-instagram-nos-downloads-conversa-colada-e-baixar-em-zip) |
 | M232 | Data Certa no Upload, Data e Horário na Fila e WEBM no Google Fotos | ✅ Concluído | 28/11/2026 | [ver](MELHORIAS_12.md#melhoria-232--data-certa-no-upload-data-e-horário-na-fila-e-webm-no-google-fotos) |
+| M233 | Vídeos Baixados Sempre Compatíveis com WhatsApp (H.264 + AAC) | ✅ Concluído | 28/11/2026 | [ver](MELHORIAS_12.md#melhoria-233--vídeos-baixados-sempre-compatíveis-com-whatsapp-h264--aac) |
+| M234 | Editor de Vídeo (Cortar, Picotar, Ajustes de Cor, Horário e Google Fotos) | ✅ Concluído | 29/11/2026 | [ver](MELHORIAS_12.md#melhoria-234--editor-de-vídeo-cortar-picotar-ajustes-de-cor-horário-e-google-fotos) |

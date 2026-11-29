@@ -13,6 +13,7 @@ import {
   Camera,
   Code2,
   DownloadCloud,
+  Film,
   Images,
   Languages,
   Layers,
@@ -47,6 +48,7 @@ const navItems = [
   { href: '/transcricoes', label: 'Transcrições', icon: AudioLines, cor: 'cirqueira.teal.300' },
   { href: '/prints', label: 'Prints & Capturas', icon: Camera, cor: 'cirqueira.yellow.300' },
   { href: '/editor-imagem', label: 'Editor de Imagem', icon: PenLine, cor: 'cirqueira.rose.400' },
+  { href: '/editor-video', label: 'Editor de Vídeo', icon: Film, cor: 'cirqueira.orange.400' },
   { href: '/extrair-texto', label: 'Extrair Texto', icon: ScanText, cor: 'cirqueira.purple.400' },
   { href: '/pronuncia', label: 'Inglês & Pronúncia', icon: Languages, cor: 'cirqueira.cyan.400' },
   {

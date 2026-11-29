@@ -190,3 +190,31 @@
 - **Arquivos**: `src/Service/MediaItem/Upload/DetectorDataCapturaService.php`, `src/Domain/MediaItem/DataNoNomeArquivo.php`, `src/DataObject/{IniciarEnvioUploadDTO,SessaoUploadManual}.php`, `src/Service/MediaItem/Upload/{ArmazemSessoesUploadService,EnvioEmPartesUploadService}.php`, `src/MessageHandler/ProcessarUploadManualMessageHandler.php`, `src/Service/MediaItem/UploadManualService.php`, `src/Infra/Video/ConversorVideoGoogleFotos.php`, `src/Infra/Imagem/MetadataImagemClient.php`, `src/Interface/MetadataImagemInterface.php`, `src/Service/GoogleFotos/EnviarGoogleFotosService.php`, `src/Exception/GoogleFotos/GoogleFotosAPIException.php`, `web/features/upload-manual/` (novos: `components/ModalDataHorarioFila.tsx`, `utils/dataCaptura.ts`)
 
 ---
+
+### ✅ Melhoria 233 — Vídeos Baixados Sempre Compatíveis com WhatsApp (H.264 + AAC)
+
+- **Status**: Concluído
+- **Data**: 28 de novembro de 2026
+- **Problema**: vídeos baixados do Instagram e do Facebook eram recusados pelo WhatsApp como "não compatível", embora tivessem extensão `.mp4`, porque vinham codificados em VP9 (Instagram) ou AV1 (Facebook).
+- **Solução**:
+  - `YtDlpClient`: seletor e ordenação ajustados para priorizar H.264 + AAC (`bv*[vcodec^=avc]+ba[acodec^=mp4a]/b[vcodec^=avc]/bv*+ba/b` com `--format-sort vcodec:h264,res:1080,acodec:aac`), escolhendo o arquivo único em H.264 + AAC quando a rede oferece.
+  - `CompatibilizadorVideo`: após todo download (`BaixarVideoDownloadService::baixarParaStorage`), confere com `ffprobe` se o arquivo é `.mp4` com vídeo `h264` (`yuv420p`/`yuvj420p`) e áudio `aac`; se não for, converte no lugar com `ffmpeg` (`libx264` CRF 20 `veryfast`, `yuv420p`, dimensões pares, `aac` 160k e `+faststart`).
+  - Os 7 vídeos do Instagram e Facebook baixados antes da correção foram convertidos no lugar para H.264 + AAC e tiveram tamanho e hashes atualizados no banco, sem reenvio duplicado ao Google Fotos.
+- **Arquivos**: `src/Infra/Video/CompatibilizadorVideo.php`, `src/Infra/YtDlp/YtDlpClient.php`, `src/Service/Video/BaixarVideoDownloadService.php`
+
+---
+
+### ✅ Melhoria 234 — Editor de Vídeo (Cortar, Picotar, Ajustes de Cor, Horário e Google Fotos)
+
+- **Status**: Concluído
+- **Data**: 29 de novembro de 2026
+- **Pedido**: nova funcionalidade de editor de vídeo para enviar vídeos grandes, cortar ou picotar trechos, aplicar ajustes básicos (brilho, contraste, saturação e efeitos), definir data/horário e enviar para o Google Fotos.
+- **Solução**:
+  - **Estúdio `/editor-video`**: abre vídeos do dispositivo (até 10 GB, envio em partes de 16 MB em segundo plano) ou vídeos já salvos na biblioteca do CirqueiraX (e pelo botão **Editar Vídeo** na Central de Mídias).
+  - **Corte e picote**: linha do tempo interativa com alças arrastáveis, cursor, atalhos (`Espaço`, `S`, `I`, `O`, `←`, `→`), modo **Unir em 1 vídeo** ou **Picotar em clipes separados** (até 30 trechos) e prévia que pula partes cortadas.
+  - **Cor e ajustes ao vivo**: 8 presets rápidos, sliders de brilho, contraste, saturação, exposição, matiz e nitidez, preto e branco, sépia, rotação (90°/180°/270°), espelhamento, volume/mudo, velocidade (0,5× a 2×) e botão **Original** para comparar antes/depois.
+  - **Renderização em segundo plano**: fila dedicada `editor_video` (`messenger-editor-video`) com FFmpeg (`libx264` `yuv420p` + `aac` + `+faststart`), progresso real `0–100%`, gravação de `creation_time`, intervalo opcional em minutos entre clipes, classificação em categoria/álbum do Google Fotos e limpeza automática do vídeo bruto temporário.
+  - **Permissão e navegação**: funcionalidade `editor_video` no backend e frontend, item na Sidebar e atalho no Dashboard.
+- **Arquivos**: `src/Controller/EditorVideo/EditorVideoController.php`, `src/Service/EditorVideo/{GerenciarSessaoEditorVideoService,SolicitarExportacaoVideoService,ProcessarEdicaoVideoService}.php`, `src/Infra/EditorVideo/{ArmazemSessoesEditorVideoClient,RenderizadorFfmpegVideoClient}.php`, `src/Interface/{ArmazemEditorVideoInterface,RenderizadorVideoInterface}.php`, `src/Domain/EditorVideo/{RegrasEditorVideo,MontadorFiltroFfmpegVideo}.php`, `src/DataObject/EditorVideo/`, `src/Enum/{FuncionalidadeSistema,StatusEdicaoVideo,ModoExportacaoVideo}.php`, `src/Exception/EditorVideo/EditorVideoException.php`, `src/{Message,MessageHandler}/ProcessarEdicaoVideo*.php`, `config/{services.yaml,packages/messenger.yaml}`, `devops/{supervisord.conf,php/supervisord-prod.conf}`, `web/features/editor-video/`, `web/App.tsx`, `web/layouts/Sidebar.tsx`, `web/shared/utils/funcionalidadesSistema.ts`, `documentation/funcionalidades/EDITOR_VIDEO.md`
+
+---

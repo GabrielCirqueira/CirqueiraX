@@ -46,12 +46,12 @@ A dedupe segue esta ordem: SHA-256 → MD5 → hash visual (ffmpeg) → URL orig
 ### Parâmetros gerais
 
 ```text
--f bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best
---format-sort res:1080,vcodec:h264
+-f bv*[vcodec^=avc]+ba[acodec^=mp4a]/b[vcodec^=avc]/bv*+ba/b
+--format-sort vcodec:h264,res:1080,acodec:aac
 --force-overwrites --no-mtime --write-info-json --no-playlist
 ```
 
-- **Qualidade:** prioriza até 1080p em H.264, para compatibilidade com celular e Google Fotos.
+- **Compatibilidade (WhatsApp, iPhone, Google Fotos, TV):** prioriza H.264 + AAC até 1080p. Após o download, `CompatibilizadorVideo` verifica os codecs reais com `ffprobe` e, se o arquivo ainda vier em VP9, AV1, outro pixel format ou áudio diferente de AAC, converte no lugar para MP4 (`libx264` em `yuv420p` + `aac` com `+faststart`), preservando a qualidade visual.
 - **Timeouts:** vídeo 300 s, áudio 900 s e metadados 60 s.
 - **Erros permanentes**, como vídeo privado ou removido, não geram novas tentativas.
 - **Cookies** ficam em `var/cookies/`: `youtube.txt`, `tiktok.txt`, `instagram.txt`, `facebook.txt` e `x.txt`. O administrador cadastra pelo botão **Acesso às redes** (cola o `cookies.txt` ou o JSON do Cookie-Editor); o sistema guarda só os cookies da rede, confere se a conta está logada e mostra quando o login expira (`/api/v1/downloads/cookies`).
