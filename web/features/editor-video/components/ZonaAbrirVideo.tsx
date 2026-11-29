@@ -1,10 +1,13 @@
+import type { MediaItem } from '@/features/downloads-video/types'
 import {
   Badge,
   Box,
   Button,
   Center,
+  Flex,
   HStack,
   Heading,
+  Image,
   SimpleGrid,
   Spinner,
   Text,
@@ -12,6 +15,7 @@ import {
 } from '@chakra-ui/react'
 import {
   CalendarClock,
+  Crop,
   Film,
   FolderOpen,
   Scissors,
@@ -19,36 +23,26 @@ import {
   UploadCloud,
 } from 'lucide-react'
 import { type DragEvent, memo, useState } from 'react'
+import { montarUrlThumbnailVideo } from '../api'
+import { useVideosBibliotecaEditor } from '../hooks/useBibliotecaVideosEditor'
+import { formatarTempoCurto } from '../utils/tempoVideo'
 
 export interface ZonaAbrirVideoProps {
   carregandoMidia: boolean
   onEscolherArquivo: () => void
   onSoltarArquivo: (arquivo: File) => void
   onAbrirBiblioteca: () => void
+  onSelecionarMidiaRecente: (midia: MediaItem) => void
 }
 
-const RECURSOS_DESTAQUE = [
-  {
-    titulo: 'Cortar e picotar',
-    descricao: 'Remova partes do meio em 1 vídeo só ou exporte vários clipes separados.',
-    icone: Scissors,
-    cor: 'cirqueira.orange.400',
-    fundo: 'cirqueira.orange.500/12',
-  },
-  {
-    titulo: 'Cor e ajustes ao vivo',
-    descricao: 'Brilho, contraste, saturação, exposição, presets, giro e volume na prévia.',
-    icone: SlidersHorizontal,
-    cor: 'cirqueira.purple.400',
-    fundo: 'cirqueira.purple.500/12',
-  },
-  {
-    titulo: 'Horário e Google Fotos',
-    descricao: 'Defina data e hora exatas e envie direto para o álbum e pasta certa.',
-    icone: CalendarClock,
-    cor: 'cirqueira.blue.400',
-    fundo: 'cirqueira.blue.500/12',
-  },
+const FUNDO_GRADE_ESTUDIO =
+  'radial-gradient(circle, color-mix(in srgb, var(--chakra-colors-fg) 10%, transparent) 1px, transparent 1px) 0 0 / 22px 22px'
+
+const CAPACIDADES_CHIPS = [
+  { rotulo: 'Cortar e picotar', icone: Scissors, cor: 'cirqueira.orange.400' },
+  { rotulo: 'Cor, filtros e vinheta', icone: SlidersHorizontal, cor: 'cirqueira.purple.400' },
+  { rotulo: 'Recorte 9:16 / 16:9 / 1:1', icone: Crop, cor: 'cirqueira.cyan.400' },
+  { rotulo: 'Horário e Google Fotos', icone: CalendarClock, cor: 'cirqueira.blue.400' },
 ]
 
 export const ZonaAbrirVideo = memo(function ZonaAbrirVideo({
@@ -56,8 +50,11 @@ export const ZonaAbrirVideo = memo(function ZonaAbrirVideo({
   onEscolherArquivo,
   onSoltarArquivo,
   onAbrirBiblioteca,
+  onSelecionarMidiaRecente,
 }: ZonaAbrirVideoProps) {
   const [arrastando, setArrastando] = useState(false)
+  const { data: videosRecentes = [] } = useVideosBibliotecaEditor('', true)
+  const recentesExibidos = videosRecentes.slice(0, 6)
 
   function aoArrastarSobre(evento: DragEvent) {
     evento.preventDefault()
@@ -77,73 +74,83 @@ export const ZonaAbrirVideo = memo(function ZonaAbrirVideo({
     if (arquivo) onSoltarArquivo(arquivo)
   }
 
-  return (
-    <Center flex={1} p={{ base: 4, md: 8 }} overflowY="auto">
-      <VStack w="full" maxW="4xl" gap={6} align="stretch">
-        <VStack gap={2} textAlign="center">
-          <Badge size="sm" variant="subtle" colorPalette="orange" px={3} py={1}>
-            <Film size={13} />
-            Estúdio de Vídeo
-          </Badge>
-          <Heading
-            as="h1"
-            size={{ base: '2xl', md: '3xl' }}
-            fontWeight="bold"
-            letterSpacing="tight"
-          >
-            Edite, corte e publique vídeos grandes
-          </Heading>
-          <Text fontSize="sm" color="fg.muted" maxW="xl">
-            Envie vídeos de até 10 GB ou abra um vídeo já salvo no CirqueiraX. A prévia abre na hora
-            no navegador e a renderização roda em segundo plano no servidor.
-          </Text>
-        </VStack>
+  function tituloDoItem(item: MediaItem): string {
+    const meta = item.metadata as Record<string, unknown> | undefined
+    if (typeof meta?.titulo === 'string' && meta.titulo.trim()) return meta.titulo
+    if (typeof meta?.nome_original === 'string' && meta.nome_original.trim()) {
+      return meta.nome_original
+    }
+    return item.caminhoLocal?.split('/').pop() ?? item.uuid.slice(0, 8)
+  }
 
+  function duracaoDoItem(item: MediaItem): number | null {
+    const meta = item.metadata as Record<string, unknown> | undefined
+    return typeof meta?.duracao === 'number' && Number.isFinite(meta.duracao) ? meta.duracao : null
+  }
+
+  return (
+    <Flex
+      flex={1}
+      overflowY="auto"
+      justify="center"
+      align="flex-start"
+      p={{ base: 4, md: 8 }}
+      bg="bg.subtle"
+      style={{ background: FUNDO_GRADE_ESTUDIO }}
+    >
+      <VStack w="full" maxW="4xl" gap={7} align="stretch" my="auto" py={2}>
         <Box
           position="relative"
           borderRadius="xl"
-          borderWidth="2px"
-          borderStyle="dashed"
+          borderWidth="1.5px"
+          borderStyle={arrastando ? 'dashed' : 'solid'}
           borderColor={arrastando ? 'cirqueira.brand.400' : 'border.subtle'}
-          bg={arrastando ? 'cirqueira.brand.500/8' : 'bg.panel'}
-          p={{ base: 8, md: 12 }}
+          bg="bg.panel"
+          shadow="sm"
+          p={{ base: 7, md: 10 }}
           transition="all 0.2s ease"
           onDragOver={aoArrastarSobre}
           onDragLeave={aoSairArraste}
           onDrop={aoSoltar}
         >
           {carregandoMidia ? (
-            <VStack gap={3} py={8}>
+            <VStack gap={3} py={10}>
               <Spinner size="lg" color="cirqueira.brand.400" />
               <Text fontSize="sm" color="fg.muted">
-                Carregando vídeo da biblioteca...
+                Preparando vídeo para edição...
               </Text>
             </VStack>
           ) : (
-            <VStack gap={5} textAlign="center">
+            <VStack gap={6} textAlign="center">
               <Center
-                boxSize={16}
+                boxSize={14}
                 borderRadius="xl"
-                bg={arrastando ? 'cirqueira.brand.500/20' : 'cirqueira.orange.500/15'}
+                bg={arrastando ? 'cirqueira.brand.500/20' : 'cirqueira.orange.500/14'}
                 color={arrastando ? 'cirqueira.brand.400' : 'cirqueira.orange.400'}
+                borderWidth="1px"
+                borderColor={arrastando ? 'cirqueira.brand.500/40' : 'cirqueira.orange.500/25'}
                 transition="transform 0.2s ease"
                 transform={arrastando ? 'scale(1.06)' : 'scale(1)'}
               >
-                <UploadCloud size={32} strokeWidth={1.8} />
+                <Film size={28} strokeWidth={1.8} />
               </Center>
 
               <VStack gap={1.5}>
-                <Text fontSize="lg" fontWeight="semibold" color="fg">
-                  {arrastando
-                    ? 'Solte o vídeo para abrir no editor'
-                    : 'Arraste um vídeo para começar'}
-                </Text>
-                <Text fontSize="xs" color="fg.subtle">
-                  Suporta MP4, MOV, WebM, MKV, AVI e 3GP até 10 GB · Saída em MP4 (H.264 + AAC)
+                <Heading
+                  as="h1"
+                  size={{ base: 'xl', md: '2xl' }}
+                  fontWeight="bold"
+                  letterSpacing="tight"
+                >
+                  {arrastando ? 'Solte o vídeo para abrir no estúdio' : 'Editor de Vídeo'}
+                </Heading>
+                <Text fontSize="sm" color="fg.muted" maxW="lg">
+                  Arraste um vídeo de até 10 GB para cá. A prévia abre instantaneamente sem pesar no
+                  navegador — o envio ao servidor só acontece quando você exportar.
                 </Text>
               </VStack>
 
-              <HStack gap={3} flexWrap="wrap" justify="center" pt={1}>
+              <HStack gap={3} flexWrap="wrap" justify="center">
                 <Button
                   size="md"
                   colorPalette="brand"
@@ -152,7 +159,7 @@ export const ZonaAbrirVideo = memo(function ZonaAbrirVideo({
                   onClick={onEscolherArquivo}
                 >
                   <UploadCloud size={17} />
-                  Escolher vídeo do dispositivo
+                  Abrir vídeo do dispositivo
                 </Button>
                 <Button
                   size="md"
@@ -162,49 +169,117 @@ export const ZonaAbrirVideo = memo(function ZonaAbrirVideo({
                   onClick={onAbrirBiblioteca}
                 >
                   <FolderOpen size={17} />
-                  Abrir vídeo da biblioteca
+                  Escolher da biblioteca
                 </Button>
+              </HStack>
+
+              <HStack
+                gap={2}
+                flexWrap="wrap"
+                justify="center"
+                pt={2}
+                borderTopWidth="1px"
+                borderColor="border.subtle"
+                w="full"
+              >
+                {CAPACIDADES_CHIPS.map((item) => {
+                  const Icone = item.icone
+                  return (
+                    <HStack
+                      key={item.rotulo}
+                      gap={1.5}
+                      px={3}
+                      py={1.5}
+                      borderRadius="full"
+                      bg="bg.muted"
+                      fontSize="xs"
+                      color="fg.muted"
+                    >
+                      <Box color={item.cor} display="inline-flex">
+                        <Icone size={13} />
+                      </Box>
+                      <Text as="span">{item.rotulo}</Text>
+                    </HStack>
+                  )
+                })}
               </HStack>
             </VStack>
           )}
         </Box>
 
-        <SimpleGrid columns={{ base: 1, md: 3 }} gap={4}>
-          {RECURSOS_DESTAQUE.map((item) => {
-            const Icone = item.icone
-            return (
-              <Box
-                key={item.titulo}
-                p={4}
-                borderRadius="xl"
-                bg="bg.panel"
-                borderWidth="1px"
-                borderColor="border.subtle"
+        {recentesExibidos.length > 0 && !carregandoMidia && (
+          <VStack gap={3} align="stretch">
+            <HStack justify="space-between" align="center">
+              <Text
+                fontSize="xs"
+                fontWeight="semibold"
+                textTransform="uppercase"
+                letterSpacing="wider"
+                color="fg.subtle"
               >
-                <HStack gap={3} align="start">
-                  <Center
-                    boxSize={9}
-                    borderRadius="lg"
-                    bg={item.fundo}
-                    color={item.cor}
-                    flexShrink={0}
+                Abrir rapidamente da sua biblioteca
+              </Text>
+              <Button size="xs" variant="ghost" borderRadius="lg" onClick={onAbrirBiblioteca}>
+                Ver todos
+              </Button>
+            </HStack>
+
+            <SimpleGrid columns={{ base: 2, sm: 3, md: 6 }} gap={3}>
+              {recentesExibidos.map((item) => {
+                const duracao = duracaoDoItem(item)
+                return (
+                  <Box
+                    key={item.uuid}
+                    as="button"
+                    textAlign="left"
+                    borderRadius="xl"
+                    overflow="hidden"
+                    borderWidth="1px"
+                    borderColor="border.subtle"
+                    bg="bg.panel"
+                    cursor="pointer"
+                    transition="all 0.16s ease"
+                    _hover={{
+                      borderColor: 'cirqueira.brand.400',
+                      transform: 'translateY(-2px)',
+                      shadow: 'md',
+                    }}
+                    onClick={() => onSelecionarMidiaRecente(item)}
                   >
-                    <Icone size={18} />
-                  </Center>
-                  <VStack gap={0.5} align="start">
-                    <Text fontSize="sm" fontWeight="semibold" color="fg">
-                      {item.titulo}
-                    </Text>
-                    <Text fontSize="xs" color="fg.muted" lineHeight="1.5">
-                      {item.descricao}
-                    </Text>
-                  </VStack>
-                </HStack>
-              </Box>
-            )
-          })}
-        </SimpleGrid>
+                    <Box position="relative" aspectRatio="16 / 10" bg="cirqueira.grey.950">
+                      <Image
+                        src={montarUrlThumbnailVideo(item.uuid)}
+                        alt={tituloDoItem(item)}
+                        w="full"
+                        h="full"
+                        objectFit="cover"
+                      />
+                      {duracao !== null && (
+                        <Badge
+                          position="absolute"
+                          bottom={1.5}
+                          right={1.5}
+                          size="xs"
+                          bg="cirqueira.grey.950/85"
+                          color="cirqueira.grey.50"
+                          borderRadius="md"
+                        >
+                          {formatarTempoCurto(duracao)}
+                        </Badge>
+                      )}
+                    </Box>
+                    <Box px={2.5} py={2}>
+                      <Text fontSize="11px" fontWeight="medium" color="fg" lineClamp={1}>
+                        {tituloDoItem(item)}
+                      </Text>
+                    </Box>
+                  </Box>
+                )
+              })}
+            </SimpleGrid>
+          </VStack>
+        )}
       </VStack>
-    </Center>
+    </Flex>
   )
 })

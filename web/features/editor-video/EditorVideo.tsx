@@ -1,8 +1,9 @@
 import { useCategorias } from '@/features/downloads-video/hooks/useDownloadsVideo'
 import { useSEO } from '@/shared/hooks'
 import { Box, Flex } from '@chakra-ui/react'
-import { type ChangeEvent, type KeyboardEvent, memo, useRef, useState } from 'react'
+import { type ChangeEvent, type KeyboardEvent, memo, useCallback, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { BarraFerramentasVideo } from './components/BarraFerramentasVideo'
 import { CabecalhoEditorVideo } from './components/CabecalhoEditorVideo'
 import { ModalEscolherMidiaVideo } from './components/ModalEscolherMidiaVideo'
 import { ModalExportarVideo } from './components/ModalExportarVideo'
@@ -12,6 +13,7 @@ import { TimelineCortesVideo } from './components/TimelineCortesVideo'
 import { ZonaAbrirVideo } from './components/ZonaAbrirVideo'
 import { useMidiaInicialEditorVideo } from './hooks/useBibliotecaVideosEditor'
 import { useEditorVideo } from './hooks/useEditorVideo'
+import type { AbaFerramentaVideo } from './types'
 
 const PARAMETRO_MIDIA = 'midia'
 const ALTURA_CABECALHO_APP = '56px'
@@ -26,7 +28,7 @@ const EditorVideoView = memo(function EditorVideoView() {
   useSEO({
     title: 'Editor de Vídeo',
     description:
-      'Envie vídeos grandes, corte ou picote trechos, ajuste brilho, contraste e saturação, escolha o horário e envie ao Google Fotos.',
+      'Envie vídeos grandes, corte ou picote trechos, ajuste brilho, contraste, saturação e proporção, escolha o horário e envie ao Google Fotos.',
     keywords: 'editor de video, cortar video, filtros de video, google fotos, cirqueirax',
   })
 
@@ -36,6 +38,7 @@ const EditorVideoView = memo(function EditorVideoView() {
   const { data: categorias = [] } = useCategorias()
   const editor = useEditorVideo()
 
+  const [abaAtiva, setAbaAtiva] = useState<AbaFerramentaVideo>('cor')
   const [modalBibliotecaAberto, setModalBibliotecaAberto] = useState(false)
   const [modalExportarAberto, setModalExportarAberto] = useState(false)
   const [ultimaMidiaInicialUuid, setUltimaMidiaInicialUuid] = useState<string | null>(null)
@@ -50,9 +53,21 @@ const EditorVideoView = memo(function EditorVideoView() {
     void editor.abrirMidiaExistente(consultaMidiaInicial.data)
   }
 
-  function abrirSeletorArquivo() {
+  const abrirSeletorArquivo = useCallback(() => {
     seletorArquivoRef.current?.click()
-  }
+  }, [])
+
+  const abrirBiblioteca = useCallback(() => {
+    setModalBibliotecaAberto(true)
+  }, [])
+
+  const abrirExportar = useCallback(() => {
+    setModalExportarAberto(true)
+  }, [])
+
+  const alternarMudo = useCallback(() => {
+    editor.atualizarAjuste('mudo', !editor.ajustes.mudo, true)
+  }, [editor])
 
   function aoSelecionarArquivo(evento: ChangeEvent<HTMLInputElement>) {
     const arquivo = evento.target.files?.[0]
@@ -67,11 +82,11 @@ const EditorVideoView = memo(function EditorVideoView() {
     editor.abrirArquivoLocal(arquivo)
   }
 
-  function aoTrocarVideo() {
+  const aoTrocarVideo = useCallback(() => {
     if (midiaUuidParam) setParametros({}, { replace: true })
     setUltimaMidiaInicialUuid(null)
     editor.trocarVideo()
-  }
+  }, [editor, midiaUuidParam, setParametros])
 
   function aoPressionarTecla(evento: KeyboardEvent<HTMLDivElement>) {
     if (!editor.origem || modalExportarAberto || modalBibliotecaAberto) return
@@ -80,6 +95,27 @@ const EditorVideoView = memo(function EditorVideoView() {
       alvo &&
       (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.isContentEditable)
     ) {
+      return
+    }
+
+    const ctrl = evento.ctrlKey || evento.metaKey
+    if (ctrl && evento.key.toLowerCase() === 'z') {
+      evento.preventDefault()
+      if (evento.shiftKey) {
+        editor.refazer()
+        return
+      }
+      editor.desfazer()
+      return
+    }
+    if (ctrl && evento.key.toLowerCase() === 'y') {
+      evento.preventDefault()
+      editor.refazer()
+      return
+    }
+    if (ctrl && evento.key.toLowerCase() === 's') {
+      evento.preventDefault()
+      setModalExportarAberto(true)
       return
     }
 
@@ -98,6 +134,16 @@ const EditorVideoView = memo(function EditorVideoView() {
       editor.pularSegundos(evento.shiftKey ? 1 : 5)
       return
     }
+    if (evento.key === ',') {
+      evento.preventDefault()
+      editor.avancarFrame(-1)
+      return
+    }
+    if (evento.key === '.') {
+      evento.preventDefault()
+      editor.avancarFrame(1)
+      return
+    }
     if (evento.key === 's' || evento.key === 'S') {
       evento.preventDefault()
       editor.dividirNoCursor()
@@ -111,6 +157,11 @@ const EditorVideoView = memo(function EditorVideoView() {
     if (evento.key === 'o' || evento.key === 'O') {
       evento.preventDefault()
       editor.marcarFimNoCursor()
+      return
+    }
+    if ((evento.key === 'Delete' || evento.key === 'Backspace') && editor.trechoSelecionadoId) {
+      evento.preventDefault()
+      editor.removerTrecho(editor.trechoSelecionadoId)
     }
   }
 
@@ -139,7 +190,11 @@ const EditorVideoView = memo(function EditorVideoView() {
           carregandoMidia={editor.carregandoMidia || consultaMidiaInicial.isLoading}
           onEscolherArquivo={abrirSeletorArquivo}
           onSoltarArquivo={aoSoltarArquivo}
-          onAbrirBiblioteca={() => setModalBibliotecaAberto(true)}
+          onAbrirBiblioteca={abrirBiblioteca}
+          onSelecionarMidiaRecente={(midia) => {
+            setUltimaMidiaInicialUuid(midia.uuid)
+            void editor.abrirMidiaExistente(midia)
+          }}
         />
       ) : (
         <>
@@ -149,14 +204,17 @@ const EditorVideoView = memo(function EditorVideoView() {
             duracaoFinal={editor.duracaoFinalSegundos}
             dimensoes={editor.dimensoes}
             quantidadeTrechos={editor.trechos.length}
-            upload={editor.upload}
+            podeDesfazer={editor.podeDesfazer}
+            podeRefazer={editor.podeRefazer}
             sessaoAtiva={editor.sessaoAtiva}
             comparandoOriginal={editor.comparandoOriginal}
+            onDesfazer={editor.desfazer}
+            onRefazer={editor.refazer}
+            onCapturarFrame={editor.capturarFrameAtual}
             onAlternarComparacao={editor.setComparandoOriginal}
             onTrocarVideo={aoTrocarVideo}
-            onAbrirBiblioteca={() => setModalBibliotecaAberto(true)}
-            onRetentarUpload={editor.retentarUpload}
-            onAbrirExportar={() => setModalExportarAberto(true)}
+            onAbrirBiblioteca={abrirBiblioteca}
+            onAbrirExportar={abrirExportar}
           />
 
           <Flex
@@ -165,40 +223,50 @@ const EditorVideoView = memo(function EditorVideoView() {
             direction={{ base: 'column', lg: 'row' }}
             overflow={{ base: 'visible', lg: 'hidden' }}
           >
-            <Flex direction="column" flex={1} minW={0} minH={{ base: '420px', lg: 0 }}>
+            <BarraFerramentasVideo
+              abaAtiva={abaAtiva}
+              ajustes={editor.ajustes}
+              quantidadeTrechos={editor.trechos.length}
+              onSelecionarAba={setAbaAtiva}
+            />
+
+            <Flex direction="column" flex={1} minW={0} minH={{ base: '440px', lg: 0 }}>
               <PlayerPreviewVideo
                 videoRef={editor.videoRef}
+                relogio={editor.relogio}
                 urlPreview={editor.origem.urlPreview}
                 ajustes={editor.ajustes}
                 comparandoOriginal={editor.comparandoOriginal}
-                tempoAtual={editor.tempoAtual}
                 duracaoSegundos={editor.duracaoSegundos}
                 reproduzindo={editor.reproduzindo}
-                pularCortes={editor.pularCortes}
                 onLoadedMetadata={editor.aoCarregarMetadataVideo}
-                onTimeUpdate={editor.aoAtualizarTempoVideo}
-                onPlayChange={editor.setReproduzindo}
+                onPlayChange={editor.aoMudarReproducao}
                 onAlternarPlay={editor.alternarReproducao}
                 onPularSegundos={editor.pularSegundos}
-                onAlternarMudo={() => editor.atualizarAjuste('mudo', !editor.ajustes.mudo)}
+                onAvancarFrame={editor.avancarFrame}
+                onAlternarMudo={alternarMudo}
                 onAlterarVelocidade={editor.alterarVelocidade}
-                onAlterarPularCortes={editor.setPularCortes}
-                onMarcarInicio={editor.marcarInicioNoCursor}
-                onDividirNoCursor={editor.dividirNoCursor}
-                onMarcarFim={editor.marcarFimNoCursor}
+                onCapturarFrame={editor.capturarFrameAtual}
               />
 
               <Box flexShrink={0}>
                 <TimelineCortesVideo
+                  relogio={editor.relogio}
                   duracaoSegundos={editor.duracaoSegundos}
-                  tempoAtual={editor.tempoAtual}
                   trechos={editor.trechos}
                   trechoSelecionadoId={editor.trechoSelecionadoId}
                   modo={editor.modo}
+                  pularCortes={editor.pularCortes}
+                  quadrosFilmstrip={editor.quadrosFilmstrip}
+                  onAlterarModo={editor.alterarModo}
+                  onAlterarPularCortes={editor.setPularCortes}
                   onSelecionarTrecho={editor.setTrechoSelecionadoId}
                   onIrParaTempo={editor.irParaTempo}
+                  onIniciarAlteracaoLimite={editor.registrarHistorico}
                   onAlterarLimite={editor.alterarLimiteTrecho}
+                  onMarcarInicio={editor.marcarInicioNoCursor}
                   onDividirNoCursor={editor.dividirNoCursor}
+                  onMarcarFim={editor.marcarFimNoCursor}
                   onAdicionarTrecho={editor.adicionarTrecho}
                   onRemoverTrecho={editor.removerTrecho}
                   onRestaurarTrechos={editor.restaurarTrechos}
@@ -207,16 +275,18 @@ const EditorVideoView = memo(function EditorVideoView() {
             </Flex>
 
             <PainelAjustesVideo
+              abaAtiva={abaAtiva}
               ajustes={editor.ajustes}
               modo={editor.modo}
               trechos={editor.trechos}
               trechoSelecionadoId={editor.trechoSelecionadoId}
               duracaoSegundos={editor.duracaoSegundos}
+              quadroReferencia={editor.quadroReferencia}
+              onRegistrarHistorico={editor.registrarHistorico}
               onAtualizarAjuste={editor.atualizarAjuste}
               onAplicarPreset={editor.aplicarPresetCor}
               onGirar90={editor.girarVideo90}
               onRestaurarAjustes={editor.restaurarAjustes}
-              onAlterarModo={editor.setModo}
               onSelecionarTrecho={editor.setTrechoSelecionadoId}
               onReproduzirTrecho={editor.reproduzirTrecho}
               onAlterarLimiteTrecho={editor.alterarLimiteTrecho}

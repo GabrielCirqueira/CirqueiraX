@@ -2,6 +2,10 @@ import type { MediaItem } from '@/features/downloads-video/types'
 
 export type ModoExportacaoVideo = 'unir' | 'separar'
 
+export type AbaFerramentaVideo = 'cor' | 'cortes' | 'quadro' | 'audio'
+
+export type ProporcaoVideo = 'original' | '16:9' | '9:16' | '1:1' | '4:5'
+
 export type StatusSessaoEditorVideo =
   | 'recebendo'
   | 'pronto'
@@ -21,14 +25,18 @@ export interface AjustesVideo {
   exposicao: number
   matiz: number
   nitidez: number
+  vinheta: number
   pretoEBranco: boolean
   sepia: boolean
+  proporcao: ProporcaoVideo
   rotacao: RotacaoVideo
   espelharHorizontal: boolean
   espelharVertical: boolean
   volume: number
   mudo: boolean
   velocidade: VelocidadeVideo
+  fadeInSegundos: number
+  fadeOutSegundos: number
 }
 
 export interface TrechoVideo {
@@ -37,6 +45,12 @@ export interface TrechoVideo {
   fimSegundos: number
   nomeArquivo: string
   dataCaptura: string
+}
+
+export interface SnapshotEdicaoVideo {
+  trechos: TrechoVideo[]
+  ajustes: AjustesVideo
+  modo: ModoExportacaoVideo
 }
 
 export interface PresetCorVideo {
@@ -91,4 +105,10 @@ export interface ProgressoUploadVideo {
   bytesEnviados: number
   totalBytes: number
   erro: string | null
+}
+
+export interface RelogioVideoControlador {
+  obterTempo: () => number
+  assinar: (ouvinte: (tempoSegundos: number) => void) => () => void
+  notificar: (tempoSegundos: number) => void
 }

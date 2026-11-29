@@ -489,7 +489,7 @@ function ConteudoModalExportarVideo({
                 size="sm"
                 colorPalette="brand"
                 borderRadius="lg"
-                disabled={enviandoExportacao || upload.status === 'erro'}
+                disabled={enviandoExportacao}
                 onClick={confirmarExportacao}
               >
                 {enviandoExportacao ? (
@@ -498,7 +498,7 @@ function ConteudoModalExportarVideo({
                   enviaAoGoogleFotos && <Images size={14} />
                 )}
                 {upload.status === 'enviando'
-                  ? 'Aguardar envio e exportar'
+                  ? `Enviando vídeo (${porcentagemUpload}%)...`
                   : enviaAoGoogleFotos
                     ? 'Exportar e enviar ao Google Fotos'
                     : 'Exportar e salvar'}

@@ -13,13 +13,14 @@ O **Editor de Vídeo** (`/editor-video`) permite abrir vídeos grandes (até 10 
 
 ## 2. Recursos de edição
 
-- **Linha do tempo interativa:** arrastar alças de início/fim de cada trecho, mover o cursor, dividir no cursor (`S`), marcar início (`I`), marcar fim (`O`), adicionar ou duplicar trechos (até 30 trechos).
+- **Linha do tempo interativa:** tira de miniaturas (*filmstrip*) gerada a partir do vídeo, zoom de `1×` a `8×`, arrastar alças de início/fim com etiqueta de tempo ao vivo, cursor de 60 fps sem re-renderizar a página, dividir no cursor (`S`), marcar início (`I`), marcar fim (`O`), navegação frame a frame (`,`/`.`), desfazer/refazer (`Ctrl+Z`/`Ctrl+Y`), adicionar ou duplicar trechos (até 30 trechos).
 - **Modos de corte:**
   - **Unir em 1 vídeo:** remove o que ficou fora dos trechos e concatena o restante em um único MP4.
   - **Picotar clipes:** exporta cada trecho como um arquivo MP4 independente, com nome e horário opcionais por clipe (ou intervalo automático em minutos entre eles).
-- **Prévia inteligente:** opção **Pular cortes** pula automaticamente as partes removidas durante a reprodução. Botão **Original** mostra o vídeo sem filtros enquanto pressionado.
-- **Cor e efeitos:** presets rápidos (Original, Vívido, Cinema, Quente, Frio, Impacto, P&B, Sépia), sliders de Brilho, Contraste, Saturação, Exposição, Matiz e Nitidez, switches de Preto e Branco e Sépia.
-- **Transformação, áudio e velocidade:** girar 90°/180°/270°, espelhar horizontal/vertical, volume (0% a 200%), mudo e velocidade (0,5× a 2×).
+- **Prévia inteligente e captura:** opção **Pular cortes** pula automaticamente as partes removidas durante a reprodução; botão **Original** mostra o vídeo sem filtros enquanto pressionado; botão **Capturar frame** baixa o quadro atual em PNG com os ajustes aplicados; tela cheia no player.
+- **Cor e efeitos:** 8 estilos prontos com prévia visual real do próprio vídeo, sliders de Brilho, Contraste, Saturação, Exposição, Matiz, Nitidez e Vinheta, switches de Preto e Branco e Sépia.
+- **Enquadramento, áudio e transições:** recorte central de proporção (`Original`, `16:9`, `9:16`, `1:1`, `4:5`), girar 90°/180°/270°, espelhar horizontal/vertical, volume (0% a 200%), mudo, velocidade (0,5× a 2×) e Fade In / Fade Out (0s a 3s) em vídeo e áudio.
+- **Desempenho:** o envio em partes de 16 MB acontece sob demanda ao exportar (com throttle no progresso), sem travar o navegador enquanto você edita vídeos grandes.
 
 ---
 

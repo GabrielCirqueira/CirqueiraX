@@ -97,13 +97,13 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
         callable $aoProgredir,
     ): void {
         $incluirAudio = $temAudioOrigem && !$ajustes->mudo && $ajustes->volume > 0;
-        $grafo = $this->montadorFiltro->montarFilterComplexUnido($trechos, $ajustes, $incluirAudio);
 
         $duracaoTotal = 0.0;
         foreach ($trechos as $trecho) {
             $duracaoTotal += $trecho->duracaoSegundos();
         }
         $duracaoEsperada = max(0.1, $duracaoTotal / max(0.5, $ajustes->velocidade));
+        $grafo = $this->montadorFiltro->montarFilterComplexUnido($trechos, $ajustes, $incluirAudio, $duracaoEsperada);
 
         $comando = [
             'ffmpeg', '-y', '-v', 'error', '-nostats',
@@ -155,13 +155,13 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
             '-t', sprintf('%.3f', $duracaoTrecho),
             '-i', $caminhoOrigem,
             '-map', '0:v:0',
-            '-vf', implode(',', $this->montadorFiltro->montarFiltrosVideo($ajustes)),
+            '-vf', implode(',', $this->montadorFiltro->montarFiltrosVideo($ajustes, $duracaoEsperada)),
         ];
 
         if ($incluirAudio) {
             $comando[] = '-map';
             $comando[] = '0:a:0?';
-            $filtrosAudio = $this->montadorFiltro->montarFiltrosAudio($ajustes);
+            $filtrosAudio = $this->montadorFiltro->montarFiltrosAudio($ajustes, $duracaoEsperada);
             if ([] !== $filtrosAudio) {
                 $comando[] = '-af';
                 $comando[] = implode(',', $filtrosAudio);

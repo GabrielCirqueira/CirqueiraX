@@ -1,4 +1,4 @@
-import type { AjustesVideo, PresetCorVideo } from '../types'
+import type { AjustesVideo, PresetCorVideo, ProporcaoVideo } from '../types'
 
 export const AJUSTES_PADRAO_VIDEO: AjustesVideo = {
   brilho: 0,
@@ -7,15 +7,32 @@ export const AJUSTES_PADRAO_VIDEO: AjustesVideo = {
   exposicao: 0,
   matiz: 0,
   nitidez: 0,
+  vinheta: 0,
   pretoEBranco: false,
   sepia: false,
+  proporcao: 'original',
   rotacao: 0,
   espelharHorizontal: false,
   espelharVertical: false,
   volume: 100,
   mudo: false,
   velocidade: 1,
+  fadeInSegundos: 0,
+  fadeOutSegundos: 0,
 }
+
+export const OPCOES_PROPORCAO_VIDEO: Array<{
+  valor: ProporcaoVideo
+  rotulo: string
+  detalhe: string
+  aspectoCss: string | null
+}> = [
+  { valor: 'original', rotulo: 'Original', detalhe: 'Sem recorte', aspectoCss: null },
+  { valor: '16:9', rotulo: '16:9', detalhe: 'Horizontal / TV', aspectoCss: '16 / 9' },
+  { valor: '9:16', rotulo: '9:16', detalhe: 'Reels / Status', aspectoCss: '9 / 16' },
+  { valor: '1:1', rotulo: '1:1', detalhe: 'Quadrado', aspectoCss: '1 / 1' },
+  { valor: '4:5', rotulo: '4:5', detalhe: 'Feed vertical', aspectoCss: '4 / 5' },
+]
 
 export const PRESETS_COR_VIDEO: PresetCorVideo[] = [
   {
@@ -28,6 +45,7 @@ export const PRESETS_COR_VIDEO: PresetCorVideo[] = [
       exposicao: 0,
       matiz: 0,
       nitidez: 0,
+      vinheta: 0,
       pretoEBranco: false,
       sepia: false,
     },
@@ -42,6 +60,7 @@ export const PRESETS_COR_VIDEO: PresetCorVideo[] = [
       exposicao: 6,
       matiz: 0,
       nitidez: 25,
+      vinheta: 0,
       pretoEBranco: false,
       sepia: false,
     },
@@ -56,6 +75,7 @@ export const PRESETS_COR_VIDEO: PresetCorVideo[] = [
       exposicao: -4,
       matiz: -8,
       nitidez: 20,
+      vinheta: 30,
       pretoEBranco: false,
       sepia: false,
     },
@@ -70,6 +90,7 @@ export const PRESETS_COR_VIDEO: PresetCorVideo[] = [
       exposicao: 5,
       matiz: 14,
       nitidez: 10,
+      vinheta: 12,
       pretoEBranco: false,
       sepia: false,
     },
@@ -84,6 +105,7 @@ export const PRESETS_COR_VIDEO: PresetCorVideo[] = [
       exposicao: 4,
       matiz: -18,
       nitidez: 15,
+      vinheta: 12,
       pretoEBranco: false,
       sepia: false,
     },
@@ -98,6 +120,7 @@ export const PRESETS_COR_VIDEO: PresetCorVideo[] = [
       exposicao: 0,
       matiz: 0,
       nitidez: 35,
+      vinheta: 20,
       pretoEBranco: false,
       sepia: false,
     },
@@ -112,6 +135,7 @@ export const PRESETS_COR_VIDEO: PresetCorVideo[] = [
       exposicao: 0,
       matiz: 0,
       nitidez: 15,
+      vinheta: 25,
       pretoEBranco: true,
       sepia: false,
     },
@@ -126,16 +150,25 @@ export const PRESETS_COR_VIDEO: PresetCorVideo[] = [
       exposicao: 0,
       matiz: 0,
       nitidez: 0,
+      vinheta: 25,
       pretoEBranco: false,
       sepia: true,
     },
   },
 ]
 
-export function montarCssFilterVideo(ajustes: AjustesVideo): string {
-  const brilhoFator = Math.max(0.2, 1 + ajustes.brilho / 120 + ajustes.exposicao / 160)
-  const contrasteFator = Math.max(0.2, 1 + ajustes.contraste / 100)
-  const saturacaoFator = ajustes.pretoEBranco ? 0 : Math.max(0, 1 + ajustes.saturacao / 100)
+export function montarCssFilterVideo(ajustes: Partial<AjustesVideo>): string {
+  const brilho = ajustes.brilho ?? 0
+  const contraste = ajustes.contraste ?? 0
+  const saturacao = ajustes.saturacao ?? 0
+  const exposicao = ajustes.exposicao ?? 0
+  const matiz = ajustes.matiz ?? 0
+  const pretoEBranco = ajustes.pretoEBranco ?? false
+  const sepia = ajustes.sepia ?? false
+
+  const brilhoFator = Math.max(0.2, 1 + brilho / 120 + exposicao / 160)
+  const contrasteFator = Math.max(0.2, 1 + contraste / 100)
+  const saturacaoFator = pretoEBranco ? 0 : Math.max(0, 1 + saturacao / 100)
 
   const filtros = [
     `brightness(${brilhoFator.toFixed(3)})`,
@@ -143,10 +176,10 @@ export function montarCssFilterVideo(ajustes: AjustesVideo): string {
     `saturate(${saturacaoFator.toFixed(3)})`,
   ]
 
-  if (ajustes.matiz !== 0) {
-    filtros.push(`hue-rotate(${ajustes.matiz}deg)`)
+  if (matiz !== 0) {
+    filtros.push(`hue-rotate(${matiz}deg)`)
   }
-  if (ajustes.sepia && !ajustes.pretoEBranco) {
+  if (sepia && !pretoEBranco) {
     filtros.push('sepia(0.9)')
   }
 
@@ -167,23 +200,8 @@ export function montarCssTransformVideo(ajustes: AjustesVideo): string {
   return partes.length > 0 ? partes.join(' ') : 'none'
 }
 
-export function possuiAjustesAtivos(ajustes: AjustesVideo): boolean {
-  return (
-    ajustes.brilho !== 0 ||
-    ajustes.contraste !== 0 ||
-    ajustes.saturacao !== 0 ||
-    ajustes.exposicao !== 0 ||
-    ajustes.matiz !== 0 ||
-    ajustes.nitidez !== 0 ||
-    ajustes.pretoEBranco ||
-    ajustes.sepia ||
-    ajustes.rotacao !== 0 ||
-    ajustes.espelharHorizontal ||
-    ajustes.espelharVertical ||
-    ajustes.volume !== 100 ||
-    ajustes.mudo ||
-    ajustes.velocidade !== 1
-  )
+export function obterAspectoCssProporcao(proporcao: ProporcaoVideo): string | null {
+  return OPCOES_PROPORCAO_VIDEO.find((item) => item.valor === proporcao)?.aspectoCss ?? null
 }
 
 export function contarAjustesCorAtivos(ajustes: AjustesVideo): number {
@@ -194,8 +212,27 @@ export function contarAjustesCorAtivos(ajustes: AjustesVideo): number {
   if (ajustes.exposicao !== 0) total += 1
   if (ajustes.matiz !== 0) total += 1
   if (ajustes.nitidez !== 0) total += 1
+  if (ajustes.vinheta !== 0) total += 1
   if (ajustes.pretoEBranco) total += 1
   if (ajustes.sepia) total += 1
+  return total
+}
+
+export function contarAjustesQuadroAtivos(ajustes: AjustesVideo): number {
+  let total = 0
+  if (ajustes.proporcao !== 'original') total += 1
+  if (ajustes.rotacao !== 0) total += 1
+  if (ajustes.espelharHorizontal) total += 1
+  if (ajustes.espelharVertical) total += 1
+  return total
+}
+
+export function contarAjustesAudioAtivos(ajustes: AjustesVideo): number {
+  let total = 0
+  if (ajustes.volume !== 100 || ajustes.mudo) total += 1
+  if (ajustes.velocidade !== 1) total += 1
+  if (ajustes.fadeInSegundos > 0) total += 1
+  if (ajustes.fadeOutSegundos > 0) total += 1
   return total
 }
 

@@ -14,6 +14,7 @@ final class RegrasEditorVideo
     public const float DURACAO_MINIMA_TRECHO_SEGUNDOS = 0.2;
     public const array ROTACOES_PERMITIDAS = [0, 90, 180, 270];
     public const array VELOCIDADES_PERMITIDAS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+    public const array PROPORCOES_PERMITIDAS = ['original', '16:9', '9:16', '1:1', '4:5'];
 
     public const array MIMES_VIDEO_PERMITIDOS = [
         'video/mp4',

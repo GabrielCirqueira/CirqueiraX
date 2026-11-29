@@ -2,14 +2,15 @@ import {
   Badge,
   Box,
   Button,
+  Center,
   Field,
   HStack,
   IconButton,
+  Image,
   Input,
   SimpleGrid,
   Slider,
   Switch,
-  Tabs,
   Text,
   VStack,
 } from '@chakra-ui/react'
@@ -17,37 +18,46 @@ import {
   Copy,
   FlipHorizontal,
   FlipVertical,
-  Layers,
   Play,
   Plus,
   RotateCcw,
   RotateCw,
-  Scissors,
-  SlidersHorizontal,
   Sparkles,
   Trash2,
 } from 'lucide-react'
 import { memo, useState } from 'react'
-import type { AjustesVideo, ModoExportacaoVideo, TrechoVideo, VelocidadeVideo } from '../types'
+import type {
+  AbaFerramentaVideo,
+  AjustesVideo,
+  ModoExportacaoVideo,
+  TrechoVideo,
+  VelocidadeVideo,
+} from '../types'
 import {
+  OPCOES_PROPORCAO_VIDEO,
   PRESETS_COR_VIDEO,
-  contarAjustesCorAtivos,
-  possuiAjustesAtivos,
+  montarCssFilterVideo,
   presetAtivoAtual,
 } from '../utils/filtrosVideo'
 import { formatarTempoPreciso, interpretarTempoDigitado } from '../utils/tempoVideo'
 
 export interface PainelAjustesVideoProps {
+  abaAtiva: AbaFerramentaVideo
   ajustes: AjustesVideo
   modo: ModoExportacaoVideo
   trechos: TrechoVideo[]
   trechoSelecionadoId: string | null
   duracaoSegundos: number
-  onAtualizarAjuste: <K extends keyof AjustesVideo>(chave: K, valor: AjustesVideo[K]) => void
+  quadroReferencia: string | null
+  onRegistrarHistorico: () => void
+  onAtualizarAjuste: <K extends keyof AjustesVideo>(
+    chave: K,
+    valor: AjustesVideo[K],
+    salvarNoHistorico?: boolean
+  ) => void
   onAplicarPreset: (presetId: string) => void
   onGirar90: () => void
   onRestaurarAjustes: () => void
-  onAlterarModo: (modo: ModoExportacaoVideo) => void
   onSelecionarTrecho: (id: string) => void
   onReproduzirTrecho: (trecho: TrechoVideo) => void
   onAlterarLimiteTrecho: (
@@ -66,17 +76,26 @@ export interface PainelAjustesVideoProps {
 
 const VELOCIDADES: VelocidadeVideo[] = [0.5, 0.75, 1, 1.25, 1.5, 2]
 
+const TITULOS_ABA: Record<AbaFerramentaVideo, string> = {
+  cor: 'Cor & Filtros',
+  cortes: 'Cortes & Trechos',
+  quadro: 'Enquadramento & Giro',
+  audio: 'Áudio, Velocidade & Fade',
+}
+
 export const PainelAjustesVideo = memo(function PainelAjustesVideo({
+  abaAtiva,
   ajustes,
   modo,
   trechos,
   trechoSelecionadoId,
   duracaoSegundos,
+  quadroReferencia,
+  onRegistrarHistorico,
   onAtualizarAjuste,
   onAplicarPreset,
   onGirar90,
   onRestaurarAjustes,
-  onAlterarModo,
   onSelecionarTrecho,
   onReproduzirTrecho,
   onAlterarLimiteTrecho,
@@ -85,14 +104,11 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
   onDuplicarTrecho,
   onRemoverTrecho,
 }: PainelAjustesVideoProps) {
-  const [aba, setAba] = useState<'cor' | 'trechos'>('cor')
   const presetAtual = presetAtivoAtual(ajustes)
-  const ajustesCorAtivos = contarAjustesCorAtivos(ajustes)
-  const temAjustes = possuiAjustesAtivos(ajustes)
 
   return (
     <Box
-      w={{ base: 'full', lg: '340px' }}
+      w={{ base: 'full', lg: '316px' }}
       flexShrink={0}
       bg="bg.panel"
       borderLeftWidth={{ base: '0', lg: '1px' }}
@@ -102,69 +118,107 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
       flexDirection="column"
       minH={0}
     >
-      <Tabs.Root
-        value={aba}
-        onValueChange={(detalhe) => setAba(detalhe.value as 'cor' | 'trechos')}
-        variant="line"
-        colorPalette="brand"
-        display="flex"
-        flexDirection="column"
-        flex={1}
-        minH={0}
+      <HStack
+        px={4}
+        py={3}
+        justify="space-between"
+        borderBottomWidth="1px"
+        borderColor="border.subtle"
+        flexShrink={0}
       >
-        <Tabs.List px={3} pt={2} borderBottomWidth="1px" borderColor="border.subtle">
-          <Tabs.Trigger value="cor" fontSize="xs" fontWeight="semibold" gap={1.5} flex={1}>
-            <SlidersHorizontal size={14} />
-            Cor & Efeitos
-            {ajustesCorAtivos > 0 && (
-              <Badge size="xs" colorPalette="brand" borderRadius="full">
-                {ajustesCorAtivos}
-              </Badge>
-            )}
-          </Tabs.Trigger>
-          <Tabs.Trigger value="trechos" fontSize="xs" fontWeight="semibold" gap={1.5} flex={1}>
-            <Scissors size={14} />
-            Trechos
-            <Badge size="xs" colorPalette="orange" borderRadius="full">
-              {trechos.length}
-            </Badge>
-          </Tabs.Trigger>
-        </Tabs.List>
+        <Text
+          fontSize="xs"
+          fontWeight="semibold"
+          textTransform="uppercase"
+          letterSpacing="wider"
+          color="fg"
+        >
+          {TITULOS_ABA[abaAtiva]}
+        </Text>
+        {abaAtiva !== 'cortes' && (
+          <Button size="xs" variant="ghost" borderRadius="lg" onClick={onRestaurarAjustes}>
+            <RotateCcw size={12} />
+            Resetar
+          </Button>
+        )}
+        {abaAtiva === 'cortes' && (
+          <Button
+            size="xs"
+            variant="subtle"
+            colorPalette="brand"
+            borderRadius="lg"
+            onClick={onAdicionarTrecho}
+          >
+            <Plus size={12} />
+            Trecho
+          </Button>
+        )}
+      </HStack>
 
-        <Tabs.Content value="cor" flex={1} overflowY="auto" p={4}>
+      <Box flex={1} overflowY="auto" p={4}>
+        {abaAtiva === 'cor' && (
           <VStack gap={5} align="stretch">
             <VStack gap={2} align="stretch">
-              <HStack justify="space-between">
-                <HStack gap={1.5}>
-                  <Sparkles size={13} />
-                  <Text fontSize="xs" fontWeight="semibold" color="fg">
-                    Predefinições rápidas
-                  </Text>
-                </HStack>
-                {temAjustes && (
-                  <Button size="xs" variant="ghost" borderRadius="lg" onClick={onRestaurarAjustes}>
-                    <RotateCcw size={12} />
-                    Resetar
-                  </Button>
-                )}
+              <HStack gap={1.5}>
+                <Sparkles size={13} />
+                <Text fontSize="xs" fontWeight="semibold" color="fg">
+                  Estilos prontos
+                </Text>
               </HStack>
 
-              <SimpleGrid columns={4} gap={1.5}>
+              <SimpleGrid columns={2} gap={2}>
                 {PRESETS_COR_VIDEO.map((preset) => {
                   const ativo = presetAtual === preset.id
+                  const filtroPreset = montarCssFilterVideo(preset.ajustes)
                   return (
-                    <Button
+                    <Box
                       key={preset.id}
-                      size="xs"
-                      variant={ativo ? 'solid' : 'outline'}
-                      colorPalette={ativo ? 'brand' : undefined}
-                      borderRadius="lg"
-                      fontSize="11px"
-                      px={2}
+                      as="button"
+                      borderRadius="xl"
+                      overflow="hidden"
+                      borderWidth="1.5px"
+                      borderColor={ativo ? 'cirqueira.brand.500' : 'border.subtle'}
+                      bg="bg.canvas"
+                      cursor="pointer"
+                      textAlign="left"
+                      transition="all 0.14s ease"
+                      _hover={{ borderColor: ativo ? 'cirqueira.brand.500' : 'border' }}
                       onClick={() => onAplicarPreset(preset.id)}
                     >
-                      {preset.rotulo}
-                    </Button>
+                      <Box h="44px" bg="cirqueira.grey.900" overflow="hidden" position="relative">
+                        {quadroReferencia ? (
+                          <Image
+                            src={quadroReferencia}
+                            alt={preset.rotulo}
+                            w="full"
+                            h="full"
+                            objectFit="cover"
+                            style={{ filter: filtroPreset }}
+                          />
+                        ) : (
+                          <Box
+                            w="full"
+                            h="full"
+                            bgGradient="to-r"
+                            gradientFrom="cirqueira.brand.700"
+                            gradientTo="cirqueira.orange.500"
+                            style={{ filter: filtroPreset }}
+                          />
+                        )}
+                      </Box>
+                      <HStack px={2.5} py={1.5} justify="space-between">
+                        <Text
+                          fontSize="11px"
+                          fontWeight={ativo ? 'semibold' : 'medium'}
+                          color={ativo ? 'cirqueira.brand.400' : 'fg'}
+                        >
+                          {preset.rotulo}
+                        </Text>
+                        {ativo && (
+                          <Box boxSize={1.5} borderRadius="full" bg="cirqueira.brand.400" />
+                        )}
+                      </HStack>
+                    </Box>
                   )
                 })}
               </SimpleGrid>
@@ -172,7 +226,7 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
 
             <VStack gap={3.5} align="stretch">
               <Text fontSize="xs" fontWeight="semibold" color="fg">
-                Ajustes de imagem
+                Ajuste fino
               </Text>
 
               <ControleSlider
@@ -181,6 +235,7 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 min={-100}
                 max={100}
                 padrao={0}
+                onIniciarArraste={onRegistrarHistorico}
                 onChange={(valor) => onAtualizarAjuste('brilho', valor)}
               />
               <ControleSlider
@@ -189,6 +244,7 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 min={-100}
                 max={100}
                 padrao={0}
+                onIniciarArraste={onRegistrarHistorico}
                 onChange={(valor) => onAtualizarAjuste('contraste', valor)}
               />
               <ControleSlider
@@ -198,6 +254,7 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 max={100}
                 padrao={0}
                 desabilitado={ajustes.pretoEBranco}
+                onIniciarArraste={onRegistrarHistorico}
                 onChange={(valor) => onAtualizarAjuste('saturacao', valor)}
               />
               <ControleSlider
@@ -206,15 +263,17 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 min={-100}
                 max={100}
                 padrao={0}
+                onIniciarArraste={onRegistrarHistorico}
                 onChange={(valor) => onAtualizarAjuste('exposicao', valor)}
               />
               <ControleSlider
-                rotulo="Matiz (Tom)"
+                rotulo="Matiz (Temperatura)"
                 valor={ajustes.matiz}
                 min={-180}
                 max={180}
                 padrao={0}
                 sufixo="°"
+                onIniciarArraste={onRegistrarHistorico}
                 onChange={(valor) => onAtualizarAjuste('matiz', valor)}
               />
               <ControleSlider
@@ -224,7 +283,203 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 max={100}
                 padrao={0}
                 sufixo="%"
+                onIniciarArraste={onRegistrarHistorico}
                 onChange={(valor) => onAtualizarAjuste('nitidez', valor)}
+              />
+              <ControleSlider
+                rotulo="Vinheta"
+                valor={ajustes.vinheta}
+                min={0}
+                max={100}
+                padrao={0}
+                sufixo="%"
+                onIniciarArraste={onRegistrarHistorico}
+                onChange={(valor) => onAtualizarAjuste('vinheta', valor)}
+              />
+            </VStack>
+
+            <HStack justify="space-between" pt={2} borderTopWidth="1px" borderColor="border.subtle">
+              <Switch.Root
+                size="sm"
+                checked={ajustes.pretoEBranco}
+                colorPalette="brand"
+                onCheckedChange={(detalhe) =>
+                  onAtualizarAjuste('pretoEBranco', detalhe.checked, true)
+                }
+              >
+                <Switch.HiddenInput />
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+                <Switch.Label fontSize="xs" color="fg.muted">
+                  Preto e branco
+                </Switch.Label>
+              </Switch.Root>
+
+              <Switch.Root
+                size="sm"
+                checked={ajustes.sepia}
+                colorPalette="orange"
+                onCheckedChange={(detalhe) => onAtualizarAjuste('sepia', detalhe.checked, true)}
+              >
+                <Switch.HiddenInput />
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+                <Switch.Label fontSize="xs" color="fg.muted">
+                  Sépia
+                </Switch.Label>
+              </Switch.Root>
+            </HStack>
+          </VStack>
+        )}
+
+        {abaAtiva === 'quadro' && (
+          <VStack gap={5} align="stretch">
+            <VStack gap={2.5} align="stretch">
+              <Text fontSize="xs" fontWeight="semibold" color="fg">
+                Proporção (Recorte central)
+              </Text>
+              <SimpleGrid columns={2} gap={2}>
+                {OPCOES_PROPORCAO_VIDEO.map((opcao) => {
+                  const ativa = ajustes.proporcao === opcao.valor
+                  return (
+                    <Box
+                      key={opcao.valor}
+                      as="button"
+                      p={3}
+                      borderRadius="xl"
+                      borderWidth="1.5px"
+                      textAlign="left"
+                      cursor="pointer"
+                      borderColor={ativa ? 'cirqueira.brand.500' : 'border.subtle'}
+                      bg={ativa ? 'cirqueira.brand.500/10' : 'bg.canvas'}
+                      transition="all 0.14s ease"
+                      _hover={{ borderColor: ativa ? 'cirqueira.brand.500' : 'border' }}
+                      onClick={() => onAtualizarAjuste('proporcao', opcao.valor, true)}
+                    >
+                      <HStack justify="space-between" mb={1}>
+                        <Text
+                          fontSize="xs"
+                          fontWeight="bold"
+                          color={ativa ? 'cirqueira.brand.400' : 'fg'}
+                        >
+                          {opcao.rotulo}
+                        </Text>
+                        <Center boxSize={5}>
+                          <Box
+                            borderWidth="1.5px"
+                            borderColor={ativa ? 'cirqueira.brand.400' : 'fg.subtle'}
+                            borderRadius="xs"
+                            w={
+                              opcao.valor === '9:16'
+                                ? '10px'
+                                : opcao.valor === '4:5'
+                                  ? '12px'
+                                  : opcao.valor === '1:1'
+                                    ? '14px'
+                                    : '18px'
+                            }
+                            h={
+                              opcao.valor === '16:9'
+                                ? '10px'
+                                : opcao.valor === '9:16'
+                                  ? '18px'
+                                  : opcao.valor === '4:5'
+                                    ? '15px'
+                                    : '14px'
+                            }
+                          />
+                        </Center>
+                      </HStack>
+                      <Text fontSize="11px" color="fg.subtle">
+                        {opcao.detalhe}
+                      </Text>
+                    </Box>
+                  )
+                })}
+              </SimpleGrid>
+            </VStack>
+
+            <VStack
+              gap={2.5}
+              align="stretch"
+              pt={2}
+              borderTopWidth="1px"
+              borderColor="border.subtle"
+            >
+              <Text fontSize="xs" fontWeight="semibold" color="fg">
+                Rotação e espelhamento
+              </Text>
+              <Button size="sm" variant="outline" borderRadius="lg" onClick={onGirar90}>
+                <RotateCw size={14} />
+                Girar 90° (Atual: {ajustes.rotacao}°)
+              </Button>
+              <SimpleGrid columns={2} gap={2}>
+                <Button
+                  size="sm"
+                  variant={ajustes.espelharHorizontal ? 'solid' : 'outline'}
+                  colorPalette={ajustes.espelharHorizontal ? 'brand' : undefined}
+                  borderRadius="lg"
+                  onClick={() =>
+                    onAtualizarAjuste('espelharHorizontal', !ajustes.espelharHorizontal, true)
+                  }
+                >
+                  <FlipHorizontal size={14} />
+                  Espelhar H
+                </Button>
+                <Button
+                  size="sm"
+                  variant={ajustes.espelharVertical ? 'solid' : 'outline'}
+                  colorPalette={ajustes.espelharVertical ? 'brand' : undefined}
+                  borderRadius="lg"
+                  onClick={() =>
+                    onAtualizarAjuste('espelharVertical', !ajustes.espelharVertical, true)
+                  }
+                >
+                  <FlipVertical size={14} />
+                  Espelhar V
+                </Button>
+              </SimpleGrid>
+            </VStack>
+          </VStack>
+        )}
+
+        {abaAtiva === 'audio' && (
+          <VStack gap={5} align="stretch">
+            <VStack gap={3} align="stretch">
+              <HStack justify="space-between">
+                <Text fontSize="xs" fontWeight="semibold" color="fg">
+                  Volume do vídeo
+                </Text>
+                <Switch.Root
+                  size="sm"
+                  checked={ajustes.mudo}
+                  colorPalette="red"
+                  onCheckedChange={(detalhe) => onAtualizarAjuste('mudo', detalhe.checked, true)}
+                >
+                  <Switch.HiddenInput />
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                  <Switch.Label fontSize="xs" color="fg.muted">
+                    Mudo
+                  </Switch.Label>
+                </Switch.Root>
+              </HStack>
+
+              <ControleSlider
+                rotulo="Ganho"
+                valor={ajustes.mudo ? 0 : ajustes.volume}
+                min={0}
+                max={200}
+                padrao={100}
+                sufixo="%"
+                onIniciarArraste={onRegistrarHistorico}
+                onChange={(valor) => {
+                  if (ajustes.mudo && valor > 0) onAtualizarAjuste('mudo', false)
+                  onAtualizarAjuste('volume', valor)
+                }}
               />
             </VStack>
 
@@ -236,92 +491,9 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
               borderColor="border.subtle"
             >
               <Text fontSize="xs" fontWeight="semibold" color="fg">
-                Efeitos & Transformação
+                Velocidade
               </Text>
-
-              <HStack justify="space-between">
-                <Switch.Root
-                  size="sm"
-                  checked={ajustes.pretoEBranco}
-                  colorPalette="brand"
-                  onCheckedChange={(detalhe) => onAtualizarAjuste('pretoEBranco', detalhe.checked)}
-                >
-                  <Switch.HiddenInput />
-                  <Switch.Control>
-                    <Switch.Thumb />
-                  </Switch.Control>
-                  <Switch.Label fontSize="xs" color="fg.muted">
-                    Preto e branco
-                  </Switch.Label>
-                </Switch.Root>
-
-                <Switch.Root
-                  size="sm"
-                  checked={ajustes.sepia}
-                  colorPalette="orange"
-                  onCheckedChange={(detalhe) => onAtualizarAjuste('sepia', detalhe.checked)}
-                >
-                  <Switch.HiddenInput />
-                  <Switch.Control>
-                    <Switch.Thumb />
-                  </Switch.Control>
-                  <Switch.Label fontSize="xs" color="fg.muted">
-                    Sépia
-                  </Switch.Label>
-                </Switch.Root>
-              </HStack>
-
-              <HStack gap={2}>
-                <Button size="xs" variant="outline" borderRadius="lg" flex={1} onClick={onGirar90}>
-                  <RotateCw size={13} />
-                  Girar ({ajustes.rotacao}°)
-                </Button>
-                <IconButton
-                  aria-label="Espelhar horizontal"
-                  size="xs"
-                  variant={ajustes.espelharHorizontal ? 'solid' : 'outline'}
-                  colorPalette={ajustes.espelharHorizontal ? 'brand' : undefined}
-                  borderRadius="lg"
-                  title="Espelhar horizontal"
-                  onClick={() =>
-                    onAtualizarAjuste('espelharHorizontal', !ajustes.espelharHorizontal)
-                  }
-                >
-                  <FlipHorizontal size={14} />
-                </IconButton>
-                <IconButton
-                  aria-label="Espelhar vertical"
-                  size="xs"
-                  variant={ajustes.espelharVertical ? 'solid' : 'outline'}
-                  colorPalette={ajustes.espelharVertical ? 'brand' : undefined}
-                  borderRadius="lg"
-                  title="Espelhar vertical"
-                  onClick={() => onAtualizarAjuste('espelharVertical', !ajustes.espelharVertical)}
-                >
-                  <FlipVertical size={14} />
-                </IconButton>
-              </HStack>
-            </VStack>
-
-            <VStack gap={3} align="stretch" pt={2} borderTopWidth="1px" borderColor="border.subtle">
-              <Text fontSize="xs" fontWeight="semibold" color="fg">
-                Áudio & Velocidade
-              </Text>
-
-              <ControleSlider
-                rotulo="Volume"
-                valor={ajustes.mudo ? 0 : ajustes.volume}
-                min={0}
-                max={200}
-                padrao={100}
-                sufixo="%"
-                onChange={(valor) => {
-                  if (ajustes.mudo && valor > 0) onAtualizarAjuste('mudo', false)
-                  onAtualizarAjuste('volume', valor)
-                }}
-              />
-
-              <HStack gap={1} flexWrap="wrap">
+              <SimpleGrid columns={3} gap={1.5}>
                 {VELOCIDADES.map((vel) => (
                   <Button
                     key={vel}
@@ -330,109 +502,87 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                     colorPalette={ajustes.velocidade === vel ? 'brand' : undefined}
                     borderRadius="lg"
                     fontFamily="mono"
-                    flex={1}
-                    minW="44px"
-                    onClick={() => onAtualizarAjuste('velocidade', vel)}
+                    onClick={() => onAtualizarAjuste('velocidade', vel, true)}
                   >
                     {vel}×
                   </Button>
                 ))}
-              </HStack>
-            </VStack>
-          </VStack>
-        </Tabs.Content>
-
-        <Tabs.Content value="trechos" flex={1} overflowY="auto" p={4}>
-          <VStack gap={4} align="stretch">
-            <VStack gap={2} align="stretch">
-              <Text fontSize="xs" fontWeight="semibold" color="fg">
-                Modo de corte
-              </Text>
-              <SimpleGrid columns={2} gap={2}>
-                <Box
-                  as="button"
-                  p={2.5}
-                  borderRadius="xl"
-                  borderWidth="1.5px"
-                  textAlign="left"
-                  cursor="pointer"
-                  borderColor={modo === 'unir' ? 'cirqueira.brand.500' : 'border.subtle'}
-                  bg={modo === 'unir' ? 'cirqueira.brand.500/10' : 'bg.canvas'}
-                  onClick={() => onAlterarModo('unir')}
-                >
-                  <HStack gap={1.5} mb={0.5}>
-                    <Layers size={14} />
-                    <Text fontSize="xs" fontWeight="semibold" color="fg">
-                      Unir em 1 vídeo
-                    </Text>
-                  </HStack>
-                  <Text fontSize="11px" color="fg.subtle">
-                    Junta os trechos e remove o resto.
-                  </Text>
-                </Box>
-
-                <Box
-                  as="button"
-                  p={2.5}
-                  borderRadius="xl"
-                  borderWidth="1.5px"
-                  textAlign="left"
-                  cursor="pointer"
-                  borderColor={modo === 'separar' ? 'cirqueira.orange.400' : 'border.subtle'}
-                  bg={modo === 'separar' ? 'cirqueira.orange.500/10' : 'bg.canvas'}
-                  onClick={() => onAlterarModo('separar')}
-                >
-                  <HStack gap={1.5} mb={0.5}>
-                    <Scissors size={14} />
-                    <Text fontSize="xs" fontWeight="semibold" color="fg">
-                      Picotar clipes
-                    </Text>
-                  </HStack>
-                  <Text fontSize="11px" color="fg.subtle">
-                    Gera 1 arquivo MP4 para cada trecho.
-                  </Text>
-                </Box>
               </SimpleGrid>
             </VStack>
 
-            <HStack justify="space-between">
-              <Text fontSize="xs" fontWeight="semibold" color="fg">
-                Trechos mantidos ({trechos.length})
-              </Text>
-              <Button
-                size="xs"
-                variant="subtle"
-                colorPalette="brand"
-                borderRadius="lg"
-                onClick={onAdicionarTrecho}
-              >
-                <Plus size={13} />
-                Adicionar
-              </Button>
-            </HStack>
+            <VStack
+              gap={3.5}
+              align="stretch"
+              pt={2}
+              borderTopWidth="1px"
+              borderColor="border.subtle"
+            >
+              <VStack gap={0.5} align="start">
+                <Text fontSize="xs" fontWeight="semibold" color="fg">
+                  Transições suaves (Fade)
+                </Text>
+                <Text fontSize="11px" color="fg.subtle">
+                  Aplica entrada e saída suaves na imagem e no áudio ao exportar.
+                </Text>
+              </VStack>
 
-            <VStack gap={2.5} align="stretch">
-              {trechos.map((trecho, indice) => (
-                <CardTrechoEditavel
-                  key={trecho.id}
-                  indice={indice}
-                  trecho={trecho}
-                  selecionado={trecho.id === trechoSelecionadoId}
-                  modoSeparar={modo === 'separar'}
-                  podeRemover={trechos.length > 1}
-                  duracaoTotal={duracaoSegundos}
-                  onSelecionar={() => onSelecionarTrecho(trecho.id)}
-                  onReproduzir={() => onReproduzirTrecho(trecho)}
-                  onAlterarLimite={(campo, valor) => onAlterarLimiteTrecho(trecho.id, campo, valor)}
-                  onAtualizarDados={(alteracao) => onAtualizarDadosTrecho(trecho.id, alteracao)}
-                  onDuplicar={() => onDuplicarTrecho(trecho.id)}
-                  onRemover={() => onRemoverTrecho(trecho.id)}
-                />
-              ))}
+              <ControleSliderDecimal
+                rotulo="Fade In (Início)"
+                valor={ajustes.fadeInSegundos}
+                max={3}
+                onIniciarArraste={onRegistrarHistorico}
+                onChange={(valor) => onAtualizarAjuste('fadeInSegundos', valor)}
+              />
+              <ControleSliderDecimal
+                rotulo="Fade Out (Final)"
+                valor={ajustes.fadeOutSegundos}
+                max={3}
+                onIniciarArraste={onRegistrarHistorico}
+                onChange={(valor) => onAtualizarAjuste('fadeOutSegundos', valor)}
+              />
             </VStack>
           </VStack>
-        </Tabs.Content>
-      </Tabs.Root>
+        )}
+
+        {abaAtiva === 'cortes' && (
+          <VStack gap={3} align="stretch">
+            <Box
+              p={3}
+              borderRadius="xl"
+              bg="bg.canvas"
+              borderWidth="1px"
+              borderColor="border.subtle"
+            >
+              <Text fontSize="xs" color="fg.muted" lineHeight="1.5">
+                {modo === 'unir'
+                  ? 'Os trechos abaixo serão unidos em 1 vídeo final. Para remover uma parte do meio, divida nas pontas (S) e exclua o trecho indesejado.'
+                  : 'Cada trecho abaixo será exportado como um arquivo MP4 separado, podendo ter nome e horário próprios.'}
+              </Text>
+            </Box>
+
+            {trechos.map((trecho, indice) => (
+              <CardTrechoEditavel
+                key={trecho.id}
+                indice={indice}
+                trecho={trecho}
+                selecionado={trecho.id === trechoSelecionadoId}
+                modoSeparar={modo === 'separar'}
+                podeRemover={trechos.length > 1}
+                duracaoTotal={duracaoSegundos}
+                onSelecionar={() => onSelecionarTrecho(trecho.id)}
+                onReproduzir={() => onReproduzirTrecho(trecho)}
+                onAlterarLimite={(campo, valor) => {
+                  onRegistrarHistorico()
+                  onAlterarLimiteTrecho(trecho.id, campo, valor)
+                }}
+                onAtualizarDados={(alteracao) => onAtualizarDadosTrecho(trecho.id, alteracao)}
+                onDuplicar={() => onDuplicarTrecho(trecho.id)}
+                onRemover={() => onRemoverTrecho(trecho.id)}
+              />
+            ))}
+          </VStack>
+        )}
+      </Box>
     </Box>
   )
 })
@@ -445,6 +595,7 @@ interface ControleSliderProps {
   padrao: number
   sufixo?: string
   desabilitado?: boolean
+  onIniciarArraste: () => void
   onChange: (valor: number) => void
 }
 
@@ -456,6 +607,7 @@ function ControleSlider({
   padrao,
   sufixo = '',
   desabilitado = false,
+  onIniciarArraste,
   onChange,
 }: ControleSliderProps) {
   const alterado = valor !== padrao
@@ -477,7 +629,10 @@ function ControleSlider({
           color={alterado ? 'cirqueira.brand.400' : 'fg.subtle'}
           disabled={desabilitado}
           title="Clique para restaurar padrão"
-          onClick={() => onChange(padrao)}
+          onClick={() => {
+            onIniciarArraste()
+            onChange(padrao)
+          }}
         >
           {textoValor}
         </Button>
@@ -491,9 +646,73 @@ function ControleSlider({
         value={[valor]}
         disabled={desabilitado}
         colorPalette="brand"
+        onPointerDown={onIniciarArraste}
         onValueChange={(detalhe) => {
           const proximo = detalhe.value[0]
           if (typeof proximo === 'number') onChange(proximo)
+        }}
+      >
+        <Slider.Control>
+          <Slider.Track>
+            <Slider.Range />
+          </Slider.Track>
+          <Slider.Thumbs />
+        </Slider.Control>
+      </Slider.Root>
+    </VStack>
+  )
+}
+
+interface ControleSliderDecimalProps {
+  rotulo: string
+  valor: number
+  max: number
+  onIniciarArraste: () => void
+  onChange: (valor: number) => void
+}
+
+function ControleSliderDecimal({
+  rotulo,
+  valor,
+  max,
+  onIniciarArraste,
+  onChange,
+}: ControleSliderDecimalProps) {
+  const alterado = valor > 0
+  return (
+    <VStack gap={1} align="stretch">
+      <HStack justify="space-between">
+        <Text fontSize="xs" color="fg.muted">
+          {rotulo}
+        </Text>
+        <Button
+          size="xs"
+          variant="ghost"
+          h="20px"
+          px={1.5}
+          fontSize="11px"
+          fontFamily="mono"
+          color={alterado ? 'cirqueira.brand.400' : 'fg.subtle'}
+          onClick={() => {
+            onIniciarArraste()
+            onChange(0)
+          }}
+        >
+          {valor.toFixed(1)}s
+        </Button>
+      </HStack>
+
+      <Slider.Root
+        size="sm"
+        min={0}
+        max={max}
+        step={0.1}
+        value={[valor]}
+        colorPalette="brand"
+        onPointerDown={onIniciarArraste}
+        onValueChange={(detalhe) => {
+          const proximo = detalhe.value[0]
+          if (typeof proximo === 'number') onChange(Math.round(proximo * 10) / 10)
         }}
       >
         <Slider.Control>
@@ -573,7 +792,7 @@ function CardTrechoEditavel({
             </Text>
           </HStack>
 
-          <HStack gap={1}>
+          <HStack gap={0.5}>
             <IconButton
               aria-label="Reproduzir trecho"
               size="xs"

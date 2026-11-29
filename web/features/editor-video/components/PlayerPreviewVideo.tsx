@@ -1,77 +1,82 @@
+import { useMountEffect } from '@/shared/hooks'
+import { Badge, Box, Button, Center, Flex, HStack, IconButton, Text } from '@chakra-ui/react'
 import {
-  Badge,
-  Box,
-  Button,
-  Center,
-  Flex,
-  HStack,
-  IconButton,
-  Switch,
-  Text,
-} from '@chakra-ui/react'
-import {
-  CornerDownLeft,
-  CornerDownRight,
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
   Pause,
   Play,
   RotateCcw,
   RotateCw,
-  Scissors,
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { type RefObject, memo } from 'react'
-import type { AjustesVideo, VelocidadeVideo } from '../types'
-import { montarCssFilterVideo, montarCssTransformVideo } from '../utils/filtrosVideo'
+import { type RefObject, memo, useRef } from 'react'
+import type { AjustesVideo, RelogioVideoControlador, VelocidadeVideo } from '../types'
+import {
+  montarCssFilterVideo,
+  montarCssTransformVideo,
+  obterAspectoCssProporcao,
+} from '../utils/filtrosVideo'
 import { formatarTempoPreciso } from '../utils/tempoVideo'
 
 export interface PlayerPreviewVideoProps {
   videoRef: RefObject<HTMLVideoElement | null>
+  relogio: RelogioVideoControlador
   urlPreview: string
   ajustes: AjustesVideo
   comparandoOriginal: boolean
-  tempoAtual: number
   duracaoSegundos: number
   reproduzindo: boolean
-  pularCortes: boolean
   onLoadedMetadata: () => void
-  onTimeUpdate: () => void
   onPlayChange: (reproduzindo: boolean) => void
   onAlternarPlay: () => void
   onPularSegundos: (delta: number) => void
+  onAvancarFrame: (direcao: -1 | 1) => void
   onAlternarMudo: () => void
   onAlterarVelocidade: (velocidade: VelocidadeVideo) => void
-  onAlterarPularCortes: (ativo: boolean) => void
-  onMarcarInicio: () => void
-  onDividirNoCursor: () => void
-  onMarcarFim: () => void
+  onCapturarFrame: () => void
 }
 
 const VELOCIDADES: VelocidadeVideo[] = [0.5, 0.75, 1, 1.25, 1.5, 2]
+const FUNDO_PALCO =
+  'radial-gradient(circle, rgba(255, 255, 255, 0.06) 1px, transparent 1px) 0 0 / 20px 20px'
 
 export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
   videoRef,
+  relogio,
   urlPreview,
   ajustes,
   comparandoOriginal,
-  tempoAtual,
   duracaoSegundos,
   reproduzindo,
-  pularCortes,
   onLoadedMetadata,
-  onTimeUpdate,
   onPlayChange,
   onAlternarPlay,
   onPularSegundos,
+  onAvancarFrame,
   onAlternarMudo,
   onAlterarVelocidade,
-  onAlterarPularCortes,
-  onMarcarInicio,
-  onDividirNoCursor,
-  onMarcarFim,
+  onCapturarFrame,
 }: PlayerPreviewVideoProps) {
+  const palcoRef = useRef<HTMLDivElement | null>(null)
+  const tempoDisplayRef = useRef<HTMLParagraphElement | null>(null)
+
+  useMountEffect(() => {
+    const atualizarTexto = (tempo: number) => {
+      if (tempoDisplayRef.current) {
+        tempoDisplayRef.current.textContent = formatarTempoPreciso(tempo)
+      }
+    }
+    atualizarTexto(relogio.obterTempo())
+    return relogio.assinar(atualizarTexto)
+  })
+
   const filtroAtual = comparandoOriginal ? 'none' : montarCssFilterVideo(ajustes)
   const transformAtual = comparandoOriginal ? 'none' : montarCssTransformVideo(ajustes)
+  const aspectoProporcao = comparandoOriginal ? null : obterAspectoCssProporcao(ajustes.proporcao)
+  const opacidadeVinheta = comparandoOriginal ? 0 : (ajustes.vinheta / 100) * 0.78
 
   function proximaVelocidade() {
     const indiceAtual = VELOCIDADES.indexOf(ajustes.velocidade)
@@ -79,35 +84,84 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
     onAlterarVelocidade(proximo)
   }
 
+  function alternarTelaCheia() {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => undefined)
+      return
+    }
+    palcoRef.current?.requestFullscreen().catch(() => undefined)
+  }
+
   return (
-    <Flex direction="column" flex={1} minH={0} bg="cirqueira.grey.950" position="relative">
-      <Center flex={1} minH={0} p={4} overflow="hidden" position="relative">
-        {comparandoOriginal && (
-          <Badge
-            position="absolute"
-            top={4}
-            left={4}
-            zIndex={3}
-            size="sm"
-            bg="cirqueira.orange.500"
-            color="cirqueira.grey.0"
-            borderRadius="md"
-            px={2.5}
-          >
-            Visualizando original
-          </Badge>
-        )}
+    <Flex
+      ref={palcoRef}
+      direction="column"
+      flex={1}
+      minH={0}
+      bg="cirqueira.grey.950"
+      position="relative"
+    >
+      <Center
+        flex={1}
+        minH={0}
+        p={{ base: 3, md: 5 }}
+        overflow="hidden"
+        position="relative"
+        style={{ background: FUNDO_PALCO }}
+      >
+        <HStack position="absolute" top={3} left={3} zIndex={4} gap={1.5}>
+          {comparandoOriginal && (
+            <Badge
+              size="sm"
+              bg="cirqueira.orange.500"
+              color="cirqueira.grey.0"
+              borderRadius="md"
+              px={2.5}
+            >
+              Original sem filtros
+            </Badge>
+          )}
+          {!comparandoOriginal && ajustes.proporcao !== 'original' && (
+            <Badge
+              size="xs"
+              bg="cirqueira.grey.900/85"
+              color="cirqueira.grey.100"
+              borderRadius="md"
+            >
+              Recorte {ajustes.proporcao}
+            </Badge>
+          )}
+          {!comparandoOriginal && ajustes.rotacao !== 0 && (
+            <Badge
+              size="xs"
+              bg="cirqueira.grey.900/85"
+              color="cirqueira.grey.100"
+              borderRadius="md"
+            >
+              {ajustes.rotacao}°
+            </Badge>
+          )}
+        </HStack>
 
         <Box
           position="relative"
           display="flex"
           alignItems="center"
           justifyContent="center"
+          overflow="hidden"
+          borderRadius="xl"
+          cursor="pointer"
+          shadow="2xl"
+          borderWidth="1px"
+          borderColor="cirqueira.grey.800"
+          bg="cirqueira.grey.950"
           maxW="full"
           maxH="full"
-          w="full"
-          h="full"
-          cursor="pointer"
+          style={{
+            aspectRatio: aspectoProporcao ?? undefined,
+            height: aspectoProporcao ? '100%' : 'auto',
+            width: aspectoProporcao ? 'auto' : 'auto',
+          }}
           onClick={onAlternarPlay}
         >
           <video
@@ -116,28 +170,40 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
             playsInline
             preload="metadata"
             onLoadedMetadata={onLoadedMetadata}
-            onTimeUpdate={onTimeUpdate}
             onPlay={() => onPlayChange(true)}
             onPause={() => onPlayChange(false)}
             onEnded={() => onPlayChange(false)}
             style={{
+              display: 'block',
+              width: aspectoProporcao ? '100%' : 'auto',
+              height: aspectoProporcao ? '100%' : 'auto',
               maxWidth: '100%',
-              maxHeight: '100%',
-              borderRadius: '10px',
+              maxHeight: aspectoProporcao ? '100%' : 'calc(100dvh - 340px)',
+              objectFit: aspectoProporcao ? 'cover' : 'contain',
               filter: filtroAtual,
               transform: transformAtual,
-              transition: 'filter 0.08s ease, transform 0.18s ease',
-              boxShadow: '0 16px 40px rgba(0, 0, 0, 0.45)',
+              willChange: 'filter, transform',
             }}
           >
             <track kind="captions" />
           </video>
+
+          {opacidadeVinheta > 0 && (
+            <Box
+              position="absolute"
+              inset={0}
+              pointerEvents="none"
+              style={{
+                background: `radial-gradient(circle, rgba(0,0,0,0) 44%, rgba(0,0,0,${opacidadeVinheta.toFixed(2)}) 100%)`,
+              }}
+            />
+          )}
         </Box>
       </Center>
 
       <HStack
         px={4}
-        py={2.5}
+        py={2}
         bg="bg.panel"
         borderTopWidth="1px"
         borderColor="border.subtle"
@@ -145,12 +211,41 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
         gap={3}
         flexWrap="wrap"
       >
-        <HStack gap={1.5}>
+        <HStack gap={1.5} minW="140px">
+          <Text
+            ref={tempoDisplayRef}
+            as="span"
+            fontSize="sm"
+            fontWeight="semibold"
+            fontFamily="mono"
+            color="fg"
+          >
+            00:00.0
+          </Text>
+          <Text as="span" fontSize="xs" fontFamily="mono" color="fg.subtle">
+            / {formatarTempoPreciso(duracaoSegundos)}
+          </Text>
+        </HStack>
+
+        <HStack gap={1}>
+          <IconButton
+            aria-label="Frame anterior"
+            size="xs"
+            variant="ghost"
+            borderRadius="lg"
+            color="fg.muted"
+            title="Frame anterior ( , )"
+            onClick={() => onAvancarFrame(-1)}
+          >
+            <ChevronLeft size={16} />
+          </IconButton>
+
           <IconButton
             aria-label="Voltar 5 segundos"
             size="xs"
             variant="ghost"
             borderRadius="lg"
+            color="fg.muted"
             title="Voltar 5s (Seta esquerda)"
             onClick={() => onPularSegundos(-5)}
           >
@@ -162,6 +257,7 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
             size="sm"
             colorPalette="brand"
             borderRadius="full"
+            mx={1}
             title="Reproduzir / Pausar (Espaço)"
             onClick={onAlternarPlay}
           >
@@ -173,76 +269,33 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
             size="xs"
             variant="ghost"
             borderRadius="lg"
+            color="fg.muted"
             title="Avançar 5s (Seta direita)"
             onClick={() => onPularSegundos(5)}
           >
             <RotateCw size={15} />
           </IconButton>
 
-          <Text fontSize="xs" fontFamily="mono" color="fg" pl={2} minW="112px">
-            {formatarTempoPreciso(tempoAtual)}{' '}
-            <Text as="span" color="fg.subtle">
-              / {formatarTempoPreciso(duracaoSegundos)}
-            </Text>
-          </Text>
+          <IconButton
+            aria-label="Próximo frame"
+            size="xs"
+            variant="ghost"
+            borderRadius="lg"
+            color="fg.muted"
+            title="Próximo frame ( . )"
+            onClick={() => onAvancarFrame(1)}
+          >
+            <ChevronRight size={16} />
+          </IconButton>
         </HStack>
 
-        <HStack gap={1.5} flexWrap="wrap">
-          <Button
-            size="xs"
-            variant="outline"
-            borderRadius="lg"
-            title="Definir início do trecho atual aqui (Tecla I)"
-            onClick={onMarcarInicio}
-          >
-            <CornerDownRight size={13} />
-            Início
-          </Button>
-          <Button
-            size="xs"
-            variant="subtle"
-            colorPalette="orange"
-            borderRadius="lg"
-            title="Dividir trecho no cursor (Tecla S)"
-            onClick={onDividirNoCursor}
-          >
-            <Scissors size={13} />
-            Dividir aqui
-          </Button>
-          <Button
-            size="xs"
-            variant="outline"
-            borderRadius="lg"
-            title="Definir fim do trecho atual aqui (Tecla O)"
-            onClick={onMarcarFim}
-          >
-            <CornerDownLeft size={13} />
-            Fim
-          </Button>
-        </HStack>
-
-        <HStack gap={2.5}>
-          <Switch.Root
-            size="sm"
-            checked={pularCortes}
-            colorPalette="brand"
-            onCheckedChange={(detalhe) => onAlterarPularCortes(detalhe.checked)}
-          >
-            <Switch.HiddenInput />
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-            <Switch.Label fontSize="xs" color="fg.muted">
-              Pular cortes
-            </Switch.Label>
-          </Switch.Root>
-
+        <HStack gap={1} minW="140px" justify="flex-end">
           <Button
             size="xs"
             variant="ghost"
             borderRadius="lg"
             fontFamily="mono"
-            minW="44px"
+            minW="42px"
             title="Alterar velocidade de reprodução"
             onClick={proximaVelocidade}
           >
@@ -254,9 +307,35 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
             size="xs"
             variant="ghost"
             borderRadius="lg"
+            color="fg.muted"
+            title={ajustes.mudo ? 'Ativar áudio' : 'Silenciar áudio'}
             onClick={onAlternarMudo}
           >
             {ajustes.mudo || ajustes.volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
+          </IconButton>
+
+          <IconButton
+            aria-label="Capturar frame"
+            size="xs"
+            variant="ghost"
+            borderRadius="lg"
+            color="fg.muted"
+            title="Baixar frame atual em PNG"
+            onClick={onCapturarFrame}
+          >
+            <Camera size={15} />
+          </IconButton>
+
+          <IconButton
+            aria-label="Tela cheia"
+            size="xs"
+            variant="ghost"
+            borderRadius="lg"
+            color="fg.muted"
+            title="Alternar tela cheia"
+            onClick={alternarTelaCheia}
+          >
+            <Maximize2 size={15} />
           </IconButton>
         </HStack>
       </HStack>

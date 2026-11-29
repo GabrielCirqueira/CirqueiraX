@@ -1,7 +1,7 @@
 import type { MediaItem } from '@/features/downloads-video/types'
 import { addToast } from '@/shared/ui/toaster'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import {
   cancelarSessaoVideo,
   consultarSessaoVideo,
@@ -15,11 +15,14 @@ import type {
   ModoExportacaoVideo,
   OrigemVideoEditor,
   ProgressoUploadVideo,
+  RelogioVideoControlador,
   RotacaoVideo,
   SessaoEditorVideoServidor,
+  SnapshotEdicaoVideo,
   TrechoVideo,
   VelocidadeVideo,
 } from '../types'
+import { capturarFrameVideoComoPng, gerarMiniaturasFilmstrip } from '../utils/capturaVideo'
 import {
   EnvioVideoCanceladoError,
   enviarVideoEmPartes,
@@ -48,12 +51,41 @@ const UPLOAD_INICIAL: ProgressoUploadVideo = {
   erro: null,
 }
 
+const LIMITE_HISTORICO = 40
+const PASSO_FRAME_SEGUNDOS = 1 / 30
+const INTERVALO_THROTTLE_UPLOAD_MS = 300
+
 export function useEditorVideo() {
   const queryClient = useQueryClient()
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const abortUploadRef = useRef<AbortController | null>(null)
+  const abortFilmstripRef = useRef<AbortController | null>(null)
   const promessaUploadRef = useRef<Promise<SessaoEditorVideoServidor | null> | null>(null)
   const statusAnteriorRef = useRef<string | null>(null)
+  const ultimoUpdateUploadRef = useRef(0)
+
+  const tempoAtualRef = useRef(0)
+  const ouvintesTempoRef = useRef<Set<(tempo: number) => void>>(new Set())
+  const rafIdRef = useRef<number | null>(null)
+
+  const relogio = useMemo<RelogioVideoControlador>(
+    () => ({
+      obterTempo: () => tempoAtualRef.current,
+      assinar: (ouvinte) => {
+        ouvintesTempoRef.current.add(ouvinte)
+        return () => {
+          ouvintesTempoRef.current.delete(ouvinte)
+        }
+      },
+      notificar: (tempo) => {
+        tempoAtualRef.current = tempo
+        for (const ouvinte of ouvintesTempoRef.current) {
+          ouvinte(tempo)
+        }
+      },
+    }),
+    []
+  )
 
   const [origem, setOrigem] = useState<OrigemVideoEditor | null>(null)
   const [sessaoLocal, setSessaoLocal] = useState<SessaoEditorVideoServidor | null>(null)
@@ -62,16 +94,42 @@ export function useEditorVideo() {
 
   const [duracaoSegundos, setDuracaoSegundos] = useState(0)
   const [dimensoes, setDimensoes] = useState<{ largura: number; altura: number } | null>(null)
-  const [tempoAtual, setTempoAtual] = useState(0)
   const [reproduzindo, setReproduzindo] = useState(false)
   const [pularCortes, setPularCortes] = useState(true)
   const [comparandoOriginal, setComparandoOriginal] = useState(false)
 
-  const [modo, setModo] = useState<ModoExportacaoVideo>('unir')
-  const [trechos, setTrechos] = useState<TrechoVideo[]>([])
+  const [quadrosFilmstrip, setQuadrosFilmstrip] = useState<string[]>([])
+  const [quadroReferencia, setQuadroReferencia] = useState<string | null>(null)
+
+  const [modo, setModoEstado] = useState<ModoExportacaoVideo>('unir')
+  const [trechos, setTrechosEstado] = useState<TrechoVideo[]>([])
   const [trechoSelecionadoId, setTrechoSelecionadoId] = useState<string | null>(null)
-  const [ajustes, setAjustes] = useState<AjustesVideo>(AJUSTES_PADRAO_VIDEO)
+  const [ajustes, setAjustesEstado] = useState<AjustesVideo>(AJUSTES_PADRAO_VIDEO)
   const [enviandoExportacao, setEnviandoExportacao] = useState(false)
+
+  const [pilhaDesfazer, setPilhaDesfazer] = useState<SnapshotEdicaoVideo[]>([])
+  const [pilhaRefazer, setPilhaRefazer] = useState<SnapshotEdicaoVideo[]>([])
+
+  const estadoRef = useRef({
+    trechos,
+    ajustes,
+    modo,
+    duracaoSegundos,
+    pularCortes,
+    trechoSelecionadoId,
+    origem,
+    sessaoLocal,
+  })
+  estadoRef.current = {
+    trechos,
+    ajustes,
+    modo,
+    duracaoSegundos,
+    pularCortes,
+    trechoSelecionadoId,
+    origem,
+    sessaoLocal,
+  }
 
   const deveAcompanharSessao =
     sessaoLocal !== null &&
@@ -117,185 +175,298 @@ export function useEditorVideo() {
     }
   }
 
-  function limparEstadoSessaoAnterior() {
+  const registrarHistorico = useCallback(() => {
+    const atual = estadoRef.current
+    const snapshot: SnapshotEdicaoVideo = {
+      trechos: atual.trechos,
+      ajustes: atual.ajustes,
+      modo: atual.modo,
+    }
+    setPilhaDesfazer((anterior) => [...anterior.slice(-(LIMITE_HISTORICO - 1)), snapshot])
+    setPilhaRefazer([])
+  }, [])
+
+  const pararLoopAnimacao = useCallback(() => {
+    if (rafIdRef.current !== null) {
+      window.cancelAnimationFrame(rafIdRef.current)
+      rafIdRef.current = null
+    }
+  }, [])
+
+  const iniciarLoopAnimacao = useCallback(() => {
+    pararLoopAnimacao()
+    const passo = () => {
+      const el = videoRef.current
+      if (!el || el.paused || el.ended) {
+        rafIdRef.current = null
+        return
+      }
+      const atual = el.currentTime
+      relogio.notificar(atual)
+
+      const { pularCortes: pular, trechos: listaTrechos } = estadoRef.current
+      if (pular && listaTrechos.length > 0) {
+        const verificacao = proximoTempoValidoNosTrechos(listaTrechos, atual)
+        if (!verificacao.dentro) {
+          if (verificacao.proximoTempo !== null) {
+            el.currentTime = verificacao.proximoTempo
+            relogio.notificar(verificacao.proximoTempo)
+          } else {
+            el.pause()
+            setReproduzindo(false)
+            const primeiro = [...listaTrechos].sort(
+              (a, b) => a.inicioSegundos - b.inicioSegundos
+            )[0]
+            if (primeiro) {
+              el.currentTime = primeiro.inicioSegundos
+              relogio.notificar(primeiro.inicioSegundos)
+            }
+            rafIdRef.current = null
+            return
+          }
+        }
+      }
+
+      rafIdRef.current = window.requestAnimationFrame(passo)
+    }
+    rafIdRef.current = window.requestAnimationFrame(passo)
+  }, [pararLoopAnimacao, relogio])
+
+  const limparSessaoAnterior = useCallback(() => {
+    pararLoopAnimacao()
     abortUploadRef.current?.abort()
     abortUploadRef.current = null
+    abortFilmstripRef.current?.abort()
+    abortFilmstripRef.current = null
     promessaUploadRef.current = null
-    if (origem?.tipo === 'arquivo' && origem.urlPreview) {
-      URL.revokeObjectURL(origem.urlPreview)
+
+    const atual = estadoRef.current
+    if (atual.origem?.tipo === 'arquivo' && atual.origem.urlPreview) {
+      URL.revokeObjectURL(atual.origem.urlPreview)
     }
-    if (sessaoLocal && sessaoLocal.status !== 'na_fila' && sessaoLocal.status !== 'renderizando') {
-      cancelarSessaoVideo(sessaoLocal.id).catch(() => undefined)
+    if (
+      atual.sessaoLocal &&
+      atual.sessaoLocal.status !== 'na_fila' &&
+      atual.sessaoLocal.status !== 'renderizando'
+    ) {
+      cancelarSessaoVideo(atual.sessaoLocal.id).catch(() => undefined)
     }
-  }
+  }, [pararLoopAnimacao])
 
-  function iniciarUploadEmSegundoPlano(arquivo: File): Promise<SessaoEditorVideoServidor | null> {
-    const controlador = new AbortController()
-    abortUploadRef.current = controlador
-    setUpload({
-      status: 'enviando',
-      bytesEnviados: 0,
-      totalBytes: arquivo.size,
-      erro: null,
-    })
-
-    const promessa = enviarVideoEmPartes({
-      arquivo,
-      signal: controlador.signal,
-      onBytesEnviados: (bytes) => {
-        setUpload((anterior) => ({
-          ...anterior,
-          bytesEnviados: Math.min(arquivo.size, bytes),
-        }))
-      },
-    })
-      .then((sessaoPronta) => {
-        setSessaoLocal(sessaoPronta)
-        statusAnteriorRef.current = sessaoPronta.status
-        setUpload({
-          status: 'concluido',
-          bytesEnviados: arquivo.size,
-          totalBytes: arquivo.size,
-          erro: null,
-        })
-        if (sessaoPronta.duracaoSegundos && sessaoPronta.duracaoSegundos > 0) {
-          inicializarDuracaoSeNecessario(sessaoPronta.duracaoSegundos)
-        }
-        if (sessaoPronta.largura && sessaoPronta.altura) {
-          setDimensoes({ largura: sessaoPronta.largura, altura: sessaoPronta.altura })
-        }
-        return sessaoPronta
-      })
-      .catch((erro: unknown) => {
-        if (erro instanceof EnvioVideoCanceladoError) {
-          setUpload(UPLOAD_INICIAL)
-          return null
-        }
-        const mensagem = extrairMensagemErroVideo(erro)
-        setUpload({
-          status: 'erro',
-          bytesEnviados: 0,
-          totalBytes: arquivo.size,
-          erro: mensagem,
-        })
-        addToast({ title: mensagem, color: 'danger' })
-        return null
-      })
-
-    promessaUploadRef.current = promessa
-    return promessa
-  }
-
-  function inicializarDuracaoSeNecessario(duracao: number) {
+  const inicializarDuracaoSeNecessario = useCallback((duracao: number) => {
     if (!Number.isFinite(duracao) || duracao <= 0) return
     const arredondada = arredondarDecimo(duracao)
     setDuracaoSegundos(arredondada)
-    setTrechos((atuais) => {
+    setTrechosEstado((atuais) => {
       if (atuais.length > 0) return atuais
       const inicial = criarTrechoInicial(arredondada)
       setTrechoSelecionadoId(inicial.id)
       return [inicial]
     })
-  }
+  }, [])
 
-  function resetarEdicao() {
+  const carregarFilmstrip = useCallback((url: string) => {
+    abortFilmstripRef.current?.abort()
+    const controlador = new AbortController()
+    abortFilmstripRef.current = controlador
+    setQuadrosFilmstrip([])
+    setQuadroReferencia(null)
+
+    gerarMiniaturasFilmstrip(url, controlador.signal)
+      .then((resultado) => {
+        if (controlador.signal.aborted) return
+        setQuadrosFilmstrip(resultado.quadros)
+        setQuadroReferencia(resultado.quadroReferencia)
+      })
+      .catch(() => undefined)
+  }, [])
+
+  const resetarEdicao = useCallback(() => {
     setDuracaoSegundos(0)
     setDimensoes(null)
-    setTempoAtual(0)
+    relogio.notificar(0)
     setReproduzindo(false)
     setComparandoOriginal(false)
-    setModo('unir')
-    setTrechos([])
+    setModoEstado('unir')
+    setTrechosEstado([])
     setTrechoSelecionadoId(null)
-    setAjustes(AJUSTES_PADRAO_VIDEO)
+    setAjustesEstado(AJUSTES_PADRAO_VIDEO)
     setSessaoLocal(null)
+    setPilhaDesfazer([])
+    setPilhaRefazer([])
+    setQuadrosFilmstrip([])
+    setQuadroReferencia(null)
     statusAnteriorRef.current = null
-  }
+  }, [relogio])
 
-  function abrirArquivoLocal(arquivo: File) {
-    const erroValidacao = validarArquivoVideoLocal(arquivo)
-    if (erroValidacao) {
-      addToast({ title: erroValidacao, color: 'danger' })
-      return
-    }
+  const enviarArquivoParaServidor = useCallback(
+    (arquivo: File): Promise<SessaoEditorVideoServidor | null> => {
+      if (promessaUploadRef.current) return promessaUploadRef.current
 
-    limparEstadoSessaoAnterior()
-    resetarEdicao()
-
-    const urlPreview = URL.createObjectURL(arquivo)
-    setOrigem({
-      tipo: 'arquivo',
-      nome: arquivo.name,
-      tamanhoBytes: arquivo.size,
-      tipoMime: arquivo.type || 'video/mp4',
-      urlPreview,
-      arquivoLocal: arquivo,
-      mediaItemOrigem: null,
-      dataSugeridaIso: sugerirDataDeArquivo(arquivo),
-    })
-
-    void iniciarUploadEmSegundoPlano(arquivo)
-  }
-
-  async function abrirMidiaExistente(midia: MediaItem) {
-    limparEstadoSessaoAnterior()
-    resetarEdicao()
-    setCarregandoMidia(true)
-
-    try {
-      const sessao = await iniciarSessaoDeMidiaVideo(midia.uuid)
-      setSessaoLocal(sessao)
-      statusAnteriorRef.current = sessao.status
+      const controlador = new AbortController()
+      abortUploadRef.current = controlador
+      ultimoUpdateUploadRef.current = 0
       setUpload({
-        status: 'concluido',
-        bytesEnviados: sessao.tamanhoBytes,
-        totalBytes: sessao.tamanhoBytes,
+        status: 'enviando',
+        bytesEnviados: 0,
+        totalBytes: arquivo.size,
         erro: null,
       })
 
-      const metadata = midia.metadata as Record<string, unknown> | undefined
-      const nomeOriginal =
-        typeof metadata?.nome_original === 'string' && metadata.nome_original.trim()
-          ? metadata.nome_original
-          : sessao.nome
+      const promessa = enviarVideoEmPartes({
+        arquivo,
+        signal: controlador.signal,
+        onBytesEnviados: (bytes) => {
+          const agora = performance.now()
+          if (
+            bytes < arquivo.size &&
+            agora - ultimoUpdateUploadRef.current < INTERVALO_THROTTLE_UPLOAD_MS
+          ) {
+            return
+          }
+          ultimoUpdateUploadRef.current = agora
+          setUpload((anterior) => ({
+            ...anterior,
+            bytesEnviados: Math.min(arquivo.size, bytes),
+          }))
+        },
+      })
+        .then((sessaoPronta) => {
+          setSessaoLocal(sessaoPronta)
+          statusAnteriorRef.current = sessaoPronta.status
+          setUpload({
+            status: 'concluido',
+            bytesEnviados: arquivo.size,
+            totalBytes: arquivo.size,
+            erro: null,
+          })
+          if (sessaoPronta.duracaoSegundos && sessaoPronta.duracaoSegundos > 0) {
+            inicializarDuracaoSeNecessario(sessaoPronta.duracaoSegundos)
+          }
+          if (sessaoPronta.largura && sessaoPronta.altura) {
+            setDimensoes({ largura: sessaoPronta.largura, altura: sessaoPronta.altura })
+          }
+          return sessaoPronta
+        })
+        .catch((erro: unknown) => {
+          promessaUploadRef.current = null
+          if (erro instanceof EnvioVideoCanceladoError) {
+            setUpload(UPLOAD_INICIAL)
+            return null
+          }
+          const mensagem = extrairMensagemErroVideo(erro)
+          setUpload({
+            status: 'erro',
+            bytesEnviados: 0,
+            totalBytes: arquivo.size,
+            erro: mensagem,
+          })
+          addToast({ title: mensagem, color: 'danger' })
+          return null
+        })
 
+      promessaUploadRef.current = promessa
+      return promessa
+    },
+    [inicializarDuracaoSeNecessario]
+  )
+
+  const abrirArquivoLocal = useCallback(
+    (arquivo: File) => {
+      const erroValidacao = validarArquivoVideoLocal(arquivo)
+      if (erroValidacao) {
+        addToast({ title: erroValidacao, color: 'danger' })
+        return
+      }
+
+      limparSessaoAnterior()
+      resetarEdicao()
+      setUpload(UPLOAD_INICIAL)
+
+      const urlPreview = URL.createObjectURL(arquivo)
       setOrigem({
-        tipo: 'midia',
-        nome: nomeOriginal,
-        tamanhoBytes: sessao.tamanhoBytes,
-        tipoMime: 'video/mp4',
-        urlPreview: montarUrlStreamVideo(midia.uuid),
-        arquivoLocal: null,
-        mediaItemOrigem: midia,
-        dataSugeridaIso: sugerirDataDeMidia(midia),
+        tipo: 'arquivo',
+        nome: arquivo.name,
+        tamanhoBytes: arquivo.size,
+        tipoMime: arquivo.type || 'video/mp4',
+        urlPreview,
+        arquivoLocal: arquivo,
+        mediaItemOrigem: null,
+        dataSugeridaIso: sugerirDataDeArquivo(arquivo),
       })
 
-      if (sessao.duracaoSegundos && sessao.duracaoSegundos > 0) {
-        inicializarDuracaoSeNecessario(sessao.duracaoSegundos)
-      }
-      if (sessao.largura && sessao.altura) {
-        setDimensoes({ largura: sessao.largura, altura: sessao.altura })
-      }
-    } catch (erro) {
-      addToast({ title: extrairMensagemErroVideo(erro), color: 'danger' })
-    } finally {
-      setCarregandoMidia(false)
-    }
-  }
+      carregarFilmstrip(urlPreview)
+    },
+    [carregarFilmstrip, limparSessaoAnterior, resetarEdicao]
+  )
 
-  function trocarVideo() {
-    limparEstadoSessaoAnterior()
+  const abrirMidiaExistente = useCallback(
+    async (midia: MediaItem) => {
+      limparSessaoAnterior()
+      resetarEdicao()
+      setCarregandoMidia(true)
+
+      try {
+        const sessao = await iniciarSessaoDeMidiaVideo(midia.uuid)
+        setSessaoLocal(sessao)
+        statusAnteriorRef.current = sessao.status
+        setUpload({
+          status: 'concluido',
+          bytesEnviados: sessao.tamanhoBytes,
+          totalBytes: sessao.tamanhoBytes,
+          erro: null,
+        })
+
+        const metadata = midia.metadata as Record<string, unknown> | undefined
+        const nomeOriginal =
+          typeof metadata?.nome_original === 'string' && metadata.nome_original.trim()
+            ? metadata.nome_original
+            : sessao.nome
+
+        const urlStream = montarUrlStreamVideo(midia.uuid)
+        setOrigem({
+          tipo: 'midia',
+          nome: nomeOriginal,
+          tamanhoBytes: sessao.tamanhoBytes,
+          tipoMime: 'video/mp4',
+          urlPreview: urlStream,
+          arquivoLocal: null,
+          mediaItemOrigem: midia,
+          dataSugeridaIso: sugerirDataDeMidia(midia),
+        })
+
+        if (sessao.duracaoSegundos && sessao.duracaoSegundos > 0) {
+          inicializarDuracaoSeNecessario(sessao.duracaoSegundos)
+        }
+        if (sessao.largura && sessao.altura) {
+          setDimensoes({ largura: sessao.largura, altura: sessao.altura })
+        }
+
+        carregarFilmstrip(urlStream)
+      } catch (erro) {
+        addToast({ title: extrairMensagemErroVideo(erro), color: 'danger' })
+      } finally {
+        setCarregandoMidia(false)
+      }
+    },
+    [carregarFilmstrip, inicializarDuracaoSeNecessario, limparSessaoAnterior, resetarEdicao]
+  )
+
+  const trocarVideo = useCallback(() => {
+    limparSessaoAnterior()
     resetarEdicao()
     setOrigem(null)
     setUpload(UPLOAD_INICIAL)
-  }
+  }, [limparSessaoAnterior, resetarEdicao])
 
-  function retentarUpload() {
-    if (!origem?.arquivoLocal) return
-    void iniciarUploadEmSegundoPlano(origem.arquivoLocal)
-  }
+  const retentarUpload = useCallback(() => {
+    const arquivo = estadoRef.current.origem?.arquivoLocal
+    if (!arquivo) return
+    promessaUploadRef.current = null
+    void enviarArquivoParaServidor(arquivo)
+  }, [enviarArquivoParaServidor])
 
-  function aoCarregarMetadataVideo() {
+  const aoCarregarMetadataVideo = useCallback(() => {
     const el = videoRef.current
     if (!el) return
     if (Number.isFinite(el.duration) && el.duration > 0) {
@@ -304,256 +475,366 @@ export function useEditorVideo() {
     if (el.videoWidth > 0 && el.videoHeight > 0) {
       setDimensoes({ largura: el.videoWidth, altura: el.videoHeight })
     }
-    el.playbackRate = ajustes.velocidade
-    el.muted = ajustes.mudo
-    el.volume = Math.min(1, ajustes.volume / 100)
-  }
+    const { ajustes: aj } = estadoRef.current
+    el.playbackRate = aj.velocidade
+    el.muted = aj.mudo
+    el.volume = Math.min(1, aj.volume / 100)
+  }, [inicializarDuracaoSeNecessario])
 
-  function aoAtualizarTempoVideo() {
-    const el = videoRef.current
-    if (!el) return
-    const atual = el.currentTime
-    setTempoAtual(atual)
+  const aoMudarReproducao = useCallback(
+    (tocando: boolean) => {
+      setReproduzindo(tocando)
+      if (tocando) {
+        iniciarLoopAnimacao()
+        return
+      }
+      pararLoopAnimacao()
+      if (videoRef.current) {
+        relogio.notificar(videoRef.current.currentTime)
+      }
+    },
+    [iniciarLoopAnimacao, pararLoopAnimacao, relogio]
+  )
 
-    if (!pularCortes || !reproduzindo || trechos.length === 0) return
+  const irParaTempo = useCallback(
+    (segundos: number) => {
+      const maximo = estadoRef.current.duracaoSegundos
+      const limitado = Math.max(0, Math.min(maximo, segundos))
+      relogio.notificar(limitado)
+      if (videoRef.current) {
+        videoRef.current.currentTime = limitado
+      }
+    },
+    [relogio]
+  )
 
-    const verificacao = proximoTempoValidoNosTrechos(trechos, atual)
-    if (verificacao.dentro) return
-
-    if (verificacao.proximoTempo !== null) {
-      el.currentTime = verificacao.proximoTempo
-      setTempoAtual(verificacao.proximoTempo)
-      return
-    }
-
-    el.pause()
-    setReproduzindo(false)
-    const primeiro = [...trechos].sort((a, b) => a.inicioSegundos - b.inicioSegundos)[0]
-    if (primeiro) {
-      el.currentTime = primeiro.inicioSegundos
-      setTempoAtual(primeiro.inicioSegundos)
-    }
-  }
-
-  function irParaTempo(segundos: number) {
-    const limitado = Math.max(0, Math.min(duracaoSegundos, segundos))
-    setTempoAtual(limitado)
-    if (videoRef.current) {
-      videoRef.current.currentTime = limitado
-    }
-  }
-
-  function alternarReproducao() {
+  const alternarReproducao = useCallback(() => {
     const el = videoRef.current
     if (!el) return
     if (el.paused) {
-      if (pularCortes && trechos.length > 0) {
-        const verificacao = proximoTempoValidoNosTrechos(trechos, el.currentTime)
+      const { pularCortes: pular, trechos: lista } = estadoRef.current
+      if (pular && lista.length > 0) {
+        const verificacao = proximoTempoValidoNosTrechos(lista, el.currentTime)
         if (!verificacao.dentro) {
           const destino =
             verificacao.proximoTempo ??
-            [...trechos].sort((a, b) => a.inicioSegundos - b.inicioSegundos)[0]?.inicioSegundos ??
+            [...lista].sort((a, b) => a.inicioSegundos - b.inicioSegundos)[0]?.inicioSegundos ??
             0
           el.currentTime = destino
-          setTempoAtual(destino)
+          relogio.notificar(destino)
         }
       }
       el.play().catch(() => undefined)
       return
     }
     el.pause()
-  }
+  }, [relogio])
 
-  function pularSegundos(delta: number) {
-    irParaTempo(tempoAtual + delta)
-  }
+  const pularSegundos = useCallback(
+    (delta: number) => {
+      irParaTempo(tempoAtualRef.current + delta)
+    },
+    [irParaTempo]
+  )
 
-  function atualizarAjuste<K extends keyof AjustesVideo>(chave: K, valor: AjustesVideo[K]) {
-    setAjustes((anterior) => {
-      const proximo = { ...anterior, [chave]: valor }
-      if (chave === 'pretoEBranco' && valor === true) {
-        proximo.sepia = false
+  const avancarFrame = useCallback(
+    (direcao: -1 | 1) => {
+      if (videoRef.current && !videoRef.current.paused) {
+        videoRef.current.pause()
       }
-      if (chave === 'sepia' && valor === true) {
-        proximo.pretoEBranco = false
-      }
-      return proximo
+      irParaTempo(tempoAtualRef.current + direcao * PASSO_FRAME_SEGUNDOS)
+    },
+    [irParaTempo]
+  )
+
+  const aplicarAudioNoPlayer = useCallback((aj: AjustesVideo) => {
+    const el = videoRef.current
+    if (!el) return
+    el.volume = Math.min(1, aj.volume / 100)
+    el.muted = aj.mudo
+    el.playbackRate = aj.velocidade
+  }, [])
+
+  const desfazer = useCallback(() => {
+    setPilhaDesfazer((anterior) => {
+      if (anterior.length === 0) return anterior
+      const ultimo = anterior[anterior.length - 1]
+      if (!ultimo) return anterior
+      const atual = estadoRef.current
+      setPilhaRefazer((refazerAnterior) => [
+        ...refazerAnterior.slice(-(LIMITE_HISTORICO - 1)),
+        { trechos: atual.trechos, ajustes: atual.ajustes, modo: atual.modo },
+      ])
+      setTrechosEstado(ultimo.trechos)
+      setAjustesEstado(ultimo.ajustes)
+      setModoEstado(ultimo.modo)
+      aplicarAudioNoPlayer(ultimo.ajustes)
+      return anterior.slice(0, -1)
     })
+  }, [aplicarAudioNoPlayer])
 
-    const el = videoRef.current
-    if (!el) return
-    if (chave === 'volume' && typeof valor === 'number') {
-      el.volume = Math.min(1, valor / 100)
-    }
-    if (chave === 'mudo' && typeof valor === 'boolean') {
-      el.muted = valor
-    }
-    if (chave === 'velocidade' && typeof valor === 'number') {
-      el.playbackRate = valor
-    }
-  }
+  const refazer = useCallback(() => {
+    setPilhaRefazer((anterior) => {
+      if (anterior.length === 0) return anterior
+      const proximo = anterior[anterior.length - 1]
+      if (!proximo) return anterior
+      const atual = estadoRef.current
+      setPilhaDesfazer((desfazerAnterior) => [
+        ...desfazerAnterior.slice(-(LIMITE_HISTORICO - 1)),
+        { trechos: atual.trechos, ajustes: atual.ajustes, modo: atual.modo },
+      ])
+      setTrechosEstado(proximo.trechos)
+      setAjustesEstado(proximo.ajustes)
+      setModoEstado(proximo.modo)
+      aplicarAudioNoPlayer(proximo.ajustes)
+      return anterior.slice(0, -1)
+    })
+  }, [aplicarAudioNoPlayer])
 
-  function aplicarPresetCor(presetId: string) {
-    const preset = PRESETS_COR_VIDEO.find((item) => item.id === presetId)
-    if (!preset) return
-    setAjustes((anterior) => ({ ...anterior, ...preset.ajustes }))
-  }
+  const atualizarAjuste = useCallback(
+    <K extends keyof AjustesVideo>(chave: K, valor: AjustesVideo[K], salvarNoHistorico = false) => {
+      if (salvarNoHistorico) registrarHistorico()
+      setAjustesEstado((anterior) => {
+        const proximo = { ...anterior, [chave]: valor }
+        if (chave === 'pretoEBranco' && valor === true) {
+          proximo.sepia = false
+        }
+        if (chave === 'sepia' && valor === true) {
+          proximo.pretoEBranco = false
+        }
+        return proximo
+      })
 
-  function girarVideo90() {
-    const proxima = ((ajustes.rotacao + 90) % 360) as RotacaoVideo
-    atualizarAjuste('rotacao', proxima)
-  }
+      const el = videoRef.current
+      if (!el) return
+      if (chave === 'volume' && typeof valor === 'number') {
+        el.volume = Math.min(1, valor / 100)
+      }
+      if (chave === 'mudo' && typeof valor === 'boolean') {
+        el.muted = valor
+      }
+      if (chave === 'velocidade' && typeof valor === 'number') {
+        el.playbackRate = valor
+      }
+    },
+    [registrarHistorico]
+  )
 
-  function restaurarAjustes() {
-    setAjustes(AJUSTES_PADRAO_VIDEO)
-    const el = videoRef.current
-    if (!el) return
-    el.playbackRate = 1
-    el.muted = false
-    el.volume = 1
-  }
+  const aplicarPresetCor = useCallback(
+    (presetId: string) => {
+      const preset = PRESETS_COR_VIDEO.find((item) => item.id === presetId)
+      if (!preset) return
+      registrarHistorico()
+      setAjustesEstado((anterior) => ({ ...anterior, ...preset.ajustes }))
+    },
+    [registrarHistorico]
+  )
 
-  function dividirNoCursor() {
-    const resultado = dividirTrechoNoCursor(trechos, tempoAtual)
+  const girarVideo90 = useCallback(() => {
+    const proxima = ((estadoRef.current.ajustes.rotacao + 90) % 360) as RotacaoVideo
+    atualizarAjuste('rotacao', proxima, true)
+  }, [atualizarAjuste])
+
+  const restaurarAjustes = useCallback(() => {
+    registrarHistorico()
+    setAjustesEstado(AJUSTES_PADRAO_VIDEO)
+    aplicarAudioNoPlayer(AJUSTES_PADRAO_VIDEO)
+  }, [aplicarAudioNoPlayer, registrarHistorico])
+
+  const alterarModo = useCallback(
+    (novoModo: ModoExportacaoVideo) => {
+      if (novoModo === estadoRef.current.modo) return
+      registrarHistorico()
+      setModoEstado(novoModo)
+    },
+    [registrarHistorico]
+  )
+
+  const dividirNoCursor = useCallback(() => {
+    const resultado = dividirTrechoNoCursor(estadoRef.current.trechos, tempoAtualRef.current)
     if (!resultado.novoSelecionadoId) {
       addToast({ title: 'Posicione o cursor dentro de um trecho para dividir.', color: 'info' })
       return
     }
-    setTrechos(resultado.trechos)
+    registrarHistorico()
+    setTrechosEstado(resultado.trechos)
     setTrechoSelecionadoId(resultado.novoSelecionadoId)
-  }
+  }, [registrarHistorico])
 
-  function adicionarTrecho() {
-    const resultado = adicionarNovoTrecho(trechos, duracaoSegundos, tempoAtual)
+  const adicionarTrecho = useCallback(() => {
+    const resultado = adicionarNovoTrecho(
+      estadoRef.current.trechos,
+      estadoRef.current.duracaoSegundos,
+      tempoAtualRef.current
+    )
     if (!resultado.novoId) {
       addToast({ title: 'Limite máximo de 30 trechos atingido.', color: 'info' })
       return
     }
-    setTrechos(resultado.trechos)
+    registrarHistorico()
+    setTrechosEstado(resultado.trechos)
     setTrechoSelecionadoId(resultado.novoId)
-  }
+  }, [registrarHistorico])
 
-  function duplicarTrecho(trechoId: string) {
-    if (trechos.length >= 30) {
-      addToast({ title: 'Limite máximo de 30 trechos atingido.', color: 'info' })
-      return
-    }
-    const alvo = trechos.find((item) => item.id === trechoId)
-    if (!alvo) return
-    const copia: TrechoVideo = {
-      ...alvo,
-      id: gerarIdTrecho(),
-      nomeArquivo: alvo.nomeArquivo ? `${alvo.nomeArquivo}_copia` : '',
-    }
-    setTrechos((atuais) => [...atuais, copia])
-    setTrechoSelecionadoId(copia.id)
-  }
-
-  function removerTrecho(trechoId: string) {
-    if (trechos.length <= 1) {
-      addToast({ title: 'É necessário manter pelo menos um trecho no vídeo.', color: 'info' })
-      return
-    }
-    const restantes = trechos.filter((item) => item.id !== trechoId)
-    setTrechos(restantes)
-    if (trechoSelecionadoId === trechoId) {
-      setTrechoSelecionadoId(restantes[0]?.id ?? null)
-    }
-  }
-
-  function alterarLimiteTrecho(
-    trechoId: string,
-    campo: 'inicioSegundos' | 'fimSegundos',
-    valorSegundos: number
-  ) {
-    setTrechos((atuais) =>
-      ajustarLimiteTrecho(atuais, trechoId, campo, valorSegundos, duracaoSegundos)
-    )
-  }
-
-  function atualizarDadosTrecho(
-    trechoId: string,
-    alteracao: Partial<Pick<TrechoVideo, 'nomeArquivo' | 'dataCaptura'>>
-  ) {
-    setTrechos((atuais) =>
-      atuais.map((item) => (item.id === trechoId ? { ...item, ...alteracao } : item))
-    )
-  }
-
-  function marcarInicioNoCursor() {
-    const alvoId = trechoSelecionadoId ?? trechos[0]?.id
-    if (!alvoId) return
-    alterarLimiteTrecho(alvoId, 'inicioSegundos', tempoAtual)
-  }
-
-  function marcarFimNoCursor() {
-    const alvoId = trechoSelecionadoId ?? trechos[0]?.id
-    if (!alvoId) return
-    alterarLimiteTrecho(alvoId, 'fimSegundos', tempoAtual)
-  }
-
-  function restaurarTrechos() {
-    if (duracaoSegundos <= 0) return
-    const inicial = criarTrechoInicial(duracaoSegundos)
-    setTrechos([inicial])
-    setTrechoSelecionadoId(inicial.id)
-  }
-
-  function reproduzirTrecho(trecho: TrechoVideo) {
-    setTrechoSelecionadoId(trecho.id)
-    irParaTempo(trecho.inicioSegundos)
-    videoRef.current?.play().catch(() => undefined)
-  }
-
-  async function exportarVideo(dados: DadosExportacaoVideo) {
-    if (!origem || trechos.length === 0) return
-
-    setEnviandoExportacao(true)
-    try {
-      let sessaoPronta = sessaoAtiva
-      if (!sessaoPronta && promessaUploadRef.current) {
-        sessaoPronta = await promessaUploadRef.current
-      }
-      if (!sessaoPronta && origem.arquivoLocal) {
-        sessaoPronta = await iniciarUploadEmSegundoPlano(origem.arquivoLocal)
-      }
-      if (!sessaoPronta) {
+  const duplicarTrecho = useCallback(
+    (trechoId: string) => {
+      if (estadoRef.current.trechos.length >= 30) {
+        addToast({ title: 'Limite máximo de 30 trechos atingido.', color: 'info' })
         return
       }
+      const alvo = estadoRef.current.trechos.find((item) => item.id === trechoId)
+      if (!alvo) return
+      registrarHistorico()
+      const copia: TrechoVideo = {
+        ...alvo,
+        id: gerarIdTrecho(),
+        nomeArquivo: alvo.nomeArquivo ? `${alvo.nomeArquivo}_copia` : '',
+      }
+      setTrechosEstado((atuais) => [...atuais, copia])
+      setTrechoSelecionadoId(copia.id)
+    },
+    [registrarHistorico]
+  )
 
-      const resposta = await solicitarExportacaoVideo(sessaoPronta.id, {
-        modo: dados.modo,
-        nomeBase: dados.nomeBase,
-        categoriaId: dados.categoriaId,
-        dataCaptura: converterInputDataParaBackend(dados.dataCaptura),
-        intervaloMinutosClipes: dados.intervaloMinutosClipes,
-        trechos: trechos.map((trecho) => ({
-          inicioSegundos: trecho.inicioSegundos,
-          fimSegundos: trecho.fimSegundos,
-          nomeArquivo: trecho.nomeArquivo.trim() || null,
-          dataCaptura: converterInputDataParaBackend(trecho.dataCaptura),
-        })),
-        ajustes,
-      })
+  const removerTrecho = useCallback(
+    (trechoId: string) => {
+      if (estadoRef.current.trechos.length <= 1) {
+        addToast({ title: 'É necessário manter pelo menos um trecho no vídeo.', color: 'info' })
+        return
+      }
+      registrarHistorico()
+      const restantes = estadoRef.current.trechos.filter((item) => item.id !== trechoId)
+      setTrechosEstado(restantes)
+      if (estadoRef.current.trechoSelecionadoId === trechoId) {
+        setTrechoSelecionadoId(restantes[0]?.id ?? null)
+      }
+    },
+    [registrarHistorico]
+  )
 
-      setSessaoLocal(resposta)
-      statusAnteriorRef.current = resposta.status
-      queryClient.setQueryData(['editor-video', 'sessao', resposta.id], resposta)
-    } catch (erro) {
-      addToast({ title: extrairMensagemErroVideo(erro), color: 'danger' })
-    } finally {
-      setEnviandoExportacao(false)
+  const alterarLimiteTrecho = useCallback(
+    (trechoId: string, campo: 'inicioSegundos' | 'fimSegundos', valorSegundos: number) => {
+      setTrechosEstado((atuais) =>
+        ajustarLimiteTrecho(
+          atuais,
+          trechoId,
+          campo,
+          valorSegundos,
+          estadoRef.current.duracaoSegundos
+        )
+      )
+    },
+    []
+  )
+
+  const atualizarDadosTrecho = useCallback(
+    (trechoId: string, alteracao: Partial<Pick<TrechoVideo, 'nomeArquivo' | 'dataCaptura'>>) => {
+      setTrechosEstado((atuais) =>
+        atuais.map((item) => (item.id === trechoId ? { ...item, ...alteracao } : item))
+      )
+    },
+    []
+  )
+
+  const marcarInicioNoCursor = useCallback(() => {
+    const alvoId = estadoRef.current.trechoSelecionadoId ?? estadoRef.current.trechos[0]?.id
+    if (!alvoId) return
+    registrarHistorico()
+    alterarLimiteTrecho(alvoId, 'inicioSegundos', tempoAtualRef.current)
+  }, [alterarLimiteTrecho, registrarHistorico])
+
+  const marcarFimNoCursor = useCallback(() => {
+    const alvoId = estadoRef.current.trechoSelecionadoId ?? estadoRef.current.trechos[0]?.id
+    if (!alvoId) return
+    registrarHistorico()
+    alterarLimiteTrecho(alvoId, 'fimSegundos', tempoAtualRef.current)
+  }, [alterarLimiteTrecho, registrarHistorico])
+
+  const restaurarTrechos = useCallback(() => {
+    const duracao = estadoRef.current.duracaoSegundos
+    if (duracao <= 0) return
+    registrarHistorico()
+    const inicial = criarTrechoInicial(duracao)
+    setTrechosEstado([inicial])
+    setTrechoSelecionadoId(inicial.id)
+  }, [registrarHistorico])
+
+  const reproduzirTrecho = useCallback(
+    (trecho: TrechoVideo) => {
+      setTrechoSelecionadoId(trecho.id)
+      irParaTempo(trecho.inicioSegundos)
+      videoRef.current?.play().catch(() => undefined)
+    },
+    [irParaTempo]
+  )
+
+  const capturarFrameAtual = useCallback(() => {
+    const el = videoRef.current
+    const orig = estadoRef.current.origem
+    if (!el || !orig) return
+    const ok = capturarFrameVideoComoPng(el, estadoRef.current.ajustes, orig.nome)
+    if (ok) {
+      addToast({ title: 'Frame salvo em PNG com os ajustes aplicados.', color: 'success' })
+      return
     }
-  }
+    addToast({ title: 'Não foi possível capturar o frame atual.', color: 'danger' })
+  }, [])
 
-  function alterarVelocidade(velocidade: VelocidadeVideo) {
-    atualizarAjuste('velocidade', velocidade)
-  }
+  const alterarVelocidade = useCallback(
+    (velocidade: VelocidadeVideo) => {
+      atualizarAjuste('velocidade', velocidade, true)
+    },
+    [atualizarAjuste]
+  )
 
-  const duracaoFinalSegundos = calcularDuracaoTotalTrechos(trechos, ajustes.velocidade)
+  const exportarVideo = useCallback(
+    async (dados: DadosExportacaoVideo) => {
+      const atual = estadoRef.current
+      if (!atual.origem || atual.trechos.length === 0) return
+
+      setEnviandoExportacao(true)
+      try {
+        let sessaoPronta = sessaoAtiva
+        if (!sessaoPronta && atual.origem.arquivoLocal) {
+          sessaoPronta = await enviarArquivoParaServidor(atual.origem.arquivoLocal)
+        }
+        if (!sessaoPronta) return
+
+        const resposta = await solicitarExportacaoVideo(sessaoPronta.id, {
+          modo: dados.modo,
+          nomeBase: dados.nomeBase,
+          categoriaId: dados.categoriaId,
+          dataCaptura: converterInputDataParaBackend(dados.dataCaptura),
+          intervaloMinutosClipes: dados.intervaloMinutosClipes,
+          trechos: atual.trechos.map((trecho) => ({
+            inicioSegundos: trecho.inicioSegundos,
+            fimSegundos: trecho.fimSegundos,
+            nomeArquivo: trecho.nomeArquivo.trim() || null,
+            dataCaptura: converterInputDataParaBackend(trecho.dataCaptura),
+          })),
+          ajustes: atual.ajustes,
+        })
+
+        setSessaoLocal(resposta)
+        statusAnteriorRef.current = resposta.status
+        queryClient.setQueryData(['editor-video', 'sessao', resposta.id], resposta)
+      } catch (erro) {
+        addToast({ title: extrairMensagemErroVideo(erro), color: 'danger' })
+      } finally {
+        setEnviandoExportacao(false)
+      }
+    },
+    [enviarArquivoParaServidor, queryClient, sessaoAtiva]
+  )
+
+  const duracaoFinalSegundos = useMemo(
+    () => calcularDuracaoTotalTrechos(trechos, ajustes.velocidade),
+    [trechos, ajustes.velocidade]
+  )
 
   return {
     videoRef,
+    relogio,
     origem,
     sessaoAtiva,
     upload,
@@ -561,34 +842,40 @@ export function useEditorVideo() {
     duracaoSegundos,
     duracaoFinalSegundos,
     dimensoes,
-    tempoAtual,
     reproduzindo,
     pularCortes,
     comparandoOriginal,
+    quadrosFilmstrip,
+    quadroReferencia,
     modo,
     trechos,
     trechoSelecionadoId,
     ajustes,
     enviandoExportacao,
+    podeDesfazer: pilhaDesfazer.length > 0,
+    podeRefazer: pilhaRefazer.length > 0,
     setPularCortes,
     setComparandoOriginal,
-    setModo,
     setTrechoSelecionadoId,
-    setReproduzindo,
+    registrarHistorico,
     abrirArquivoLocal,
     abrirMidiaExistente,
     trocarVideo,
     retentarUpload,
     aoCarregarMetadataVideo,
-    aoAtualizarTempoVideo,
+    aoMudarReproducao,
     irParaTempo,
     alternarReproducao,
     pularSegundos,
+    avancarFrame,
+    desfazer,
+    refazer,
     atualizarAjuste,
     alterarVelocidade,
     aplicarPresetCor,
     girarVideo90,
     restaurarAjustes,
+    alterarModo,
     dividirNoCursor,
     adicionarTrecho,
     duplicarTrecho,
@@ -599,6 +886,7 @@ export function useEditorVideo() {
     marcarFimNoCursor,
     restaurarTrechos,
     reproduzirTrecho,
+    capturarFrameAtual,
     exportarVideo,
   }
 }

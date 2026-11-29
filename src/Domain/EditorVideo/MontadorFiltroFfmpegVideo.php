@@ -18,15 +18,22 @@ final class MontadorFiltroFfmpegVideo
     private const float GAMA_MINIMA = 0.5;
     private const float GAMA_MAXIMA = 2.0;
     private const float NITIDEZ_MAXIMA = 1.5;
+    private const float ANGULO_VINHETA_MAXIMO = 1.25;
     private const int VOLUME_PADRAO = 100;
     private const float VELOCIDADE_PADRAO = 1.0;
     private const string FILTRO_SEPIA = 'colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131';
     private const string FILTRO_DIMENSOES_PARES = 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
+    private const array MAPA_PROPORCOES = [
+        '16:9' => [16, 9],
+        '9:16' => [9, 16],
+        '1:1' => [1, 1],
+        '4:5' => [4, 5],
+    ];
 
     /**
      * @return list<string>
      */
-    public function montarFiltrosVideo(AjustesEdicaoVideoDTO $ajustes): array
+    public function montarFiltrosVideo(AjustesEdicaoVideoDTO $ajustes, float $duracaoSaidaSegundos = 0.0): array
     {
         $filtros = [];
 
@@ -48,12 +55,23 @@ final class MontadorFiltroFfmpegVideo
             $filtros[] = sprintf('unsharp=5:5:%.3f:5:5:0.0', $forca);
         }
 
+        if ($ajustes->vinheta > 0) {
+            $angulo = round(($ajustes->vinheta / self::DIVISOR_PORCENTAGEM) * self::ANGULO_VINHETA_MAXIMO, 3);
+            $filtros[] = sprintf('vignette=angle=%.3f', $angulo);
+        }
+
         $filtros = [...$filtros, ...$this->montarFiltrosTransformacao($ajustes)];
+
+        $filtroCrop = $this->montarFiltroProporcao($ajustes->proporcao);
+        if (null !== $filtroCrop) {
+            $filtros[] = $filtroCrop;
+        }
 
         if (abs($ajustes->velocidade - self::VELOCIDADE_PADRAO) > 0.001) {
             $filtros[] = sprintf('setpts=PTS/%.4f', $ajustes->velocidade);
         }
 
+        $filtros = [...$filtros, ...$this->montarFiltrosFade('fade', $ajustes, $duracaoSaidaSegundos)];
         $filtros[] = self::FILTRO_DIMENSOES_PARES;
 
         return $filtros;
@@ -62,7 +80,7 @@ final class MontadorFiltroFfmpegVideo
     /**
      * @return list<string>
      */
-    public function montarFiltrosAudio(AjustesEdicaoVideoDTO $ajustes): array
+    public function montarFiltrosAudio(AjustesEdicaoVideoDTO $ajustes, float $duracaoSaidaSegundos = 0.0): array
     {
         $filtros = [];
 
@@ -74,7 +92,7 @@ final class MontadorFiltroFfmpegVideo
             $filtros[] = sprintf('atempo=%.4f', $ajustes->velocidade);
         }
 
-        return $filtros;
+        return [...$filtros, ...$this->montarFiltrosFade('afade', $ajustes, $duracaoSaidaSegundos)];
     }
 
     /**
@@ -82,8 +100,12 @@ final class MontadorFiltroFfmpegVideo
      *
      * @return array{filterComplex: string, mapVideo: string, mapAudio: ?string}
      */
-    public function montarFilterComplexUnido(array $trechos, AjustesEdicaoVideoDTO $ajustes, bool $incluirAudio): array
-    {
+    public function montarFilterComplexUnido(
+        array $trechos,
+        AjustesEdicaoVideoDTO $ajustes,
+        bool $incluirAudio,
+        float $duracaoSaidaSegundos = 0.0,
+    ): array {
         $partes = [];
         $entradasConcat = [];
 
@@ -117,7 +139,7 @@ final class MontadorFiltroFfmpegVideo
             $saidasConcat,
         );
 
-        $filtrosVideo = $this->montarFiltrosVideo($ajustes);
+        $filtrosVideo = $this->montarFiltrosVideo($ajustes, $duracaoSaidaSegundos);
         $partes[] = sprintf('[vconcat]%s[vout]', implode(',', $filtrosVideo));
 
         if (!$incluirAudio) {
@@ -128,7 +150,7 @@ final class MontadorFiltroFfmpegVideo
             ];
         }
 
-        $filtrosAudio = $this->montarFiltrosAudio($ajustes);
+        $filtrosAudio = $this->montarFiltrosAudio($ajustes, $duracaoSaidaSegundos);
         if ([] === $filtrosAudio) {
             return [
                 'filterComplex' => implode(';', $partes),
@@ -178,6 +200,44 @@ final class MontadorFiltroFfmpegVideo
         }
 
         return 'eq='.implode(':', $parametros);
+    }
+
+    private function montarFiltroProporcao(string $proporcao): ?string
+    {
+        if (!isset(self::MAPA_PROPORCOES[$proporcao])) {
+            return null;
+        }
+
+        [$largura, $altura] = self::MAPA_PROPORCOES[$proporcao];
+
+        return sprintf(
+            'crop=w=min(iw\,ih*%d/%d):h=min(ih\,iw*%d/%d)',
+            $largura,
+            $altura,
+            $altura,
+            $largura,
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function montarFiltrosFade(string $nomeFiltro, AjustesEdicaoVideoDTO $ajustes, float $duracaoSaidaSegundos): array
+    {
+        $filtros = [];
+
+        if ($ajustes->fadeInSegundos > 0.05) {
+            $duracaoIn = $duracaoSaidaSegundos > 0.0 ? min($ajustes->fadeInSegundos, $duracaoSaidaSegundos / 2.0) : $ajustes->fadeInSegundos;
+            $filtros[] = sprintf('%s=t=in:st=0:d=%.2f', $nomeFiltro, $duracaoIn);
+        }
+
+        if ($ajustes->fadeOutSegundos > 0.05 && $duracaoSaidaSegundos > 0.2) {
+            $duracaoOut = min($ajustes->fadeOutSegundos, $duracaoSaidaSegundos / 2.0);
+            $inicioOut = max(0.0, $duracaoSaidaSegundos - $duracaoOut);
+            $filtros[] = sprintf('%s=t=out:st=%.2f:d=%.2f', $nomeFiltro, $inicioOut, $duracaoOut);
+        }
+
+        return $filtros;
     }
 
     /**
