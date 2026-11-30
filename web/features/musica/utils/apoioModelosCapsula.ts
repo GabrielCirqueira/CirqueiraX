@@ -5,7 +5,7 @@ import {
   MARGEM_IMAGEM,
   type Prancheta,
 } from './desenhoCapsula'
-import { formatarMinutos } from './formatadoresMusica'
+import { formatarMinutosParaHorasEMinutos } from './formatadoresMusica'
 import type { FormatoTempoImagemCapsula } from './temasImagemCapsula'
 
 export const ALTURA_GRANDE = 1800
@@ -32,14 +32,15 @@ export function formatarTempoCapsula(
   minutos: number,
   formato: FormatoTempoImagemCapsula = 'padrao'
 ): string {
-  if (formato === 'minutos') return `${numero(Math.round(minutos))} min`
+  const arredondado = Math.max(0, Math.round(minutos))
+  if (formato === 'minutos') return `${numero(arredondado)} min`
   if (formato === 'horas') {
-    const horas = minutos / 60
+    const horas = arredondado / 60
     const formatado =
-      horas >= 10 ? Math.round(horas).toLocaleString('pt-BR') : horas.toFixed(1).replace('.', ',')
+      horas >= 100 ? Math.round(horas).toLocaleString('pt-BR') : horas.toFixed(1).replace('.', ',')
     return `${formatado}h`
   }
-  return formatarMinutos(minutos)
+  return formatarMinutosParaHorasEMinutos(arredondado)
 }
 
 export function montarResumoMetricas(

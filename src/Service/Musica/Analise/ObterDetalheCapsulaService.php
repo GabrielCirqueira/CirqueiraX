@@ -27,7 +27,7 @@ final readonly class ObterDetalheCapsulaService
     {
         return $this->cacheAnalise->lembrar(
             $usuario,
-            sprintf('capsula|%d|%d', $ano, $mes),
+            sprintf('capsula|v2|%d|%d', $ano, $mes),
             fn (): DetalheCapsulaComImagensDTO => $this->calcular($usuario, $fonte, $ano, $mes),
             $fonte,
             RenovacaoCacheAnalise::Mensal,

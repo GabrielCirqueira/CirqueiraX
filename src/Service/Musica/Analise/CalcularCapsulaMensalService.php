@@ -20,7 +20,8 @@ use App\Repository\AnaliseReproducaoMusicalRepository;
 
 final readonly class CalcularCapsulaMensalService
 {
-    private const int LIMITE_TOP_MUSICAS = 5;
+    private const int LIMITE_TOP_MUSICAS = 10;
+    private const int LIMITE_TOP5_HISTORICO = 5;
     private const int LIMITE_TOP_ARTISTAS = 10;
     private const int LIMITE_TOP_ALBUNS = 5;
     private const int MESES_RETROATIVOS_TOP5 = 6;
@@ -55,7 +56,12 @@ final readonly class CalcularCapsulaMensalService
         }
 
         /** @var array<string, int> $historicoTop5Meses */
-        $historicoTop5Meses = $this->calcularMesesNoTop5($usuario, $fonte, $periodo, $rankingMusicas);
+        $historicoTop5Meses = $this->calcularMesesNoTop5(
+            $usuario,
+            $fonte,
+            $periodo,
+            array_slice($rankingMusicas, 0, self::LIMITE_TOP5_HISTORICO),
+        );
 
         $topMusicasCapsula = [];
         foreach ($rankingMusicas as $indice => $musica) {
@@ -168,7 +174,7 @@ final readonly class CalcularCapsulaMensalService
         $periodoCursor = $periodoAtual->mesAnterior();
 
         for ($passo = 1; $passo <= self::MESES_RETROATIVOS_TOP5; $passo++) {
-            $rankingMes = $this->rankingMusicas($usuario, $fonte, $periodoCursor, self::LIMITE_TOP_MUSICAS);
+            $rankingMes = $this->rankingMusicas($usuario, $fonte, $periodoCursor, self::LIMITE_TOP5_HISTORICO);
 
             /** @var array<string, true> $noTop5DesteMes */
             $noTop5DesteMes = [];

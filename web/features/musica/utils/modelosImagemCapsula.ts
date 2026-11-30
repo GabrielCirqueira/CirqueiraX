@@ -1,6 +1,7 @@
 import {
   ALTURA_GRANDE,
   ALTURA_MEDIA,
+  type ItemListaCapsula,
   desenharCodigoBarras,
   formatarTempoCapsula,
   larguraUtil,
@@ -28,8 +29,6 @@ import {
 import { DESENHOS_MODELOS_EXTRAS } from './modelosExtrasImagemCapsula'
 import type { IdModeloImagemCapsula } from './temasImagemCapsula'
 
-const MAXIMO_GRADE = 9
-const MAXIMO_GRADE_COMPACTA = 10
 const TOPO_RECIBO = 100
 const ALTURA_CODIGO_RECIBO = 150
 
@@ -40,11 +39,99 @@ function textoTopoComPeriodo(prancheta: Prancheta, rotulo: string): string {
   return mostrarPeriodo ? `${titulo} · ${rotulo.toUpperCase()}` : titulo
 }
 
+function desenharItemClassico(
+  prancheta: Prancheta,
+  item: ItemListaCapsula,
+  indice: number,
+  x: number,
+  topo: number,
+  larguraItem: number,
+  alturaItem: number,
+  grande: boolean
+) {
+  const { tema, estilo } = prancheta
+  const compacto = alturaItem <= 110
+  const muitoCompacto = alturaItem <= 82
+  const capa = estilo.mostrarCapas ? Math.max(48, alturaItem - (muitoCompacto ? 14 : 22)) : 0
+  const meioY = topo + (estilo.mostrarCapas ? capa / 2 : alturaItem * 0.48)
+  let cursorX = x
+  if (estilo.mostrarPosicoes) {
+    escrever(prancheta, rotuloPosicao(estilo, indice), cursorX, meioY + (muitoCompacto ? 10 : 14), {
+      tamanho: muitoCompacto ? 26 : compacto ? 34 : 42,
+      peso: 800,
+      cor: tema.apagado,
+    })
+    cursorX += muitoCompacto ? 42 : compacto ? 52 : 60
+  }
+  if (estilo.mostrarCapas) {
+    desenharCapa(prancheta, item.imagem, cursorX, topo, capa, item.circular ? capa / 2 : 10)
+    cursorX += capa + (muitoCompacto ? 18 : 26)
+  }
+  const larguraTexto = x + larguraItem - cursorX
+  const metrica = montarMetricaItem(estilo, { streams: item.streams, minutos: item.minutos })
+  const mostrarSub = estilo.conteudo !== 'artistas' && Boolean(item.subtitulo)
+  const temTerceiraLinha = mostrarSub && Boolean(metrica)
+
+  if (temTerceiraLinha && !compacto) {
+    const baseAltura = capa || alturaItem
+    escrever(prancheta, item.titulo, cursorX, topo + baseAltura * 0.36, {
+      tamanho: grande ? 38 : 32,
+      peso: 700,
+      cor: tema.texto,
+      larguraMaxima: larguraTexto,
+    })
+    escrever(prancheta, item.subtitulo, cursorX, topo + baseAltura * 0.66, {
+      tamanho: grande ? 28 : 24,
+      cor: tema.textoSecundario,
+      larguraMaxima: larguraTexto,
+    })
+    escrever(prancheta, metrica, cursorX, topo + baseAltura * 0.94, {
+      tamanho: grande ? 24 : 22,
+      peso: 600,
+      cor: tema.destaque,
+      larguraMaxima: larguraTexto,
+    })
+    return
+  }
+
+  const linhaSecundaria = mostrarSub
+    ? metrica
+      ? `${item.subtitulo} · ${metrica}`
+      : item.subtitulo
+    : metrica
+  const baseAltura = estilo.mostrarCapas ? capa : alturaItem * 0.86
+  escrever(
+    prancheta,
+    item.titulo,
+    cursorX,
+    topo + (linhaSecundaria ? baseAltura * 0.44 : baseAltura * 0.64),
+    {
+      tamanho: muitoCompacto ? 25 : compacto ? 30 : grande ? 38 : 34,
+      peso: 700,
+      cor: tema.texto,
+      larguraMaxima: larguraTexto,
+    }
+  )
+  if (linhaSecundaria) {
+    escrever(prancheta, linhaSecundaria, cursorX, topo + baseAltura * 0.84, {
+      tamanho: muitoCompacto ? 19 : compacto ? 23 : 27,
+      cor: mostrarSub ? tema.textoSecundario : tema.destaque,
+      peso: mostrarSub ? 500 : 600,
+      larguraMaxima: larguraTexto,
+    })
+  }
+}
+
 function desenharClassico(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   const { tema, altura, estilo } = prancheta
   const { capsula } = dados
   const grande = altura >= ALTURA_GRANDE
-  let y = desenharCabecalho(prancheta, capsula.rotulo, grande ? 150 : 120)
+  const listaLonga = estilo.limiteItens > 5
+  let y = desenharCabecalho(
+    prancheta,
+    capsula.rotulo,
+    grande ? (listaLonga ? 120 : 150) : listaLonga ? 95 : 120
+  )
 
   const principal = valorPrincipalMetrica(
     estilo,
@@ -53,14 +140,14 @@ function desenharClassico(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
     capsula.faixasDistintas
   )
   if (principal) {
-    y += grande ? 150 : 115
+    y += grande ? (listaLonga ? 115 : 148) : listaLonga ? 92 : 115
     const textoPrincipal = estilo.mostrarMinutos
       ? formatarTempoCapsula(capsula.totalMinutos, estilo.formatoTempo)
       : estilo.mostrarStreams
         ? plural(capsula.totalStreams, 'stream', 'streams')
         : plural(capsula.faixasDistintas, 'faixa', 'faixas')
     escrever(prancheta, textoPrincipal, MARGEM_IMAGEM, y, {
-      tamanho: grande ? 112 : 90,
+      tamanho: grande ? (listaLonga ? 96 : 112) : listaLonga ? 76 : 90,
       peso: 800,
       cor: tema.destaque,
       larguraMaxima: larguraUtil(prancheta),
@@ -79,9 +166,9 @@ function desenharClassico(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
       }
     )
     if (resumoSecundario) {
-      y += 56
+      y += listaLonga ? 46 : 56
       escrever(prancheta, resumoSecundario, MARGEM_IMAGEM, y, {
-        tamanho: 32,
+        tamanho: listaLonga ? 28 : 32,
         cor: tema.textoSecundario,
         larguraMaxima: larguraUtil(prancheta),
       })
@@ -90,21 +177,21 @@ function desenharClassico(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
 
   const artista = capsula.topArtistas[0]
   if (estilo.conteudo === 'ambos' && artista && altura >= ALTURA_MEDIA) {
-    const foto = grande ? 210 : 165
-    y += 56
+    const foto = grande ? (listaLonga ? 148 : 210) : listaLonga ? 116 : 165
+    y += listaLonga ? 38 : 56
     if (estilo.mostrarCapas) {
       desenharCapa(prancheta, dados.fotosArtistas[0] ?? null, MARGEM_IMAGEM, y, foto)
     }
-    const xTexto = estilo.mostrarCapas ? MARGEM_IMAGEM + foto + 40 : MARGEM_IMAGEM
+    const xTexto = estilo.mostrarCapas ? MARGEM_IMAGEM + foto + 34 : MARGEM_IMAGEM
     const larguraTexto = prancheta.largura - xTexto - MARGEM_IMAGEM
-    const alturaBloco = estilo.mostrarCapas ? foto : 140
+    const alturaBloco = estilo.mostrarCapas ? foto : listaLonga ? 116 : 140
     escrever(prancheta, 'ARTISTA DO MÊS', xTexto, y + alturaBloco * 0.28, {
-      tamanho: 28,
+      tamanho: listaLonga ? 24 : 28,
       peso: 700,
       cor: tema.destaqueDois,
     })
     escrever(prancheta, artista.nomeArtista, xTexto, y + alturaBloco * 0.62, {
-      tamanho: grande ? 58 : 48,
+      tamanho: grande ? (listaLonga ? 48 : 58) : listaLonga ? 40 : 48,
       peso: 800,
       cor: tema.texto,
       larguraMaxima: larguraTexto,
@@ -115,7 +202,7 @@ function desenharClassico(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
     })
     if (detalheArtista) {
       escrever(prancheta, detalheArtista, xTexto, y + alturaBloco * 0.88, {
-        tamanho: 30,
+        tamanho: listaLonga ? 26 : 30,
         cor: tema.textoSecundario,
         larguraMaxima: larguraTexto,
       })
@@ -124,21 +211,26 @@ function desenharClassico(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   }
 
   const lista = montarListaPrincipalCapsula(estilo, dados)
-  y += grande ? 96 : 72
-  const espacoRestante = limiteInferior(prancheta) - y - 30
   const maxDesejado = Math.min(estilo.limiteItens, lista.itens.length)
-  const alturaItemBase = estilo.mostrarCapas
-    ? grande
-      ? maxDesejado > 6
-        ? 112
-        : 162
-      : maxDesejado > 5
-        ? 98
-        : 126
-    : grande
-      ? 92
-      : 78
-  const quantidade = quantidadeQueCabe(espacoRestante, alturaItemBase, maxDesejado)
+  if (maxDesejado <= 0) return
+
+  y += grande ? (listaLonga ? 62 : 94) : listaLonga ? 48 : 70
+  const espacoRestante = limiteInferior(prancheta) - y - 38
+  if (espacoRestante <= 40) return
+
+  const alturaMaxima = grande ? 162 : 126
+  const alturaPorItemUmaColuna = Math.floor(espacoRestante / maxDesejado)
+  const usarDuasColunas =
+    maxDesejado > 5 && alturaPorItemUmaColuna < (estilo.mostrarCapas ? 78 : 54)
+  const linhasNecessarias = usarDuasColunas ? Math.ceil(maxDesejado / 2) : maxDesejado
+  const alturaMinima = estilo.mostrarCapas ? 62 : 46
+  const alturaItem = Math.max(
+    alturaMinima,
+    Math.min(alturaMaxima, Math.floor(espacoRestante / Math.max(1, linhasNecessarias)))
+  )
+  const quantidade = usarDuasColunas
+    ? Math.min(maxDesejado, Math.floor(espacoRestante / alturaItem) * 2)
+    : quantidadeQueCabe(espacoRestante, alturaItem, maxDesejado)
   if (quantidade <= 0) return
 
   escrever(
@@ -152,79 +244,33 @@ function desenharClassico(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
       cor: tema.destaqueTres,
     }
   )
-  y += 38
+  y += 36
 
-  const capa = estilo.mostrarCapas ? Math.max(64, alturaItemBase - 24) : 0
-  const compacto = alturaItemBase <= 115
+  if (usarDuasColunas) {
+    const intervaloColunas = 36
+    const larguraColuna = (larguraUtil(prancheta) - intervaloColunas) / 2
+    const itensPorColuna = Math.ceil(quantidade / 2)
+    lista.itens.slice(0, quantidade).forEach((item, indice) => {
+      const coluna = Math.floor(indice / itensPorColuna)
+      const linha = indice % itensPorColuna
+      const xColuna = MARGEM_IMAGEM + coluna * (larguraColuna + intervaloColunas)
+      const topo = y + linha * alturaItem
+      desenharItemClassico(prancheta, item, indice, xColuna, topo, larguraColuna, alturaItem, false)
+    })
+    return
+  }
 
   lista.itens.slice(0, quantidade).forEach((item, indice) => {
-    const topo = y + indice * alturaItemBase
-    const meioY = topo + (estilo.mostrarCapas ? capa / 2 : alturaItemBase * 0.48)
-    let cursorX = MARGEM_IMAGEM
-    if (estilo.mostrarPosicoes) {
-      escrever(prancheta, rotuloPosicao(estilo, indice), cursorX, meioY + 14, {
-        tamanho: compacto ? 34 : 42,
-        peso: 800,
-        cor: tema.apagado,
-      })
-      cursorX += compacto ? 52 : 60
-    }
-    if (estilo.mostrarCapas) {
-      desenharCapa(prancheta, item.imagem, cursorX, topo, capa, item.circular ? capa / 2 : 12)
-      cursorX += capa + 28
-    }
-    const larguraTexto = prancheta.largura - cursorX - MARGEM_IMAGEM
-    const metrica = montarMetricaItem(estilo, { streams: item.streams, minutos: item.minutos })
-    const mostrarSub = estilo.conteudo !== 'artistas' && Boolean(item.subtitulo)
-    const temTerceiraLinha = mostrarSub && Boolean(metrica)
-
-    if (temTerceiraLinha && !compacto) {
-      escrever(prancheta, item.titulo, cursorX, topo + (capa || alturaItemBase) * 0.36, {
-        tamanho: grande ? 38 : 32,
-        peso: 700,
-        cor: tema.texto,
-        larguraMaxima: larguraTexto,
-      })
-      escrever(prancheta, item.subtitulo, cursorX, topo + (capa || alturaItemBase) * 0.66, {
-        tamanho: grande ? 28 : 24,
-        cor: tema.textoSecundario,
-        larguraMaxima: larguraTexto,
-      })
-      escrever(prancheta, metrica, cursorX, topo + (capa || alturaItemBase) * 0.94, {
-        tamanho: grande ? 24 : 22,
-        peso: 600,
-        cor: tema.destaque,
-        larguraMaxima: larguraTexto,
-      })
-      return
-    }
-
-    const linhaSecundaria = mostrarSub
-      ? metrica
-        ? `${item.subtitulo} · ${metrica}`
-        : item.subtitulo
-      : metrica
-    const baseAltura = estilo.mostrarCapas ? capa : alturaItemBase * 0.85
-    escrever(
+    desenharItemClassico(
       prancheta,
-      item.titulo,
-      cursorX,
-      topo + (linhaSecundaria ? baseAltura * 0.44 : baseAltura * 0.64),
-      {
-        tamanho: compacto ? 32 : grande ? 38 : 34,
-        peso: 700,
-        cor: tema.texto,
-        larguraMaxima: larguraTexto,
-      }
+      item,
+      indice,
+      MARGEM_IMAGEM,
+      y + indice * alturaItem,
+      larguraUtil(prancheta),
+      alturaItem,
+      grande
     )
-    if (linhaSecundaria) {
-      escrever(prancheta, linhaSecundaria, cursorX, topo + baseAltura * 0.82, {
-        tamanho: compacto ? 24 : 28,
-        cor: mostrarSub ? tema.textoSecundario : tema.destaque,
-        peso: mostrarSub ? 500 : 600,
-        larguraMaxima: larguraTexto,
-      })
-    }
   })
 }
 
@@ -233,26 +279,37 @@ function desenharPoster(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   const { capsula } = dados
   const lista = montarListaPrincipalCapsula(estilo, dados)
   const destaque = lista.itens[0]
-  escrever(prancheta, textoTopoComPeriodo(prancheta, capsula.rotulo), MARGEM_IMAGEM, 130, {
+  const listaLonga = estilo.limiteItens > 5
+  escrever(prancheta, textoTopoComPeriodo(prancheta, capsula.rotulo), MARGEM_IMAGEM, 126, {
     tamanho: 30,
     peso: 700,
     cor: tema.destaque,
     larguraMaxima: larguraUtil(prancheta),
   })
-  let topoConteudo = 180
+  let topoConteudo = 172
   if (estilo.subtitulo) {
-    escrever(prancheta, estilo.subtitulo, MARGEM_IMAGEM, 168, {
+    escrever(prancheta, estilo.subtitulo, MARGEM_IMAGEM, 162, {
       tamanho: 24,
       peso: 600,
       cor: tema.textoSecundario,
       larguraMaxima: larguraUtil(prancheta),
     })
-    topoConteudo = 200
+    topoConteudo = 192
   }
 
   let y = topoConteudo
   if (estilo.mostrarCapas) {
-    const espacoCapa = altura >= ALTURA_GRANDE ? 0.46 : altura >= ALTURA_MEDIA ? 0.4 : 0.34
+    const espacoCapa = listaLonga
+      ? altura >= ALTURA_GRANDE
+        ? 0.35
+        : altura >= ALTURA_MEDIA
+          ? 0.3
+          : 0.26
+      : altura >= ALTURA_GRANDE
+        ? 0.45
+        : altura >= ALTURA_MEDIA
+          ? 0.39
+          : 0.34
     const tamanhoCapa = Math.min(larguraUtil(prancheta), Math.round(altura * espacoCapa))
     const xCapa = (largura - tamanhoCapa) / 2
     desenharCapa(
@@ -263,9 +320,9 @@ function desenharPoster(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
       tamanhoCapa,
       destaque?.circular ? tamanhoCapa / 2 : 20
     )
-    y += tamanhoCapa + 80
+    y += tamanhoCapa + (listaLonga ? 62 : 76)
   } else {
-    y += 100
+    y += 90
   }
 
   if (!destaque) return
@@ -275,15 +332,15 @@ function desenharPoster(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
     largura / 2,
     y,
     {
-      tamanho: 28,
+      tamanho: 26,
       peso: 700,
       cor: tema.destaqueDois,
       alinhamento: 'center',
     }
   )
-  y += 82
+  y += listaLonga ? 68 : 80
   escrever(prancheta, destaque.titulo, largura / 2, y, {
-    tamanho: altura >= ALTURA_MEDIA ? 72 : 58,
+    tamanho: altura >= ALTURA_MEDIA ? (listaLonga ? 58 : 70) : 54,
     peso: 800,
     cor: tema.texto,
     alinhamento: 'center',
@@ -298,64 +355,102 @@ function desenharPoster(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
       ? metricaDestaque
       : [destaque.subtitulo, metricaDestaque].filter(Boolean).join(' · ')
   if (subtituloDestaque) {
-    y += 56
+    y += listaLonga ? 46 : 54
     escrever(prancheta, subtituloDestaque, largura / 2, y, {
-      tamanho: 34,
+      tamanho: listaLonga ? 30 : 34,
       cor: tema.textoSecundario,
       alinhamento: 'center',
       larguraMaxima: larguraUtil(prancheta),
     })
   }
-  y += 90
+  y += listaLonga ? 66 : 84
 
-  const alturaLinha = 56
   const resumoRodape = montarResumoMetricas(estilo, {
     minutos: capsula.totalMinutos,
     streams: capsula.totalStreams,
     faixasDistintas: capsula.faixasDistintas,
   })
-  const reservaRodape = resumoRodape ? 84 : 20
-  const restantes = quantidadeQueCabe(
-    limiteInferior(prancheta) - y - reservaRodape,
-    alturaLinha,
-    Math.min(Math.max(0, estilo.limiteItens - 1), lista.itens.length - 1)
+  const reservaRodape = resumoRodape ? 80 : 20
+  const disponivelRestantes = limiteInferior(prancheta) - y - reservaRodape
+  const maxRestantes = Math.min(Math.max(0, estilo.limiteItens - 1), lista.itens.length - 1)
+  const usarDuasColunas = maxRestantes > 5
+  const linhasPrevistas = usarDuasColunas ? Math.ceil(maxRestantes / 2) : maxRestantes
+  const alturaLinha = Math.max(
+    42,
+    Math.min(56, Math.floor(disponivelRestantes / Math.max(1, linhasPrevistas)))
   )
+  const restantes = usarDuasColunas
+    ? Math.min(maxRestantes, Math.floor(disponivelRestantes / alturaLinha) * 2)
+    : quantidadeQueCabe(disponivelRestantes, alturaLinha, maxRestantes)
+
   if (restantes > 0) {
-    linhaTracejada(prancheta, MARGEM_IMAGEM, y - 40, larguraUtil(prancheta))
-    lista.itens.slice(1, 1 + restantes).forEach((outro, indice) => {
-      const linha = y + indice * alturaLinha
-      let xItem = MARGEM_IMAGEM
-      if (estilo.mostrarPosicoes) {
-        escrever(prancheta, String(indice + 2), xItem, linha, {
-          tamanho: 34,
-          peso: 800,
-          cor: tema.destaque,
+    linhaTracejada(prancheta, MARGEM_IMAGEM, y - 34, larguraUtil(prancheta))
+    if (usarDuasColunas) {
+      const larguraColuna = (larguraUtil(prancheta) - 36) / 2
+      const porColuna = Math.ceil(restantes / 2)
+      lista.itens.slice(1, 1 + restantes).forEach((outro, indice) => {
+        const coluna = Math.floor(indice / porColuna)
+        const linha = y + (indice % porColuna) * alturaLinha
+        let xItem = MARGEM_IMAGEM + coluna * (larguraColuna + 36)
+        const xLimite = xItem + larguraColuna
+        if (estilo.mostrarPosicoes) {
+          escrever(prancheta, String(indice + 2), xItem, linha, {
+            tamanho: 28,
+            peso: 800,
+            cor: tema.destaque,
+          })
+          xItem += 44
+        }
+        const metricaOutro = montarMetricaItem(
+          estilo,
+          { streams: outro.streams, minutos: outro.minutos },
+          true
+        )
+        const textoOutro =
+          estilo.conteudo === 'artistas'
+            ? [outro.titulo, metricaOutro].filter(Boolean).join(' · ')
+            : [outro.titulo, outro.subtitulo].filter(Boolean).join(' — ')
+        escrever(prancheta, textoOutro, xItem, linha, {
+          tamanho: 25,
+          peso: 600,
+          cor: tema.texto,
+          larguraMaxima: xLimite - xItem,
         })
-        xItem += 58
-      }
-      const metricaOutro = montarMetricaItem(
-        estilo,
-        {
-          streams: outro.streams,
-          minutos: outro.minutos,
-        },
-        true
-      )
-      const textoOutro =
-        estilo.conteudo === 'artistas'
-          ? [outro.titulo, metricaOutro].filter(Boolean).join(' · ')
-          : [outro.titulo, outro.subtitulo].filter(Boolean).join(' — ')
-      escrever(prancheta, textoOutro, xItem, linha, {
-        tamanho: 30,
-        peso: 600,
-        cor: tema.texto,
-        larguraMaxima: prancheta.largura - xItem - MARGEM_IMAGEM,
       })
-    })
-    y += restantes * alturaLinha + 30
+      y += porColuna * alturaLinha + 24
+    } else {
+      lista.itens.slice(1, 1 + restantes).forEach((outro, indice) => {
+        const linha = y + indice * alturaLinha
+        let xItem = MARGEM_IMAGEM
+        if (estilo.mostrarPosicoes) {
+          escrever(prancheta, String(indice + 2), xItem, linha, {
+            tamanho: 34,
+            peso: 800,
+            cor: tema.destaque,
+          })
+          xItem += 58
+        }
+        const metricaOutro = montarMetricaItem(
+          estilo,
+          { streams: outro.streams, minutos: outro.minutos },
+          true
+        )
+        const textoOutro =
+          estilo.conteudo === 'artistas'
+            ? [outro.titulo, metricaOutro].filter(Boolean).join(' · ')
+            : [outro.titulo, outro.subtitulo].filter(Boolean).join(' — ')
+        escrever(prancheta, textoOutro, xItem, linha, {
+          tamanho: 30,
+          peso: 600,
+          cor: tema.texto,
+          larguraMaxima: prancheta.largura - xItem - MARGEM_IMAGEM,
+        })
+      })
+      y += restantes * alturaLinha + 28
+    }
   }
   if (resumoRodape) {
-    escrever(prancheta, resumoRodape, largura / 2, Math.min(y + 20, limiteInferior(prancheta)), {
+    escrever(prancheta, resumoRodape, largura / 2, Math.min(y + 18, limiteInferior(prancheta)), {
       tamanho: 32,
       peso: 700,
       cor: tema.destaque,
@@ -384,37 +479,38 @@ function desenharGrade(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
       larguraMaxima: larguraUtil(prancheta),
     })
   }
-  y += 48
+  y += 46
+  const total = Math.min(estilo.limiteItens, lista.itens.length)
+  if (total <= 0) return
+
   const compacto = altura < ALTURA_MEDIA
-  const colunas = compacto ? 5 : 3
-  const tamanhoLegenda = compacto ? 22 : 26
-  const espaco = 20
-  const celula = (larguraUtil(prancheta) - espaco * (colunas - 1)) / colunas
-  const alturaLegenda = compacto ? 34 : 46
+  const colunas = compacto ? (total <= 3 ? 3 : 5) : total >= 10 ? 5 : total >= 8 ? 4 : 3
+  const tamanhoLegenda = compacto ? 22 : total >= 8 ? 24 : 26
+  const espaco = 18
+  const alturaLegenda = compacto ? 34 : total >= 8 ? 42 : 46
   const disponivel = limiteInferior(prancheta) - y
-  const total = Math.min(
-    compacto ? MAXIMO_GRADE_COMPACTA : MAXIMO_GRADE,
-    estilo.limiteItens,
-    lista.itens.length
-  )
-  const linhas = [3, 2, 1].find((quantidade) => {
-    const itens = Math.min(total, quantidade * colunas)
-    return quantidade * (celula + espaco) + Math.ceil(itens / 2) * alturaLegenda + 20 <= disponivel
-  })
-  const itens = Math.min(total, (linhas ?? 1) * colunas)
-  lista.itens.slice(0, itens).forEach((item, indice) => {
-    const x = MARGEM_IMAGEM + (indice % colunas) * (celula + espaco)
+  const linhasGrade = Math.ceil(total / colunas)
+  const alturaLegendasTotal = Math.ceil(total / 2) * alturaLegenda + 36
+  const celulaPorLargura = (larguraUtil(prancheta) - espaco * (colunas - 1)) / colunas
+  const celulaPorAltura =
+    (disponivel - alturaLegendasTotal - espaco * (linhasGrade - 1)) / Math.max(1, linhasGrade)
+  const celula = Math.max(88, Math.min(celulaPorLargura, celulaPorAltura))
+  const larguraGrade = colunas * celula + (colunas - 1) * espaco
+  const inicioX = MARGEM_IMAGEM + (larguraUtil(prancheta) - larguraGrade) / 2
+
+  lista.itens.slice(0, total).forEach((item, indice) => {
+    const x = inicioX + (indice % colunas) * (celula + espaco)
     const topo = y + Math.floor(indice / colunas) * (celula + espaco)
     if (estilo.mostrarCapas) {
       desenharCapa(prancheta, item.imagem, x, topo, celula, item.circular ? celula / 2 : 14)
     } else {
       retanguloArredondado(prancheta, x, topo, celula, celula, 16, tema.cartao)
       escrever(prancheta, item.titulo, x + celula / 2, topo + celula * 0.54, {
-        tamanho: compacto ? 22 : 28,
+        tamanho: Math.min(26, Math.round(celula * 0.13)),
         peso: 800,
         cor: tema.texto,
         alinhamento: 'center',
-        larguraMaxima: celula - 28,
+        larguraMaxima: celula - 22,
       })
       const detalhe =
         estilo.conteudo === 'artistas'
@@ -422,29 +518,32 @@ function desenharGrade(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
           : item.subtitulo
       if (detalhe) {
         escrever(prancheta, detalhe, x + celula / 2, topo + celula * 0.72, {
-          tamanho: compacto ? 18 : 22,
+          tamanho: Math.min(20, Math.round(celula * 0.1)),
           cor: tema.textoSecundario,
           alinhamento: 'center',
-          larguraMaxima: celula - 28,
+          larguraMaxima: celula - 22,
         })
       }
     }
     if (estilo.mostrarPosicoes) {
-      retanguloArredondado(prancheta, x + 12, topo + 12, 52, 52, 26, tema.destaque)
-      escrever(prancheta, String(indice + 1), x + 38, topo + 50, {
-        tamanho: 28,
+      const selo = celula < 170 ? 40 : 50
+      retanguloArredondado(prancheta, x + 10, topo + 10, selo, selo, selo / 2, tema.destaque)
+      escrever(prancheta, String(indice + 1), x + 10 + selo / 2, topo + 10 + selo * 0.72, {
+        tamanho: selo < 45 ? 22 : 26,
         peso: 800,
         cor: tema.sobreDestaque,
         alinhamento: 'center',
       })
     }
   })
-  y += Math.ceil(itens / colunas) * (celula + espaco) + 30
+
+  y += linhasGrade * (celula + espaco) + 32
   const larguraColuna = (larguraUtil(prancheta) - 30) / 2
-  lista.itens.slice(0, itens).forEach((item, indice) => {
+  lista.itens.slice(0, total).forEach((item, indice) => {
     const coluna = indice % 2
     const x = MARGEM_IMAGEM + coluna * (larguraColuna + 30)
     const linha = y + Math.floor(indice / 2) * alturaLegenda
+    if (linha > limiteInferior(prancheta)) return
     const largNumero = estilo.mostrarPosicoes
       ? escrever(prancheta, `${indice + 1}`, x, linha, {
           tamanho: tamanhoLegenda,
@@ -630,8 +729,7 @@ function desenharRecibo(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   const lista = montarListaPrincipalCapsula(estilo, dados)
   const xCartao = MARGEM_IMAGEM
   const larguraCartao = larguraUtil(prancheta)
-  const alturaLinha = 54
-  const comCodigo = prancheta.altura >= ALTURA_MEDIA
+  const maxDesejado = Math.min(estilo.limiteItens, lista.itens.length)
 
   const totais: [string, string][] = []
   if (estilo.conteudo !== 'musicas' && capsula.topArtistas[0]) {
@@ -654,18 +752,18 @@ function desenharRecibo(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
         ? plural(capsula.faixasDistintas, 'FAIXA', 'FAIXAS').toUpperCase()
         : null
 
-  const alturaCabecalhoRecibo = estilo.subtitulo ? 320 : 285
-  const alturaRodapeRecibo =
-    totais.length * 46 +
-    (valorTotalRodape ? 110 : 40) +
-    (comCodigo ? ALTURA_CODIGO_RECIBO + 40 : 40)
-  const alturaFixa = alturaCabecalhoRecibo + alturaRodapeRecibo
   const espacoTotal = limiteInferior(prancheta) - TOPO_RECIBO
-  const quantidade = quantidadeQueCabe(
-    espacoTotal - alturaFixa,
-    alturaLinha,
-    Math.min(estilo.limiteItens, lista.itens.length)
-  )
+  const alturaCabecalhoRecibo = estilo.subtitulo ? 310 : 275
+  const alturaBaseRodape = totais.length * 44 + (valorTotalRodape ? 100 : 36)
+  const comCodigo =
+    prancheta.altura >= ALTURA_MEDIA &&
+    espacoTotal - (alturaCabecalhoRecibo + alturaBaseRodape + ALTURA_CODIGO_RECIBO + 30) >=
+      maxDesejado * 38
+  const alturaFixa =
+    alturaCabecalhoRecibo + alturaBaseRodape + (comCodigo ? ALTURA_CODIGO_RECIBO + 36 : 36)
+  const espacoItens = Math.max(0, espacoTotal - alturaFixa)
+  const alturaLinha = Math.max(36, Math.min(54, Math.floor(espacoItens / Math.max(1, maxDesejado))))
+  const quantidade = quantidadeQueCabe(espacoItens, alturaLinha, maxDesejado)
   const alturaCartao = Math.min(espacoTotal, alturaFixa + quantidade * alturaLinha)
   const topoCartao = TOPO_RECIBO + Math.max(0, (espacoTotal - alturaCartao) / 2)
   retanguloArredondado(prancheta, xCartao, topoCartao, larguraCartao, alturaCartao, 18, tema.cartao)
@@ -674,7 +772,7 @@ function desenharRecibo(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   const larguraTexto = larguraCartao - 100
   const mono = { fonte: FONTE_MONO }
   const centro = largura / 2
-  let y = topoCartao + 86
+  let y = topoCartao + 82
 
   escrever(prancheta, estilo.assinatura ? 'CIRQUEIRAX RECORDS' : estilo.titulo, centro, y, {
     ...mono,
@@ -684,7 +782,7 @@ function desenharRecibo(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
     alinhamento: 'center',
     larguraMaxima: larguraTexto,
   })
-  y += 48
+  y += 46
   const subtituloRecibo = estilo.assinatura
     ? textoTopoComPeriodo(prancheta, capsula.rotulo)
     : estilo.mostrarPeriodo
@@ -700,7 +798,7 @@ function desenharRecibo(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
     larguraMaxima: larguraTexto,
   })
   if (estilo.subtitulo) {
-    y += 34
+    y += 32
     escrever(prancheta, estilo.subtitulo.toUpperCase(), centro, y, {
       ...mono,
       tamanho: 22,
@@ -709,12 +807,12 @@ function desenharRecibo(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
       larguraMaxima: larguraTexto,
     })
   }
-  y += 44
+  y += 42
   linhaTracejada(prancheta, xTexto, y, larguraTexto)
-  y += 50
+  y += 46
   escrever(prancheta, estilo.conteudo === 'artistas' ? 'ARTISTA' : 'ITEM', xTexto, y, {
     ...mono,
-    tamanho: 26,
+    tamanho: 25,
     peso: 700,
     cor: tema.textoSecundario,
   })
@@ -729,27 +827,29 @@ function desenharRecibo(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   if (cabecalhoDireita) {
     escrever(prancheta, cabecalhoDireita, xDireita, y, {
       ...mono,
-      tamanho: 26,
+      tamanho: 25,
       peso: 700,
       cor: tema.textoSecundario,
       alinhamento: 'right',
     })
   }
-  y += 18
+  y += 14
+  const tamanhoLinha = alturaLinha < 44 ? 23 : 27
   lista.itens.slice(0, quantidade).forEach((item, indice) => {
     const linha = y + (indice + 1) * alturaLinha
+    const tempoItem = formatarTempoCapsula(item.minutos, estilo.formatoTempo)
     const direita =
       estilo.mostrarStreams && estilo.mostrarMinutos
-        ? `${String(item.streams).padStart(3, ' ')}x  ${String(Math.round(item.minutos)).padStart(4, ' ')}m`
+        ? `${String(item.streams).padStart(3, ' ')}x  ${tempoItem}`
         : estilo.mostrarStreams
           ? `${String(item.streams).padStart(3, ' ')}x`
           : estilo.mostrarMinutos
-            ? formatarTempoCapsula(item.minutos, estilo.formatoTempo)
+            ? tempoItem
             : ''
     const larguraDireita = direita
       ? escrever(prancheta, direita, xDireita, linha, {
           ...mono,
-          tamanho: 28,
+          tamanho: tamanhoLinha,
           cor: tema.texto,
           alinhamento: 'right',
         })
@@ -757,42 +857,42 @@ function desenharRecibo(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
     const prefixo = estilo.mostrarPosicoes ? `${String(indice + 1).padStart(2, '0')} ` : ''
     escrever(prancheta, `${prefixo}${item.titulo}`, xTexto, linha, {
       ...mono,
-      tamanho: 28,
+      tamanho: tamanhoLinha,
       cor: tema.texto,
-      larguraMaxima: larguraTexto - (larguraDireita ? larguraDireita + 30 : 0),
+      larguraMaxima: larguraTexto - (larguraDireita ? larguraDireita + 26 : 0),
     })
   })
-  y += (quantidade + 1) * alturaLinha - 10
+  y += (quantidade + 1) * alturaLinha - 8
   linhaTracejada(prancheta, xTexto, y, larguraTexto)
   totais.forEach(([rotulo, valor], indice) => {
-    const linha = y + 48 + indice * 46
+    const linha = y + 44 + indice * 44
     const larguraRotulo = escrever(prancheta, rotulo, xTexto, linha, {
       ...mono,
-      tamanho: 26,
+      tamanho: 25,
       cor: tema.textoSecundario,
     })
     escrever(prancheta, valor, xDireita, linha, {
       ...mono,
-      tamanho: 26,
+      tamanho: 25,
       peso: 700,
       cor: tema.texto,
       alinhamento: 'right',
-      larguraMaxima: larguraTexto - larguraRotulo - 30,
+      larguraMaxima: larguraTexto - larguraRotulo - 28,
     })
   })
-  y += 48 + totais.length * 46 + 10
+  y += 44 + totais.length * 44 + 8
   if (valorTotalRodape) {
-    escrever(prancheta, 'TOTAL', xTexto, y, { ...mono, tamanho: 38, peso: 800, cor: tema.texto })
+    escrever(prancheta, 'TOTAL', xTexto, y, { ...mono, tamanho: 36, peso: 800, cor: tema.texto })
     escrever(prancheta, valorTotalRodape, xDireita, y, {
       ...mono,
-      tamanho: 38,
+      tamanho: 36,
       peso: 800,
       cor: tema.destaque,
       alinhamento: 'right',
     })
-    y += 40
+    y += 36
   }
-  if (!comCodigo || y + 140 > topoCartao + alturaCartao) return
+  if (!comCodigo || y + 130 > topoCartao + alturaCartao) return
   desenharCodigoBarras(
     prancheta,
     capsula.rotulo,
@@ -800,9 +900,9 @@ function desenharRecibo(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
     y,
     larguraTexto * 0.7
   )
-  escrever(prancheta, 'OBRIGADO PELA AUDIÊNCIA', centro, y + 132, {
+  escrever(prancheta, 'OBRIGADO PELA AUDIÊNCIA', centro, y + 128, {
     ...mono,
-    tamanho: 24,
+    tamanho: 23,
     cor: tema.textoSecundario,
     alinhamento: 'center',
   })

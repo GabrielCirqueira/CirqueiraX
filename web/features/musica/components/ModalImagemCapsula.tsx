@@ -37,7 +37,7 @@ import {
   Type,
   X,
 } from 'lucide-react'
-import { type ReactNode, memo, useCallback, useDeferredValue, useRef, useState } from 'react'
+import { type ReactNode, memo, useCallback, useRef, useState } from 'react'
 import { useCapsulasMusica, useFonteMusica, usePreviaImagemCapsula } from '../hooks'
 import type { CapsulaMensal, FonteMusica } from '../types'
 import {
@@ -306,14 +306,13 @@ function ModalImagemCapsula({
   const [opcoes, setOpcoes] = useState<OpcoesImagemCapsula>(() => carregarPreferencias(fonte))
   const [abaAtiva, setAbaAtiva] = useState<AbaPersonalizacaoCapsula>('filtros')
   const [imagemCopiada, setImagemCopiada] = useState(false)
-  const opcoesPrevia = useDeferredValue(opcoes)
   const isDesktop = useMediaQuery(LARGURA_DESKTOP)
   const { ano, mes } = periodo
   const { capsula, imagensCarregadas, carregando, erro, semDados } = usePreviaImagemCapsula(
     ano,
     mes,
-    opcoesPrevia.fonte,
-    opcoesPrevia.conteudo,
+    opcoes.fonte,
+    opcoes.conteudo,
     true
   )
   const formato = buscarFormatoImagemCapsula(opcoes.formato)
@@ -572,7 +571,7 @@ function ModalImagemCapsula({
                       <PreviaCanvasCapsula
                         capsula={capsula}
                         imagensCarregadas={imagensCarregadas}
-                        opcoes={opcoesPrevia}
+                        opcoes={opcoes}
                         largura={formato.largura}
                         altura={formato.altura}
                         carregando={carregando}

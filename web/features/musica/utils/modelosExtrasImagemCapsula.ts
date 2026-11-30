@@ -53,29 +53,44 @@ function desenharFilaPrincipal(
   const { tema, estilo } = prancheta
   const lista = montarListaPrincipalCapsula(estilo, dados)
   const restantes = lista.itens.slice(opcoes.inicio)
-  const alturaItem = estilo.mostrarCapas ? opcoes.capa + 24 : 74
-  const maximoFila = Math.max(0, estilo.limiteItens - opcoes.inicio)
-  const quantidade = quantidadeQueCabe(
-    opcoes.limite - opcoes.y,
-    alturaItem,
-    Math.min(maximoFila, restantes.length)
+  const maximoFila = Math.min(Math.max(0, estilo.limiteItens - opcoes.inicio), restantes.length)
+  if (maximoFila <= 0) return opcoes.y
+  const disponivel = opcoes.limite - opcoes.y
+  const alturaPadrao = estilo.mostrarCapas ? opcoes.capa + 22 : 70
+  const usarDuasColunas =
+    maximoFila > 4 && opcoes.largura >= 640 && Math.floor(disponivel / maximoFila) < 74
+  const linhasPrevistas = usarDuasColunas ? Math.ceil(maximoFila / 2) : maximoFila
+  const alturaItem = Math.max(
+    estilo.mostrarCapas ? 64 : 50,
+    Math.min(alturaPadrao, Math.floor(disponivel / Math.max(1, linhasPrevistas)))
   )
+  const capaUsada = estilo.mostrarCapas ? Math.max(46, alturaItem - 14) : 0
+  const quantidade = usarDuasColunas
+    ? Math.min(maximoFila, Math.floor(disponivel / alturaItem) * 2)
+    : quantidadeQueCabe(disponivel, alturaItem, maximoFila)
+
+  const porColuna = usarDuasColunas ? Math.ceil(quantidade / 2) : quantidade
+  const larguraColuna = usarDuasColunas ? (opcoes.largura - 28) / 2 : opcoes.largura
+
   restantes.slice(0, quantidade).forEach((item, indice) => {
-    const topo = opcoes.y + indice * alturaItem
+    const coluna = usarDuasColunas ? Math.floor(indice / porColuna) : 0
+    const linha = usarDuasColunas ? indice % porColuna : indice
+    const xBase = opcoes.x + coluna * (larguraColuna + 28)
+    const topo = opcoes.y + linha * alturaItem
     const posicao = opcoes.inicio + indice
     if (estilo.mostrarCapas) {
       desenharCapa(
         prancheta,
         item.imagem,
-        opcoes.x,
+        xBase,
         topo,
-        opcoes.capa,
-        item.circular ? opcoes.capa / 2 : 10
+        capaUsada,
+        item.circular ? capaUsada / 2 : 10
       )
     }
-    const xTexto = estilo.mostrarCapas ? opcoes.x + opcoes.capa + 28 : opcoes.x
-    const larguraTexto = opcoes.x + opcoes.largura - xTexto
-    const baseAltura = estilo.mostrarCapas ? opcoes.capa : 66
+    const xTexto = estilo.mostrarCapas ? xBase + capaUsada + 20 : xBase
+    const larguraTexto = xBase + larguraColuna - xTexto
+    const baseAltura = estilo.mostrarCapas ? capaUsada : alturaItem * 0.85
     const prefixo = estilo.mostrarPosicoes ? `${posicao + 1}. ` : ''
     const metrica = montarMetricaItem(estilo, { streams: item.streams, minutos: item.minutos })
     const linhaSecundaria =
@@ -88,21 +103,21 @@ function desenharFilaPrincipal(
       xTexto,
       topo + baseAltura * (linhaSecundaria ? 0.44 : 0.62),
       {
-        tamanho: Math.round(opcoes.capa * 0.34),
+        tamanho: Math.max(20, Math.round((capaUsada || 66) * 0.34)),
         peso: 700,
         cor: tema.texto,
         larguraMaxima: larguraTexto,
       }
     )
     if (linhaSecundaria) {
-      escrever(prancheta, linhaSecundaria, xTexto, topo + baseAltura * 0.82, {
-        tamanho: Math.round(opcoes.capa * 0.26),
+      escrever(prancheta, linhaSecundaria, xTexto, topo + baseAltura * 0.84, {
+        tamanho: Math.max(17, Math.round((capaUsada || 66) * 0.26)),
         cor: tema.textoSecundario,
         larguraMaxima: larguraTexto,
       })
     }
   })
-  return opcoes.y + quantidade * alturaItem
+  return opcoes.y + porColuna * alturaItem
 }
 
 function desenharGrafico(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
@@ -229,7 +244,11 @@ function desenharNumeros(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   const blocos: [string, string][] = []
   if (estilo.mostrarMinutos) {
     blocos.push([
-      estilo.formatoTempo === 'horas' ? 'HORAS OUVIDAS' : 'TEMPO OUVIDO',
+      estilo.formatoTempo === 'horas'
+        ? 'HORAS OUVIDAS'
+        : estilo.formatoTempo === 'minutos'
+          ? 'MINUTOS OUVIDOS'
+          : 'TEMPO OUVIDO',
       formatarTempoCapsula(capsula.totalMinutos, estilo.formatoTempo),
     ])
   }
@@ -392,14 +411,15 @@ function desenharVinil(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
       larguraMaxima: larguraTexto,
     })
   }
-  y += 176
+  y += 170
   const restantes = lista.itens.slice(1)
-  const alturaLinha = 64
-  const quantidade = quantidadeQueCabe(
-    fim - y,
-    alturaLinha,
-    Math.min(Math.max(0, estilo.limiteItens - 1), restantes.length)
+  const maxRestantes = Math.min(Math.max(0, estilo.limiteItens - 1), restantes.length)
+  const espacoLadoA = fim - y - 24
+  const alturaLinha = Math.max(
+    40,
+    Math.min(64, Math.floor(espacoLadoA / Math.max(1, maxRestantes)))
   )
+  const quantidade = quantidadeQueCabe(espacoLadoA, alturaLinha, maxRestantes)
   if (!quantidade) return
   escrever(prancheta, estilo.conteudo === 'artistas' ? 'LINEUP' : 'LADO A', xTexto, y, {
     tamanho: 24,
@@ -408,12 +428,13 @@ function desenharVinil(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
     fonte: FONTE_MONO,
   })
   restantes.slice(0, quantidade).forEach((item, indice) => {
-    const topo = y + 24 + indice * alturaLinha
+    const topo = y + 20 + indice * alturaLinha
     linhaTracejada(prancheta, xTexto, topo, larguraTexto)
-    const deslocamento = estilo.mostrarPosicoes ? 78 : 0
+    const deslocamento = estilo.mostrarPosicoes ? 74 : 0
+    const tamanhoItem = alturaLinha < 50 ? 23 : 28
     if (estilo.mostrarPosicoes) {
-      escrever(prancheta, `A${indice + 2}`, xTexto, topo + 46, {
-        tamanho: 26,
+      escrever(prancheta, `A${indice + 2}`, xTexto, topo + alturaLinha * 0.72, {
+        tamanho: tamanhoItem - 2,
         peso: 700,
         cor: tema.apagado,
         fonte: FONTE_MONO,
@@ -424,8 +445,8 @@ function desenharVinil(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
         ? montarMetricaItem(estilo, { streams: item.streams, minutos: item.minutos }, true)
         : item.subtitulo
     const textoItem = detalhe ? `${item.titulo} — ${detalhe}` : item.titulo
-    escrever(prancheta, textoItem, xTexto + deslocamento, topo + 46, {
-      tamanho: 28,
+    escrever(prancheta, textoItem, xTexto + deslocamento, topo + alturaLinha * 0.72, {
+      tamanho: tamanhoItem,
       peso: 600,
       cor: tema.texto,
       larguraMaxima: larguraTexto - deslocamento,
@@ -607,7 +628,7 @@ function desenharIngresso(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   y += 30 + tamanhoAtracao
   escrever(prancheta, atracao, xDentro, y, { tamanho: tamanhoAtracao, peso: 900, cor: tema.texto })
   const limiteCorpo = fim - alturaCanhoto - 40
-  const convidados = listaNomes.slice(1, Math.min(estilo.limiteItens, 5))
+  const convidados = listaNomes.slice(1, estilo.limiteItens)
   if (convidados.length && y + 70 < limiteCorpo) {
     y += 64
     escrever(prancheta, `com ${convidados.join(' · ')}`, xDentro, y, {

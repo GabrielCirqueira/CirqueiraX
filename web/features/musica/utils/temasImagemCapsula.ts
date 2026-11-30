@@ -487,9 +487,9 @@ export const OPCOES_FORMATO_TEMPO_CAPSULA: {
   nome: string
   exemplo: string
 }[] = [
-  { id: 'padrao', nome: 'Auto', exemplo: '12h 30min' },
-  { id: 'horas', nome: 'Horas', exemplo: '12,5h' },
-  { id: 'minutos', nome: 'Minutos', exemplo: '750 min' },
+  { id: 'padrao', nome: 'Horas + min', exemplo: '12h 30m' },
+  { id: 'horas', nome: 'Só horas', exemplo: '12,5h' },
+  { id: 'minutos', nome: 'Só minutos', exemplo: '750 min' },
 ]
 
 export const OPCOES_LIMITE_ITENS_CAPSULA: LimiteItensImagemCapsula[] = [3, 5, 8, 10]
