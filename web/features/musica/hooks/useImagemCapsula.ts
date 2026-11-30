@@ -18,6 +18,7 @@ export function usePreviaImagemCapsula(
   opcoes: OpcoesImagemCapsula,
   aberto: boolean
 ) {
+  const { formatoArquivo: _formatoArquivo, ...opcoesRenderizacao } = opcoes
   const capsula = useQuery({
     queryKey: MUSICA_QUERY_KEYS.capsulaDetalhe(opcoes.fonte, ano, mes),
     queryFn: () => obterCapsulaMusica(ano, mes, opcoes.fonte),
@@ -31,7 +32,7 @@ export function usePreviaImagemCapsula(
   const imagensProntas = chaves.length === 0 || mapaImagens.data !== undefined
 
   const previa = useQuery({
-    queryKey: MUSICA_QUERY_KEYS.imagemCapsula(ano, mes, opcoes, imagens ?? {}),
+    queryKey: MUSICA_QUERY_KEYS.imagemCapsula(ano, mes, opcoesRenderizacao, imagens ?? {}),
     queryFn: () => {
       if (!capsula.data || !imagens) throw new Error('Cápsula indisponível')
       return gerarImagemCapsula(capsula.data, imagens, opcoes)
@@ -44,6 +45,7 @@ export function usePreviaImagemCapsula(
   })
 
   return {
+    capsula: capsula.data,
     previa: previa.data,
     gerando: previa.isFetching || capsula.isLoading || (aberto && !imagensProntas),
     erro: capsula.isError || previa.isError,

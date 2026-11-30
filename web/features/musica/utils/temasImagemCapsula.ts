@@ -81,6 +81,14 @@ export type CantosImagemCapsula = 'retos' | 'arredondados' | 'redondos'
 
 export type TipografiaImagemCapsula = 'moderna' | 'classica' | 'maquina'
 
+export type ConteudoImagemCapsula = 'ambos' | 'musicas' | 'artistas'
+
+export type FormatoTempoImagemCapsula = 'padrao' | 'horas' | 'minutos'
+
+export type FormatoArquivoImagemCapsula = 'png' | 'jpeg' | 'webp'
+
+export type LimiteItensImagemCapsula = 3 | 5 | 8 | 10
+
 export interface CoresPersonalizadasCapsula {
   fundo: string
   fundoDois: string
@@ -100,12 +108,32 @@ export interface OpcoesImagemCapsula {
   granulado: boolean
   assinatura: boolean
   titulo: string
+  subtitulo: string
   qualidade: 1 | 2
   cores: CoresPersonalizadasCapsula
+  conteudo: ConteudoImagemCapsula
+  mostrarStreams: boolean
+  mostrarMinutos: boolean
+  mostrarFaixasDistintas: boolean
+  mostrarCapas: boolean
+  mostrarPosicoes: boolean
+  mostrarPeriodo: boolean
+  mostrarFonteRodape: boolean
+  limiteItens: LimiteItensImagemCapsula
+  formatoTempo: FormatoTempoImagemCapsula
+  formatoArquivo: FormatoArquivoImagemCapsula
+}
+
+export interface PredefinicaoRelatorioCapsula {
+  id: string
+  nome: string
+  descricao: string
+  aplicar: Partial<OpcoesImagemCapsula>
 }
 
 export const TITULO_PADRAO_IMAGEM_CAPSULA = 'CÁPSULA SONORA'
 export const TAMANHO_MAXIMO_TITULO_CAPSULA = 28
+export const TAMANHO_MAXIMO_SUBTITULO_CAPSULA = 36
 
 export const CORES_PERSONALIZADAS_PADRAO: CoresPersonalizadasCapsula = {
   fundo: '#14213D',
@@ -444,6 +472,122 @@ export const FONTES_IMAGEM_CAPSULA: OpcaoFonteImagemCapsula[] = [
   { id: 'youtube_music', nome: 'Só YouTube Music', descricao: 'Apenas o que tocou no YT Music' },
 ]
 
+export const OPCOES_CONTEUDO_IMAGEM_CAPSULA: {
+  id: ConteudoImagemCapsula
+  nome: string
+  descricao: string
+}[] = [
+  { id: 'ambos', nome: 'Músicas + Artistas', descricao: 'Relatório completo do mês' },
+  { id: 'musicas', nome: 'Só músicas', descricao: 'Foco exclusivo nas faixas' },
+  { id: 'artistas', nome: 'Só artistas', descricao: 'Foco exclusivo nos artistas' },
+]
+
+export const OPCOES_FORMATO_TEMPO_CAPSULA: {
+  id: FormatoTempoImagemCapsula
+  nome: string
+  exemplo: string
+}[] = [
+  { id: 'padrao', nome: 'Auto', exemplo: '12h 30min' },
+  { id: 'horas', nome: 'Horas', exemplo: '12,5h' },
+  { id: 'minutos', nome: 'Minutos', exemplo: '750 min' },
+]
+
+export const OPCOES_LIMITE_ITENS_CAPSULA: LimiteItensImagemCapsula[] = [3, 5, 8, 10]
+
+const FORMATO_ARQUIVO_PADRAO: {
+  id: FormatoArquivoImagemCapsula
+  nome: string
+  extensao: string
+  mime: string
+  descricao: string
+} = {
+  id: 'png',
+  nome: 'PNG',
+  extensao: 'png',
+  mime: 'image/png',
+  descricao: 'Sem perda',
+}
+
+export const OPCOES_FORMATO_ARQUIVO_CAPSULA: {
+  id: FormatoArquivoImagemCapsula
+  nome: string
+  extensao: string
+  mime: string
+  descricao: string
+}[] = [
+  FORMATO_ARQUIVO_PADRAO,
+  { id: 'jpeg', nome: 'JPG', extensao: 'jpg', mime: 'image/jpeg', descricao: 'Leve p/ redes' },
+  { id: 'webp', nome: 'WebP', extensao: 'webp', mime: 'image/webp', descricao: 'Ultra leve' },
+]
+
+export const PREDEFINICOES_RELATORIO_CAPSULA: PredefinicaoRelatorioCapsula[] = [
+  {
+    id: 'completo',
+    nome: 'Completo',
+    descricao: 'Músicas, artistas e métricas',
+    aplicar: {
+      conteudo: 'ambos',
+      mostrarStreams: true,
+      mostrarMinutos: true,
+      mostrarFaixasDistintas: true,
+      mostrarCapas: true,
+      mostrarPosicoes: true,
+      mostrarPeriodo: true,
+      limiteItens: 5,
+    },
+  },
+  {
+    id: 'so_musicas',
+    nome: 'Top músicas',
+    descricao: 'Somente faixas mais ouvidas',
+    aplicar: {
+      conteudo: 'musicas',
+      mostrarStreams: true,
+      mostrarMinutos: true,
+      mostrarCapas: true,
+      mostrarPosicoes: true,
+      limiteItens: 8,
+    },
+  },
+  {
+    id: 'so_artistas',
+    nome: 'Top artistas',
+    descricao: 'Somente artistas mais ouvidos',
+    aplicar: {
+      conteudo: 'artistas',
+      mostrarStreams: true,
+      mostrarMinutos: true,
+      mostrarCapas: true,
+      mostrarPosicoes: true,
+      limiteItens: 8,
+    },
+  },
+  {
+    id: 'so_streams',
+    nome: 'Só streams',
+    descricao: 'Reproduções sem minutos',
+    aplicar: {
+      conteudo: 'ambos',
+      mostrarStreams: true,
+      mostrarMinutos: false,
+      mostrarFaixasDistintas: false,
+    },
+  },
+  {
+    id: 'minimalista',
+    nome: 'Limpo',
+    descricao: 'Sem números nem marca d’água',
+    aplicar: {
+      mostrarStreams: false,
+      mostrarMinutos: false,
+      mostrarFaixasDistintas: false,
+      assinatura: false,
+      mostrarFonteRodape: false,
+      mostrarPosicoes: false,
+    },
+  },
+]
+
 const TEMA_PADRAO_POR_FONTE: Record<FonteMusica, IdTemaImagemCapsula> = {
   todas: 'misto',
   spotify: 'spotify',
@@ -463,8 +607,20 @@ export function opcoesPadraoImagemCapsula(fonte: FonteMusica): OpcoesImagemCapsu
     granulado: false,
     assinatura: true,
     titulo: TITULO_PADRAO_IMAGEM_CAPSULA,
+    subtitulo: '',
     qualidade: 1,
     cores: CORES_PERSONALIZADAS_PADRAO,
+    conteudo: 'ambos',
+    mostrarStreams: true,
+    mostrarMinutos: true,
+    mostrarFaixasDistintas: true,
+    mostrarCapas: true,
+    mostrarPosicoes: true,
+    mostrarPeriodo: true,
+    mostrarFonteRodape: true,
+    limiteItens: 5,
+    formatoTempo: 'padrao',
+    formatoArquivo: 'png',
   }
 }
 
@@ -487,10 +643,18 @@ export function familiaTipografiaCapsula(id: TipografiaImagemCapsula): string {
   )
 }
 
+export function buscarInfoFormatoArquivoCapsula(formato: FormatoArquivoImagemCapsula) {
+  return (
+    OPCOES_FORMATO_ARQUIVO_CAPSULA.find((item) => item.id === formato) ?? FORMATO_ARQUIVO_PADRAO
+  )
+}
+
 export function nomeArquivoImagemCapsula(
   ano: number,
   mes: number,
-  opcoes: OpcoesImagemCapsula
+  opcoes: OpcoesImagemCapsula,
+  formatoArquivo: FormatoArquivoImagemCapsula = opcoes.formatoArquivo
 ): string {
-  return `capsula-sonora-${ano}-${String(mes).padStart(2, '0')}-${opcoes.modelo}-${opcoes.formato}.png`
+  const { extensao } = buscarInfoFormatoArquivoCapsula(formatoArquivo)
+  return `capsula-sonora-${ano}-${String(mes).padStart(2, '0')}-${opcoes.modelo}-${opcoes.formato}.${extensao}`
 }

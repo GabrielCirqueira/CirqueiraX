@@ -1,3 +1,4 @@
+import { addToast } from '@/shared/components/ui/toaster'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import {
   Box,
@@ -23,34 +24,60 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Copy,
   Download,
+  FileText,
   ImageIcon,
+  Instagram,
+  MessageCircle,
+  Palette,
   RotateCcw,
   Share2,
+  SlidersHorizontal,
+  Sparkles,
+  Type,
   X,
 } from 'lucide-react'
 import { type ReactNode, memo, useDeferredValue, useState } from 'react'
 import { useCapsulasMusica, useFonteMusica, usePreviaImagemCapsula } from '../hooks'
 import type { FonteMusica } from '../types'
 import {
+  type ConteudoImagemCapsula,
   type CoresPersonalizadasCapsula,
   FONTES_IMAGEM_CAPSULA,
   FORMATOS_IMAGEM_CAPSULA,
+  type FormatoArquivoImagemCapsula,
+  type FormatoTempoImagemCapsula,
+  type LimiteItensImagemCapsula,
   MODELOS_IMAGEM_CAPSULA,
   OPCOES_CANTOS_IMAGEM_CAPSULA,
+  OPCOES_CONTEUDO_IMAGEM_CAPSULA,
+  OPCOES_FORMATO_ARQUIVO_CAPSULA,
+  OPCOES_FORMATO_TEMPO_CAPSULA,
   OPCOES_FUNDO_IMAGEM_CAPSULA,
+  OPCOES_LIMITE_ITENS_CAPSULA,
   OPCOES_TIPOGRAFIA_IMAGEM_CAPSULA,
   type OpcoesImagemCapsula,
+  PREDEFINICOES_RELATORIO_CAPSULA,
+  TAMANHO_MAXIMO_SUBTITULO_CAPSULA,
   TAMANHO_MAXIMO_TITULO_CAPSULA,
   TEMAS_IMAGEM_CAPSULA,
+  abrirCompartilhamentoWhatsapp,
   atribuicaoFonteMusica,
   baixarImagem,
   buscarFormatoImagemCapsula,
+  buscarInfoFormatoArquivoCapsula,
   compartilharImagem,
+  converterImagemParaFormato,
+  copiarImagemParaAreaTransferencia,
   montarTemaPersonalizado,
+  montarTextoResumoCapsula,
   nomeArquivoImagemCapsula,
   opcoesPadraoImagemCapsula,
+  podeCompartilharArquivoNativo,
 } from '../utils'
+
+type AbaPersonalizacaoCapsula = 'filtros' | 'visual' | 'formato'
 
 const LARGURA_DESKTOP = '(min-width: 768px)'
 const CHAVE_PREFERENCIAS = 'cirqueirax:musica:imagem-capsula'
@@ -64,6 +91,31 @@ const OPCOES_QUALIDADE: { id: 1 | 2; nome: string }[] = [
   { id: 1, nome: 'Normal' },
   { id: 2, nome: 'Alta (2×)' },
 ]
+const ABAS_PERSONALIZACAO: {
+  id: AbaPersonalizacaoCapsula
+  rotulo: string
+  icone: typeof SlidersHorizontal
+}[] = [
+  { id: 'filtros', rotulo: 'Filtros', icone: SlidersHorizontal },
+  { id: 'visual', rotulo: 'Visual', icone: Palette },
+  { id: 'formato', rotulo: 'Tamanho', icone: Type },
+]
+
+function ehConteudoValido(valor: unknown): valor is ConteudoImagemCapsula {
+  return valor === 'ambos' || valor === 'musicas' || valor === 'artistas'
+}
+
+function ehFormatoTempoValido(valor: unknown): valor is FormatoTempoImagemCapsula {
+  return valor === 'padrao' || valor === 'horas' || valor === 'minutos'
+}
+
+function ehFormatoArquivoValido(valor: unknown): valor is FormatoArquivoImagemCapsula {
+  return valor === 'png' || valor === 'jpeg' || valor === 'webp'
+}
+
+function ehLimiteItensValido(valor: unknown): valor is LimiteItensImagemCapsula {
+  return valor === 3 || valor === 5 || valor === 8 || valor === 10
+}
 
 function carregarPreferencias(fonte: FonteMusica): OpcoesImagemCapsula {
   const padrao = opcoesPadraoImagemCapsula(fonte)
@@ -81,6 +133,43 @@ function carregarPreferencias(fonte: FonteMusica): OpcoesImagemCapsula {
       modelo: modeloValido ? mesclado.modelo : padrao.modelo,
       qualidade: mesclado.qualidade === 2 ? 2 : 1,
       titulo: typeof mesclado.titulo === 'string' ? mesclado.titulo : padrao.titulo,
+      subtitulo: typeof mesclado.subtitulo === 'string' ? mesclado.subtitulo : padrao.subtitulo,
+      conteudo: ehConteudoValido(mesclado.conteudo) ? mesclado.conteudo : padrao.conteudo,
+      formatoTempo: ehFormatoTempoValido(mesclado.formatoTempo)
+        ? mesclado.formatoTempo
+        : padrao.formatoTempo,
+      formatoArquivo: ehFormatoArquivoValido(mesclado.formatoArquivo)
+        ? mesclado.formatoArquivo
+        : padrao.formatoArquivo,
+      limiteItens: ehLimiteItensValido(mesclado.limiteItens)
+        ? mesclado.limiteItens
+        : padrao.limiteItens,
+      mostrarStreams:
+        typeof mesclado.mostrarStreams === 'boolean'
+          ? mesclado.mostrarStreams
+          : padrao.mostrarStreams,
+      mostrarMinutos:
+        typeof mesclado.mostrarMinutos === 'boolean'
+          ? mesclado.mostrarMinutos
+          : padrao.mostrarMinutos,
+      mostrarFaixasDistintas:
+        typeof mesclado.mostrarFaixasDistintas === 'boolean'
+          ? mesclado.mostrarFaixasDistintas
+          : padrao.mostrarFaixasDistintas,
+      mostrarCapas:
+        typeof mesclado.mostrarCapas === 'boolean' ? mesclado.mostrarCapas : padrao.mostrarCapas,
+      mostrarPosicoes:
+        typeof mesclado.mostrarPosicoes === 'boolean'
+          ? mesclado.mostrarPosicoes
+          : padrao.mostrarPosicoes,
+      mostrarPeriodo:
+        typeof mesclado.mostrarPeriodo === 'boolean'
+          ? mesclado.mostrarPeriodo
+          : padrao.mostrarPeriodo,
+      mostrarFonteRodape:
+        typeof mesclado.mostrarFonteRodape === 'boolean'
+          ? mesclado.mostrarFonteRodape
+          : padrao.mostrarFonteRodape,
     }
   } catch {
     return padrao
@@ -146,13 +235,21 @@ function ModalImagemCapsula({
   const { fonte } = useFonteMusica()
   const [periodo, setPeriodo] = useState({ ano: anoInicial, mes: mesInicial })
   const [opcoes, setOpcoes] = useState<OpcoesImagemCapsula>(() => carregarPreferencias(fonte))
+  const [abaAtiva, setAbaAtiva] = useState<AbaPersonalizacaoCapsula>('filtros')
+  const [imagemCopiada, setImagemCopiada] = useState(false)
   const opcoesAdiadas = useDeferredValue(opcoes)
   const isDesktop = useMediaQuery(LARGURA_DESKTOP)
   const { ano, mes } = periodo
-  const { previa, gerando, erro, semDados } = usePreviaImagemCapsula(ano, mes, opcoesAdiadas, true)
-  const nomeArquivo = nomeArquivoImagemCapsula(ano, mes, opcoes)
+  const { capsula, previa, gerando, erro, semDados } = usePreviaImagemCapsula(
+    ano,
+    mes,
+    opcoesAdiadas,
+    true
+  )
   const formato = buscarFormatoImagemCapsula(opcoes.formato)
+  const infoArquivo = buscarInfoFormatoArquivoCapsula(opcoes.formatoArquivo)
   const temaPersonalizado = montarTemaPersonalizado(opcoes.cores)
+  const suportaCompartilhamentoNativo = podeCompartilharArquivoNativo()
 
   function alterar(parcial: Partial<OpcoesImagemCapsula>) {
     setOpcoes((anteriores) => {
@@ -172,12 +269,156 @@ function ModalImagemCapsula({
     setOpcoes(padrao)
   }
 
-  const compartilhar = useMutation({
-    mutationFn: async () => (previa ? compartilharImagem(previa.blob, nomeArquivo) : false),
-    onSuccess: (compartilhou) => {
-      if (!compartilhou && previa) baixarImagem(previa.url, nomeArquivo)
+  const baixar = useMutation({
+    mutationFn: async (formatoEscolhido: FormatoArquivoImagemCapsula) => {
+      if (!previa) return
+      const convertida = await converterImagemParaFormato(previa, formatoEscolhido)
+      const arquivo = nomeArquivoImagemCapsula(ano, mes, opcoes, formatoEscolhido)
+      baixarImagem(convertida.url, arquivo)
+      return buscarInfoFormatoArquivoCapsula(formatoEscolhido).nome
+    },
+    onSuccess: (nomeFormato) => {
+      if (!nomeFormato) return
+      addToast({
+        title: `Imagem baixada em ${nomeFormato}`,
+        type: 'success',
+      })
+    },
+    onError: () => {
+      addToast({
+        title: 'Não foi possível exportar a imagem',
+        type: 'error',
+      })
     },
   })
+
+  const copiarImagem = useMutation({
+    mutationFn: async () => {
+      if (!previa) return false
+      return copiarImagemParaAreaTransferencia(previa.blob)
+    },
+    onSuccess: (copiou) => {
+      if (!copiou) {
+        addToast({
+          title: 'Seu navegador não permite copiar imagens diretamente',
+          description: 'Use o botão Baixar para salvar o arquivo.',
+          type: 'info',
+        })
+        return
+      }
+      setImagemCopiada(true)
+      window.setTimeout(() => setImagemCopiada(false), 2000)
+      addToast({
+        title: 'Imagem copiada',
+        description: 'Cole direto no WhatsApp, Instagram ou onde preferir.',
+        type: 'success',
+      })
+    },
+    onError: () => {
+      addToast({
+        title: 'Não foi possível copiar a imagem',
+        type: 'error',
+      })
+    },
+  })
+
+  const compartilharNativo = useMutation({
+    mutationFn: async () => {
+      if (!previa) return false
+      const convertida = await converterImagemParaFormato(previa, opcoes.formatoArquivo)
+      const arquivo = nomeArquivoImagemCapsula(ano, mes, opcoes, opcoes.formatoArquivo)
+      const texto = capsula ? montarTextoResumoCapsula(capsula, opcoes) : undefined
+      return compartilharImagem(convertida.blob, arquivo, opcoes.formatoArquivo, texto)
+    },
+    onSuccess: (compartilhou) => {
+      if (!compartilhou) {
+        baixar.mutate(opcoes.formatoArquivo)
+      }
+    },
+  })
+
+  const compartilharWhatsapp = useMutation({
+    mutationFn: async () => {
+      if (!previa) return
+      const texto = capsula ? montarTextoResumoCapsula(capsula, opcoes) : 'Minha Cápsula Sonora'
+      const formatoEnvio: FormatoArquivoImagemCapsula =
+        opcoes.formatoArquivo === 'webp' ? 'jpeg' : opcoes.formatoArquivo
+      const convertida = await converterImagemParaFormato(previa, formatoEnvio)
+      const arquivo = nomeArquivoImagemCapsula(ano, mes, opcoes, formatoEnvio)
+      try {
+        const nativo = await compartilharImagem(convertida.blob, arquivo, formatoEnvio, texto)
+        if (nativo) return 'nativo'
+      } catch {
+        return 'cancelado'
+      }
+      const copiou = await copiarImagemParaAreaTransferencia(previa.blob).catch(() => false)
+      if (!copiou) {
+        baixarImagem(convertida.url, arquivo)
+      }
+      abrirCompartilhamentoWhatsapp(texto)
+      return copiou ? 'copiado' : 'baixado'
+    },
+    onSuccess: (resultado) => {
+      if (resultado === 'copiado') {
+        addToast({
+          title: 'WhatsApp aberto e imagem copiada',
+          description: 'Aperte Ctrl+V na conversa para enviar a imagem junto.',
+          type: 'success',
+        })
+      } else if (resultado === 'baixado') {
+        addToast({
+          title: 'WhatsApp aberto e imagem baixada',
+          description: 'Anexe o arquivo salvo na conversa.',
+          type: 'info',
+        })
+      }
+    },
+  })
+
+  const compartilharInstagram = useMutation({
+    mutationFn: async () => {
+      if (!previa) return
+      const texto = capsula ? montarTextoResumoCapsula(capsula, opcoes) : 'Minha Cápsula Sonora'
+      const convertida = await converterImagemParaFormato(previa, 'jpeg')
+      const arquivo = nomeArquivoImagemCapsula(ano, mes, opcoes, 'jpeg')
+      try {
+        const nativo = await compartilharImagem(convertida.blob, arquivo, 'jpeg', texto)
+        if (nativo) return 'nativo'
+      } catch {
+        return 'cancelado'
+      }
+      baixarImagem(convertida.url, arquivo)
+      await navigator.clipboard?.writeText(texto).catch(() => undefined)
+      return 'pronto'
+    },
+    onSuccess: (resultado) => {
+      if (resultado === 'pronto') {
+        addToast({
+          title: 'Pronto para o Instagram',
+          description: 'Imagem JPG baixada e legenda copiada para colar no Story ou Feed.',
+          type: 'success',
+        })
+      }
+    },
+  })
+
+  async function copiarResumoTexto() {
+    if (!capsula) return
+    const texto = montarTextoResumoCapsula(capsula, opcoes)
+    try {
+      await navigator.clipboard.writeText(texto)
+      addToast({
+        title: 'Resumo mensal copiado',
+        description: 'Cole no WhatsApp, Instagram ou X.',
+        type: 'success',
+      })
+    } catch {
+      addToast({
+        title: 'Não foi possível copiar o texto',
+        type: 'error',
+      })
+    }
+  }
 
   return (
     <Dialog.Root
@@ -197,7 +438,7 @@ function ModalImagemCapsula({
             border="1px solid"
             borderColor="cirqueira.musica.cartaoElevado"
             borderRadius={{ base: 0, md: '12px' }}
-            maxW={{ base: 'full', md: '1040px' }}
+            maxW={{ base: 'full', md: '1080px' }}
             maxH={{ base: '100dvh', md: '92vh' }}
             fontFamily="inter"
           >
@@ -205,7 +446,7 @@ function ModalImagemCapsula({
               <HStack justify="space-between" w="full" gap={3} align="flex-start">
                 <VStack align="flex-start" gap={2} minW={0}>
                   <Dialog.Title fontSize="md" fontWeight="bold">
-                    Sua Cápsula em imagem
+                    Relatório Mensal em Imagem
                   </Dialog.Title>
                   <SeletorMesImagem
                     ano={ano}
@@ -226,7 +467,7 @@ function ModalImagemCapsula({
               </HStack>
             </Dialog.Header>
             <Dialog.Body px={{ base: 4, md: 6 }} pb={{ base: 4, md: 6 }} overflowY="auto">
-              <Grid templateColumns={{ base: '1fr', md: 'minmax(0, 1fr) 380px' }} gap={6}>
+              <Grid templateColumns={{ base: '1fr', md: 'minmax(0, 1fr) 410px' }} gap={6}>
                 <VStack
                   gap={3}
                   align="stretch"
@@ -239,14 +480,14 @@ function ModalImagemCapsula({
                     bg="cirqueira.musica.fundo"
                     borderRadius="8px"
                     p={3}
-                    minH={{ base: '320px', md: '480px' }}
+                    minH={{ base: '300px', md: '460px' }}
                   >
                     {previa ? (
                       <Image
                         src={previa.url}
                         alt="Prévia da Cápsula Sonora"
                         maxW="full"
-                        maxH={{ base: '55dvh', md: '68vh' }}
+                        maxH={{ base: '50dvh', md: '62vh' }}
                         aspectRatio={`${formato.largura} / ${formato.altura}`}
                         borderRadius="6px"
                         opacity={gerando ? 0.5 : 1}
@@ -266,6 +507,57 @@ function ModalImagemCapsula({
                       Nada tocou nessa fonte neste mês. Escolha outra fonte ou outro mês.
                     </Text>
                   )}
+
+                  <HStack justify="space-between" align="center" gap={2} wrap="wrap">
+                    <HStack gap={1}>
+                      {OPCOES_FORMATO_ARQUIVO_CAPSULA.map((item) => (
+                        <Button
+                          key={item.id}
+                          size="xs"
+                          borderRadius="full"
+                          px={3}
+                          fontSize="2xs"
+                          fontWeight="bold"
+                          bg={
+                            opcoes.formatoArquivo === item.id
+                              ? 'cirqueira.musica.cartaoElevado'
+                              : 'transparent'
+                          }
+                          color={
+                            opcoes.formatoArquivo === item.id
+                              ? 'cirqueira.musica.textoPrincipal'
+                              : 'cirqueira.musica.textoSecundario'
+                          }
+                          border="1px solid"
+                          borderColor={
+                            opcoes.formatoArquivo === item.id
+                              ? 'cirqueira.musica.verde'
+                              : 'cirqueira.musica.cartaoElevado'
+                          }
+                          onClick={() => alterar({ formatoArquivo: item.id })}
+                        >
+                          {item.nome}
+                        </Button>
+                      ))}
+                    </HStack>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      borderRadius="full"
+                      color="cirqueira.musica.textoSecundario"
+                      _hover={{
+                        color: 'cirqueira.musica.textoPrincipal',
+                        bg: 'cirqueira.musica.cartaoElevado',
+                      }}
+                      disabled={!previa || gerando}
+                      loading={copiarImagem.isPending}
+                      onClick={() => copiarImagem.mutate()}
+                    >
+                      {imagemCopiada ? <Check size={13} /> : <Copy size={13} />}
+                      {imagemCopiada ? 'Copiada!' : 'Copiar imagem'}
+                    </Button>
+                  </HStack>
+
                   <HStack gap={2}>
                     <Button
                       flex={1}
@@ -274,211 +566,526 @@ function ModalImagemCapsula({
                       variant="outline"
                       borderColor="cirqueira.musica.cartaoElevado"
                       color="cirqueira.musica.textoPrincipal"
+                      _hover={{ bg: 'cirqueira.musica.cartaoElevado' }}
                       disabled={!previa || gerando}
-                      onClick={() => previa && baixarImagem(previa.url, nomeArquivo)}
+                      loading={baixar.isPending}
+                      onClick={() => baixar.mutate(opcoes.formatoArquivo)}
                     >
-                      <Download size={14} /> Baixar PNG
+                      <Download size={14} /> Baixar {infoArquivo.nome}
                     </Button>
-                    <Button
-                      flex={1}
-                      size="sm"
-                      borderRadius="full"
-                      bg="cirqueira.musica.verde"
-                      color="cirqueira.musica.fundo"
-                      disabled={!previa || gerando}
-                      onClick={() => compartilhar.mutate()}
-                      loading={compartilhar.isPending}
-                    >
-                      <Share2 size={14} /> Compartilhar
-                    </Button>
+
+                    <Menu.Root positioning={{ placement: 'top-end' }}>
+                      <Menu.Trigger asChild>
+                        <Button
+                          flex={1}
+                          size="sm"
+                          borderRadius="full"
+                          bg="cirqueira.musica.verde"
+                          color="cirqueira.musica.fundo"
+                          _hover={{ opacity: 0.92 }}
+                          disabled={!previa || gerando}
+                          loading={
+                            compartilharNativo.isPending ||
+                            compartilharWhatsapp.isPending ||
+                            compartilharInstagram.isPending
+                          }
+                        >
+                          <Share2 size={14} /> Compartilhar <ChevronDown size={14} />
+                        </Button>
+                      </Menu.Trigger>
+                      <Portal>
+                        <Menu.Positioner>
+                          <Menu.Content
+                            data-theme="dark"
+                            minW="250px"
+                            p={1.5}
+                            bg="cirqueira.musica.cartao"
+                            border="1px solid"
+                            borderColor="cirqueira.musica.cartaoElevado"
+                            borderRadius="10px"
+                            boxShadow="xl"
+                            fontFamily="inter"
+                          >
+                            {suportaCompartilhamentoNativo && (
+                              <Menu.Item
+                                value="nativo"
+                                fontSize="xs"
+                                color="cirqueira.musica.textoPrincipal"
+                                borderRadius="6px"
+                                cursor="pointer"
+                                _highlighted={{ bg: 'cirqueira.musica.cartaoElevado' }}
+                                onClick={() => compartilharNativo.mutate()}
+                              >
+                                <Share2 size={14} />
+                                <VStack align="flex-start" gap={0} flex={1}>
+                                  <Text fontWeight="bold">Compartilhar no aparelho</Text>
+                                  <Text fontSize="2xs" color="cirqueira.musica.textoSecundario">
+                                    WhatsApp, Instagram Stories, Telegram…
+                                  </Text>
+                                </VStack>
+                              </Menu.Item>
+                            )}
+                            <Menu.Item
+                              value="whatsapp"
+                              fontSize="xs"
+                              color="cirqueira.musica.textoPrincipal"
+                              borderRadius="6px"
+                              cursor="pointer"
+                              _highlighted={{ bg: 'cirqueira.musica.cartaoElevado' }}
+                              onClick={() => compartilharWhatsapp.mutate()}
+                            >
+                              <MessageCircle size={14} />
+                              <VStack align="flex-start" gap={0} flex={1}>
+                                <Text fontWeight="bold">Enviar no WhatsApp</Text>
+                                <Text fontSize="2xs" color="cirqueira.musica.textoSecundario">
+                                  Copia a imagem e abre o resumo no Zap
+                                </Text>
+                              </VStack>
+                            </Menu.Item>
+                            <Menu.Item
+                              value="instagram"
+                              fontSize="xs"
+                              color="cirqueira.musica.textoPrincipal"
+                              borderRadius="6px"
+                              cursor="pointer"
+                              _highlighted={{ bg: 'cirqueira.musica.cartaoElevado' }}
+                              onClick={() => compartilharInstagram.mutate()}
+                            >
+                              <Instagram size={14} />
+                              <VStack align="flex-start" gap={0} flex={1}>
+                                <Text fontWeight="bold">Preparar para Instagram</Text>
+                                <Text fontSize="2xs" color="cirqueira.musica.textoSecundario">
+                                  Baixa JPG leve + copia legenda pronta
+                                </Text>
+                              </VStack>
+                            </Menu.Item>
+                            <Menu.Item
+                              value="copiar-imagem"
+                              fontSize="xs"
+                              color="cirqueira.musica.textoPrincipal"
+                              borderRadius="6px"
+                              cursor="pointer"
+                              _highlighted={{ bg: 'cirqueira.musica.cartaoElevado' }}
+                              onClick={() => copiarImagem.mutate()}
+                            >
+                              <Copy size={14} />
+                              <VStack align="flex-start" gap={0} flex={1}>
+                                <Text fontWeight="bold">Copiar imagem</Text>
+                                <Text fontSize="2xs" color="cirqueira.musica.textoSecundario">
+                                  Para colar direto (Ctrl+V) em chats
+                                </Text>
+                              </VStack>
+                            </Menu.Item>
+                            <Menu.Item
+                              value="copiar-texto"
+                              fontSize="xs"
+                              color="cirqueira.musica.textoPrincipal"
+                              borderRadius="6px"
+                              cursor="pointer"
+                              _highlighted={{ bg: 'cirqueira.musica.cartaoElevado' }}
+                              onClick={() => void copiarResumoTexto()}
+                            >
+                              <FileText size={14} />
+                              <VStack align="flex-start" gap={0} flex={1}>
+                                <Text fontWeight="bold">Copiar resumo em texto</Text>
+                                <Text fontSize="2xs" color="cirqueira.musica.textoSecundario">
+                                  Relatório filtrado pronto para colar
+                                </Text>
+                              </VStack>
+                            </Menu.Item>
+                          </Menu.Content>
+                        </Menu.Positioner>
+                      </Portal>
+                    </Menu.Root>
                   </HStack>
+
                   <Text fontSize="2xs" color="cirqueira.musica.textoSecundario">
-                    {formato.descricao}
-                    {opcoes.qualidade === 2 ? ' · exportada em alta (2×)' : ''}. As capas aparecem
-                    inteiras e a imagem leva a atribuição da fonte (
-                    {atribuicaoFonteMusica(opcoes.fonte)}), como pedem as regras das marcas.
+                    {formato.descricao} · {infoArquivo.nome} ({infoArquivo.descricao})
+                    {opcoes.qualidade === 2 ? ' · Alta (2×)' : ''}
+                    {opcoes.mostrarFonteRodape ? ` · ${atribuicaoFonteMusica(opcoes.fonte)}` : ''}.
                   </Text>
                 </VStack>
 
-                <VStack gap={5} align="stretch">
-                  <GrupoOpcoes titulo="Dados">
-                    <VStack gap={1.5} align="stretch">
-                      {FONTES_IMAGEM_CAPSULA.map((opcao) => (
-                        <OpcaoDescrita
-                          key={opcao.id}
-                          titulo={opcao.nome}
-                          descricao={opcao.descricao}
-                          ativo={opcoes.fonte === opcao.id}
-                          aoEscolher={() => alterar({ fonte: opcao.id })}
-                        />
-                      ))}
-                    </VStack>
-                  </GrupoOpcoes>
-                  <GrupoOpcoes titulo="Tamanho">
-                    <SimpleGrid columns={{ base: 2, sm: 3 }} gap={1.5}>
-                      {FORMATOS_IMAGEM_CAPSULA.map((opcao) => (
-                        <OpcaoDescrita
-                          key={opcao.id}
-                          titulo={opcao.nome}
-                          descricao={opcao.descricao}
-                          ativo={opcoes.formato === opcao.id}
-                          aoEscolher={() => alterar({ formato: opcao.id })}
-                        />
-                      ))}
-                    </SimpleGrid>
-                    <OpcoesCurtas
-                      opcoes={OPCOES_QUALIDADE}
-                      ativo={opcoes.qualidade}
-                      aoEscolher={(qualidade) => alterar({ qualidade })}
-                    />
-                  </GrupoOpcoes>
-                  <GrupoOpcoes titulo="Modelo">
-                    <SimpleGrid columns={2} gap={1.5}>
-                      {MODELOS_IMAGEM_CAPSULA.map((modelo) => (
-                        <OpcaoDescrita
-                          key={modelo.id}
-                          titulo={modelo.nome}
-                          descricao={modelo.descricao}
-                          ativo={opcoes.modelo === modelo.id}
-                          aoEscolher={() => alterar({ modelo: modelo.id })}
-                        />
-                      ))}
-                    </SimpleGrid>
-                  </GrupoOpcoes>
-                  <GrupoOpcoes titulo="Tema">
-                    <SimpleGrid columns={{ base: 5, sm: 6 }} gap={2}>
-                      {[...TEMAS_IMAGEM_CAPSULA, temaPersonalizado].map((tema) => (
-                        <VStack
-                          key={tema.id}
-                          as="button"
-                          gap={1}
-                          onClick={() => alterar({ tema: tema.id })}
-                          cursor="pointer"
-                          aria-label={`Tema ${tema.nome}`}
+                <VStack gap={4} align="stretch">
+                  <HStack
+                    p={1}
+                    borderRadius="10px"
+                    bg="cirqueira.musica.fundo"
+                    border="1px solid"
+                    borderColor="cirqueira.musica.cartaoElevado"
+                    gap={1}
+                  >
+                    {ABAS_PERSONALIZACAO.map((aba) => {
+                      const Icone = aba.icone
+                      const ativa = abaAtiva === aba.id
+                      return (
+                        <Button
+                          key={aba.id}
+                          flex={1}
+                          size="xs"
+                          h="32px"
+                          borderRadius="8px"
+                          fontSize="xs"
+                          fontWeight="bold"
+                          bg={ativa ? 'cirqueira.musica.cartaoElevado' : 'transparent'}
+                          color={
+                            ativa
+                              ? 'cirqueira.musica.textoPrincipal'
+                              : 'cirqueira.musica.textoSecundario'
+                          }
+                          border="1px solid"
+                          borderColor={ativa ? 'cirqueira.musica.verde' : 'transparent'}
+                          _hover={{ color: 'cirqueira.musica.textoPrincipal' }}
+                          onClick={() => setAbaAtiva(aba.id)}
                         >
-                          <Center
-                            boxSize="40px"
-                            borderRadius="full"
-                            border="2px solid"
-                            borderColor={
-                              opcoes.tema === tema.id
-                                ? 'cirqueira.musica.verde'
-                                : 'cirqueira.musica.cartaoElevado'
-                            }
-                            transition="border-color 0.2s ease, transform 0.2s ease"
-                            _hover={{ transform: 'scale(1.06)' }}
-                            bgImage={`linear-gradient(135deg, ${tema.fundo[0]} 0%, ${tema.fundo[tema.fundo.length - 1]} 55%, ${tema.destaque} 55%, ${tema.destaqueDois} 100%)`}
-                          >
-                            {opcoes.tema === tema.id && <Check size={16} color={tema.texto} />}
-                          </Center>
-                          <Text
-                            fontSize="2xs"
-                            color={
-                              opcoes.tema === tema.id
-                                ? 'cirqueira.musica.textoPrincipal'
-                                : 'cirqueira.musica.textoSecundario'
-                            }
-                            lineClamp={1}
-                          >
-                            {tema.nome}
-                          </Text>
-                        </VStack>
-                      ))}
-                    </SimpleGrid>
-                    {opcoes.tema === 'personalizado' && (
-                      <SimpleGrid columns={4} gap={2} pt={1}>
-                        {NOMES_CORES.map((cor) => (
-                          <VStack key={cor.chave} gap={1}>
-                            <Box
-                              as="label"
-                              boxSize="40px"
-                              borderRadius="10px"
+                          <Icone size={13} /> {aba.rotulo}
+                        </Button>
+                      )
+                    })}
+                  </HStack>
+
+                  {abaAtiva === 'filtros' && (
+                    <VStack gap={5} align="stretch">
+                      <GrupoOpcoes titulo="Atalhos de relatório">
+                        <HStack gap={1.5} wrap="wrap">
+                          {PREDEFINICOES_RELATORIO_CAPSULA.map((preset) => (
+                            <Button
+                              key={preset.id}
+                              size="xs"
+                              borderRadius="full"
+                              px={3}
+                              fontSize="2xs"
+                              fontWeight="semibold"
+                              bg="cirqueira.musica.fundo"
+                              color="cirqueira.musica.textoPrincipal"
                               border="1px solid"
                               borderColor="cirqueira.musica.cartaoElevado"
-                              bg={opcoes.cores[cor.chave]}
-                              cursor="pointer"
-                              overflow="hidden"
-                              position="relative"
+                              _hover={{
+                                borderColor: 'cirqueira.musica.verde',
+                                bg: 'cirqueira.musica.cartaoElevado',
+                              }}
+                              title={preset.descricao}
+                              onClick={() => alterar(preset.aplicar)}
                             >
-                              <input
-                                type="color"
-                                value={opcoes.cores[cor.chave]}
-                                onChange={(evento) => alterarCor(cor.chave, evento.target.value)}
-                                aria-label={`Cor: ${cor.rotulo}`}
-                                style={{
-                                  position: 'absolute',
-                                  inset: 0,
-                                  opacity: 0,
-                                  cursor: 'pointer',
-                                }}
-                              />
-                            </Box>
-                            <Text fontSize="2xs" color="cirqueira.musica.textoSecundario">
-                              {cor.rotulo}
-                            </Text>
-                          </VStack>
-                        ))}
-                      </SimpleGrid>
-                    )}
-                  </GrupoOpcoes>
-                  <GrupoOpcoes titulo="Fundo">
-                    <SimpleGrid columns={3} gap={1.5}>
-                      {OPCOES_FUNDO_IMAGEM_CAPSULA.map((opcao) => (
-                        <OpcaoDescrita
-                          key={opcao.id}
-                          titulo={opcao.nome}
-                          descricao={opcao.descricao}
-                          ativo={opcoes.fundo === opcao.id}
-                          aoEscolher={() => alterar({ fundo: opcao.id })}
+                              <Sparkles size={11} /> {preset.nome}
+                            </Button>
+                          ))}
+                        </HStack>
+                      </GrupoOpcoes>
+
+                      <GrupoOpcoes titulo="Conteúdo do relatório">
+                        <SimpleGrid columns={3} gap={1.5}>
+                          {OPCOES_CONTEUDO_IMAGEM_CAPSULA.map((opcao) => (
+                            <OpcaoDescrita
+                              key={opcao.id}
+                              titulo={opcao.nome}
+                              descricao={opcao.descricao}
+                              ativo={opcoes.conteudo === opcao.id}
+                              aoEscolher={() => alterar({ conteudo: opcao.id })}
+                            />
+                          ))}
+                        </SimpleGrid>
+                      </GrupoOpcoes>
+
+                      <GrupoOpcoes titulo="Ativar / desativar elementos">
+                        <Box
+                          p={3}
+                          borderRadius="10px"
+                          bg="cirqueira.musica.fundo"
+                          border="1px solid"
+                          borderColor="cirqueira.musica.cartaoElevado"
+                        >
+                          <SimpleGrid columns={{ base: 1, sm: 2 }} gap={3}>
+                            <Interruptor
+                              rotulo="Número de streams"
+                              ligado={opcoes.mostrarStreams}
+                              aoAlternar={() => alterar({ mostrarStreams: !opcoes.mostrarStreams })}
+                            />
+                            <Interruptor
+                              rotulo="Minutos ouvidos"
+                              ligado={opcoes.mostrarMinutos}
+                              aoAlternar={() => alterar({ mostrarMinutos: !opcoes.mostrarMinutos })}
+                            />
+                            <Interruptor
+                              rotulo="Faixas diferentes"
+                              ligado={opcoes.mostrarFaixasDistintas}
+                              aoAlternar={() =>
+                                alterar({ mostrarFaixasDistintas: !opcoes.mostrarFaixasDistintas })
+                              }
+                            />
+                            <Interruptor
+                              rotulo="Marca d'água CirqueiraX"
+                              ligado={opcoes.assinatura}
+                              aoAlternar={() => alterar({ assinatura: !opcoes.assinatura })}
+                            />
+                            <Interruptor
+                              rotulo="Capas e fotos"
+                              ligado={opcoes.mostrarCapas}
+                              aoAlternar={() => alterar({ mostrarCapas: !opcoes.mostrarCapas })}
+                            />
+                            <Interruptor
+                              rotulo="Posições (#1, #2…)"
+                              ligado={opcoes.mostrarPosicoes}
+                              aoAlternar={() =>
+                                alterar({ mostrarPosicoes: !opcoes.mostrarPosicoes })
+                              }
+                            />
+                            <Interruptor
+                              rotulo="Mês / período no topo"
+                              ligado={opcoes.mostrarPeriodo}
+                              aoAlternar={() => alterar({ mostrarPeriodo: !opcoes.mostrarPeriodo })}
+                            />
+                            <Interruptor
+                              rotulo="Selo da fonte (rodapé)"
+                              ligado={opcoes.mostrarFonteRodape}
+                              aoAlternar={() =>
+                                alterar({ mostrarFonteRodape: !opcoes.mostrarFonteRodape })
+                              }
+                            />
+                          </SimpleGrid>
+                        </Box>
+                      </GrupoOpcoes>
+
+                      <GrupoOpcoes titulo="Quantidade no ranking">
+                        <OpcoesCurtas
+                          opcoes={OPCOES_LIMITE_ITENS_CAPSULA.map((qtd) => ({
+                            id: qtd,
+                            nome: `Top ${qtd}`,
+                          }))}
+                          ativo={opcoes.limiteItens}
+                          aoEscolher={(limiteItens) => alterar({ limiteItens })}
                         />
-                      ))}
-                    </SimpleGrid>
-                    <HStack gap={5} wrap="wrap" pt={1}>
-                      <Interruptor
-                        rotulo="Brilho"
-                        ligado={opcoes.brilho}
-                        aoAlternar={() => alterar({ brilho: !opcoes.brilho })}
-                      />
-                      <Interruptor
-                        rotulo="Textura granulada"
-                        ligado={opcoes.granulado}
-                        aoAlternar={() => alterar({ granulado: !opcoes.granulado })}
-                      />
-                    </HStack>
-                  </GrupoOpcoes>
-                  <GrupoOpcoes titulo="Letras">
-                    <OpcoesCurtas
-                      opcoes={OPCOES_TIPOGRAFIA_IMAGEM_CAPSULA}
-                      ativo={opcoes.tipografia}
-                      aoEscolher={(tipografia) => alterar({ tipografia })}
-                    />
-                    <Input
-                      size="sm"
-                      borderRadius="8px"
-                      bg="cirqueira.musica.fundo"
-                      borderColor="cirqueira.musica.cartaoElevado"
-                      color="cirqueira.musica.textoPrincipal"
-                      placeholder="Título (ex.: MEU MÊS EM MÚSICA)"
-                      maxLength={TAMANHO_MAXIMO_TITULO_CAPSULA}
-                      value={opcoes.titulo}
-                      onChange={(evento) => alterar({ titulo: evento.target.value })}
-                      aria-label="Título da imagem"
-                    />
-                  </GrupoOpcoes>
-                  <GrupoOpcoes titulo="Capas e fotos">
-                    <OpcoesCurtas
-                      opcoes={OPCOES_CANTOS_IMAGEM_CAPSULA}
-                      ativo={opcoes.cantos}
-                      aoEscolher={(cantos) => alterar({ cantos })}
-                    />
-                  </GrupoOpcoes>
-                  <GrupoOpcoes titulo="Rodapé">
-                    <Interruptor
-                      rotulo="Mostrar assinatura CirqueiraX"
-                      ligado={opcoes.assinatura}
-                      aoAlternar={() => alterar({ assinatura: !opcoes.assinatura })}
-                    />
-                  </GrupoOpcoes>
+                      </GrupoOpcoes>
+
+                      {opcoes.mostrarMinutos && (
+                        <GrupoOpcoes titulo="Formato do tempo">
+                          <OpcoesCurtas
+                            opcoes={OPCOES_FORMATO_TEMPO_CAPSULA.map((item) => ({
+                              id: item.id,
+                              nome: `${item.nome} (${item.exemplo})`,
+                            }))}
+                            ativo={opcoes.formatoTempo}
+                            aoEscolher={(formatoTempo) => alterar({ formatoTempo })}
+                          />
+                        </GrupoOpcoes>
+                      )}
+
+                      <GrupoOpcoes titulo="Fonte dos dados">
+                        <VStack gap={1.5} align="stretch">
+                          {FONTES_IMAGEM_CAPSULA.map((opcao) => (
+                            <OpcaoDescrita
+                              key={opcao.id}
+                              titulo={opcao.nome}
+                              descricao={opcao.descricao}
+                              ativo={opcoes.fonte === opcao.id}
+                              aoEscolher={() => alterar({ fonte: opcao.id })}
+                            />
+                          ))}
+                        </VStack>
+                      </GrupoOpcoes>
+                    </VStack>
+                  )}
+
+                  {abaAtiva === 'visual' && (
+                    <VStack gap={5} align="stretch">
+                      <GrupoOpcoes titulo="Modelo">
+                        <SimpleGrid columns={2} gap={1.5}>
+                          {MODELOS_IMAGEM_CAPSULA.map((modelo) => (
+                            <OpcaoDescrita
+                              key={modelo.id}
+                              titulo={modelo.nome}
+                              descricao={modelo.descricao}
+                              ativo={opcoes.modelo === modelo.id}
+                              aoEscolher={() => alterar({ modelo: modelo.id })}
+                            />
+                          ))}
+                        </SimpleGrid>
+                      </GrupoOpcoes>
+
+                      <GrupoOpcoes titulo="Tema">
+                        <SimpleGrid columns={{ base: 5, sm: 6 }} gap={2}>
+                          {[...TEMAS_IMAGEM_CAPSULA, temaPersonalizado].map((tema) => (
+                            <VStack
+                              key={tema.id}
+                              as="button"
+                              gap={1}
+                              onClick={() => alterar({ tema: tema.id })}
+                              cursor="pointer"
+                              aria-label={`Tema ${tema.nome}`}
+                            >
+                              <Center
+                                boxSize="40px"
+                                borderRadius="full"
+                                border="2px solid"
+                                borderColor={
+                                  opcoes.tema === tema.id
+                                    ? 'cirqueira.musica.verde'
+                                    : 'cirqueira.musica.cartaoElevado'
+                                }
+                                transition="border-color 0.2s ease, transform 0.2s ease"
+                                _hover={{ transform: 'scale(1.06)' }}
+                                bgImage={`linear-gradient(135deg, ${tema.fundo[0]} 0%, ${tema.fundo[tema.fundo.length - 1]} 55%, ${tema.destaque} 55%, ${tema.destaqueDois} 100%)`}
+                              >
+                                {opcoes.tema === tema.id && <Check size={16} color={tema.texto} />}
+                              </Center>
+                              <Text
+                                fontSize="2xs"
+                                color={
+                                  opcoes.tema === tema.id
+                                    ? 'cirqueira.musica.textoPrincipal'
+                                    : 'cirqueira.musica.textoSecundario'
+                                }
+                                lineClamp={1}
+                              >
+                                {tema.nome}
+                              </Text>
+                            </VStack>
+                          ))}
+                        </SimpleGrid>
+                        {opcoes.tema === 'personalizado' && (
+                          <SimpleGrid columns={4} gap={2} pt={1}>
+                            {NOMES_CORES.map((cor) => (
+                              <VStack key={cor.chave} gap={1}>
+                                <Box
+                                  as="label"
+                                  boxSize="40px"
+                                  borderRadius="10px"
+                                  border="1px solid"
+                                  borderColor="cirqueira.musica.cartaoElevado"
+                                  bg={opcoes.cores[cor.chave]}
+                                  cursor="pointer"
+                                  overflow="hidden"
+                                  position="relative"
+                                >
+                                  <Input
+                                    type="color"
+                                    value={opcoes.cores[cor.chave]}
+                                    onChange={(evento) =>
+                                      alterarCor(cor.chave, evento.target.value)
+                                    }
+                                    aria-label={`Cor: ${cor.rotulo}`}
+                                    position="absolute"
+                                    inset={0}
+                                    opacity={0}
+                                    cursor="pointer"
+                                    p={0}
+                                    border="none"
+                                  />
+                                </Box>
+                                <Text fontSize="2xs" color="cirqueira.musica.textoSecundario">
+                                  {cor.rotulo}
+                                </Text>
+                              </VStack>
+                            ))}
+                          </SimpleGrid>
+                        )}
+                      </GrupoOpcoes>
+
+                      <GrupoOpcoes titulo="Fundo">
+                        <SimpleGrid columns={3} gap={1.5}>
+                          {OPCOES_FUNDO_IMAGEM_CAPSULA.map((opcao) => (
+                            <OpcaoDescrita
+                              key={opcao.id}
+                              titulo={opcao.nome}
+                              descricao={opcao.descricao}
+                              ativo={opcoes.fundo === opcao.id}
+                              aoEscolher={() => alterar({ fundo: opcao.id })}
+                            />
+                          ))}
+                        </SimpleGrid>
+                        <HStack gap={5} wrap="wrap" pt={1}>
+                          <Interruptor
+                            rotulo="Brilho"
+                            ligado={opcoes.brilho}
+                            aoAlternar={() => alterar({ brilho: !opcoes.brilho })}
+                          />
+                          <Interruptor
+                            rotulo="Textura granulada"
+                            ligado={opcoes.granulado}
+                            aoAlternar={() => alterar({ granulado: !opcoes.granulado })}
+                          />
+                        </HStack>
+                      </GrupoOpcoes>
+
+                      <GrupoOpcoes titulo="Cantos das capas">
+                        <OpcoesCurtas
+                          opcoes={OPCOES_CANTOS_IMAGEM_CAPSULA}
+                          ativo={opcoes.cantos}
+                          aoEscolher={(cantos) => alterar({ cantos })}
+                        />
+                      </GrupoOpcoes>
+                    </VStack>
+                  )}
+
+                  {abaAtiva === 'formato' && (
+                    <VStack gap={5} align="stretch">
+                      <GrupoOpcoes titulo="Tamanho da imagem">
+                        <SimpleGrid columns={{ base: 2, sm: 3 }} gap={1.5}>
+                          {FORMATOS_IMAGEM_CAPSULA.map((opcao) => (
+                            <OpcaoDescrita
+                              key={opcao.id}
+                              titulo={opcao.nome}
+                              descricao={opcao.descricao}
+                              ativo={opcoes.formato === opcao.id}
+                              aoEscolher={() => alterar({ formato: opcao.id })}
+                            />
+                          ))}
+                        </SimpleGrid>
+                        <OpcoesCurtas
+                          opcoes={OPCOES_QUALIDADE}
+                          ativo={opcoes.qualidade}
+                          aoEscolher={(qualidade) => alterar({ qualidade })}
+                        />
+                      </GrupoOpcoes>
+
+                      <GrupoOpcoes titulo="Formato do arquivo">
+                        <SimpleGrid columns={3} gap={1.5}>
+                          {OPCOES_FORMATO_ARQUIVO_CAPSULA.map((opcao) => (
+                            <OpcaoDescrita
+                              key={opcao.id}
+                              titulo={opcao.nome}
+                              descricao={opcao.descricao}
+                              ativo={opcoes.formatoArquivo === opcao.id}
+                              aoEscolher={() => alterar({ formatoArquivo: opcao.id })}
+                            />
+                          ))}
+                        </SimpleGrid>
+                      </GrupoOpcoes>
+
+                      <GrupoOpcoes titulo="Letras e textos">
+                        <OpcoesCurtas
+                          opcoes={OPCOES_TIPOGRAFIA_IMAGEM_CAPSULA}
+                          ativo={opcoes.tipografia}
+                          aoEscolher={(tipografia) => alterar({ tipografia })}
+                        />
+                        <Input
+                          size="sm"
+                          borderRadius="8px"
+                          bg="cirqueira.musica.fundo"
+                          borderColor="cirqueira.musica.cartaoElevado"
+                          color="cirqueira.musica.textoPrincipal"
+                          placeholder="Título (ex.: MEU MÊS EM MÚSICA)"
+                          maxLength={TAMANHO_MAXIMO_TITULO_CAPSULA}
+                          value={opcoes.titulo}
+                          onChange={(evento) => alterar({ titulo: evento.target.value })}
+                          aria-label="Título da imagem"
+                        />
+                        <Input
+                          size="sm"
+                          borderRadius="8px"
+                          bg="cirqueira.musica.fundo"
+                          borderColor="cirqueira.musica.cartaoElevado"
+                          color="cirqueira.musica.textoPrincipal"
+                          placeholder="Subtítulo ou @usuário (opcional)"
+                          maxLength={TAMANHO_MAXIMO_SUBTITULO_CAPSULA}
+                          value={opcoes.subtitulo}
+                          onChange={(evento) => alterar({ subtitulo: evento.target.value })}
+                          aria-label="Subtítulo ou usuário"
+                        />
+                      </GrupoOpcoes>
+                    </VStack>
+                  )}
+
                   <Button
                     size="xs"
                     variant="ghost"
@@ -670,7 +1277,7 @@ function Interruptor({
     <Switch.Root checked={ligado} onCheckedChange={aoAlternar} colorPalette="green" size="sm">
       <Switch.HiddenInput />
       <Switch.Control />
-      <Switch.Label fontSize="xs" color="cirqueira.musica.textoSecundario">
+      <Switch.Label fontSize="xs" color="cirqueira.musica.textoPrincipal">
         {rotulo}
       </Switch.Label>
     </Switch.Root>

@@ -2,8 +2,12 @@ import type { MinutosPorDiaCapsula } from '../types'
 import {
   ALTURA_MEDIA,
   desenharCodigoBarras,
+  formatarTempoCapsula,
   larguraUtil,
   limiteInferior,
+  montarListaPrincipalCapsula,
+  montarMetricaItem,
+  montarResumoMetricas,
   numero,
   paisagem,
   plural,
@@ -21,13 +25,11 @@ import {
   quantidadeQueCabe,
   retanguloArredondado,
 } from './desenhoCapsula'
-import { formatarMinutos } from './formatadoresMusica'
 
 type IdModeloExtra = 'grafico' | 'numeros' | 'vinil' | 'revista' | 'ingresso' | 'player'
 
 type DesenharModelo = (prancheta: Prancheta, dados: DadosDesenhoCapsula) => void
 
-const MAXIMO_FILA = 4
 const COR_DISCO = '#0E0E0E'
 const COR_SULCO = 'rgba(255, 255, 255, 0.07)'
 const PROGRESSO_PLAYER = 0.68
@@ -43,48 +45,68 @@ function diasOuvindo(dias: MinutosPorDiaCapsula[]): number {
   return dias.filter((dia) => dia.minutos > 0).length
 }
 
-function desenharFilaMusicas(
+function desenharFilaPrincipal(
   prancheta: Prancheta,
   dados: DadosDesenhoCapsula,
   opcoes: { inicio: number; x: number; y: number; largura: number; limite: number; capa: number }
 ): number {
-  const { tema } = prancheta
-  const alturaItem = opcoes.capa + 24
-  const restantes = dados.capsula.topMusicas.slice(opcoes.inicio)
+  const { tema, estilo } = prancheta
+  const lista = montarListaPrincipalCapsula(estilo, dados)
+  const restantes = lista.itens.slice(opcoes.inicio)
+  const alturaItem = estilo.mostrarCapas ? opcoes.capa + 24 : 74
+  const maximoFila = Math.max(0, estilo.limiteItens - opcoes.inicio)
   const quantidade = quantidadeQueCabe(
     opcoes.limite - opcoes.y,
     alturaItem,
-    Math.min(MAXIMO_FILA, restantes.length)
+    Math.min(maximoFila, restantes.length)
   )
-  restantes.slice(0, quantidade).forEach((musica, indice) => {
+  restantes.slice(0, quantidade).forEach((item, indice) => {
     const topo = opcoes.y + indice * alturaItem
     const posicao = opcoes.inicio + indice
-    desenharCapa(prancheta, dados.capasMusicas[posicao] ?? null, opcoes.x, topo, opcoes.capa, 10)
-    const xTexto = opcoes.x + opcoes.capa + 28
-    const larguraTexto = opcoes.largura - opcoes.capa - 28
-    escrever(prancheta, `${posicao + 1}. ${musica.nomeFaixa}`, xTexto, topo + opcoes.capa * 0.45, {
-      tamanho: Math.round(opcoes.capa * 0.34),
-      peso: 700,
-      cor: tema.texto,
-      larguraMaxima: larguraTexto,
-    })
+    if (estilo.mostrarCapas) {
+      desenharCapa(
+        prancheta,
+        item.imagem,
+        opcoes.x,
+        topo,
+        opcoes.capa,
+        item.circular ? opcoes.capa / 2 : 10
+      )
+    }
+    const xTexto = estilo.mostrarCapas ? opcoes.x + opcoes.capa + 28 : opcoes.x
+    const larguraTexto = opcoes.x + opcoes.largura - xTexto
+    const baseAltura = estilo.mostrarCapas ? opcoes.capa : 66
+    const prefixo = estilo.mostrarPosicoes ? `${posicao + 1}. ` : ''
+    const metrica = montarMetricaItem(estilo, { streams: item.streams, minutos: item.minutos })
+    const linhaSecundaria =
+      estilo.conteudo === 'artistas'
+        ? metrica
+        : [item.subtitulo, metrica].filter(Boolean).join(' · ')
     escrever(
       prancheta,
-      `${musica.artistaPrincipal} · ${plural(musica.totalStreams, 'stream', 'streams')}`,
+      `${prefixo}${item.titulo}`,
       xTexto,
-      topo + opcoes.capa * 0.82,
+      topo + baseAltura * (linhaSecundaria ? 0.44 : 0.62),
       {
-        tamanho: Math.round(opcoes.capa * 0.26),
-        cor: tema.textoSecundario,
+        tamanho: Math.round(opcoes.capa * 0.34),
+        peso: 700,
+        cor: tema.texto,
         larguraMaxima: larguraTexto,
       }
     )
+    if (linhaSecundaria) {
+      escrever(prancheta, linhaSecundaria, xTexto, topo + baseAltura * 0.82, {
+        tamanho: Math.round(opcoes.capa * 0.26),
+        cor: tema.textoSecundario,
+        larguraMaxima: larguraTexto,
+      })
+    }
   })
   return opcoes.y + quantidade * alturaItem
 }
 
 function desenharGrafico(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
-  const { tema, altura, largura } = prancheta
+  const { tema, altura, largura, estilo } = prancheta
   const { capsula } = dados
   const dias = capsula.minutosPorDia
   const pico = diaDePico(dias)
@@ -93,23 +115,39 @@ function desenharGrafico(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   const util = larguraUtil(prancheta)
   let y = desenharCabecalho(prancheta, capsula.rotulo, altura >= ALTURA_MEDIA ? 150 : 110)
 
-  y += 110
-  escrever(prancheta, formatarMinutos(capsula.totalMinutos), MARGEM_IMAGEM, y, {
-    tamanho: 92,
-    peso: 800,
-    cor: tema.destaque,
-  })
-  y += 52
-  escrever(
-    prancheta,
-    `${plural(ativos, 'dia', 'dias')} ouvindo · média de ${formatarMinutos(ativos ? capsula.totalMinutos / ativos : 0)} por dia`,
-    MARGEM_IMAGEM,
-    y,
-    { tamanho: 30, cor: tema.textoSecundario, larguraMaxima: util }
-  )
+  if (estilo.mostrarMinutos || estilo.mostrarStreams || estilo.mostrarFaixasDistintas) {
+    y += 105
+    const destaqueTexto = estilo.mostrarMinutos
+      ? formatarTempoCapsula(capsula.totalMinutos, estilo.formatoTempo)
+      : estilo.mostrarStreams
+        ? plural(capsula.totalStreams, 'stream', 'streams')
+        : plural(capsula.faixasDistintas, 'faixa', 'faixas')
+    escrever(prancheta, destaqueTexto, MARGEM_IMAGEM, y, {
+      tamanho: 88,
+      peso: 800,
+      cor: tema.destaque,
+      larguraMaxima: util,
+    })
+    y += 50
+    const partesSub: string[] = [`${plural(ativos, 'dia', 'dias')} ouvindo`]
+    if (estilo.mostrarMinutos) {
+      partesSub.push(
+        `média de ${formatarTempoCapsula(ativos ? capsula.totalMinutos / ativos : 0, estilo.formatoTempo)} por dia`
+      )
+    } else if (estilo.mostrarStreams) {
+      partesSub.push(
+        `média de ${Math.round(ativos ? capsula.totalStreams / ativos : 0)} streams/dia`
+      )
+    }
+    escrever(prancheta, partesSub.join(' · '), MARGEM_IMAGEM, y, {
+      tamanho: 30,
+      cor: tema.textoSecundario,
+      larguraMaxima: util,
+    })
+  }
 
   const espacoLista = altura >= ALTURA_MEDIA && !paisagem(prancheta) ? 420 : 0
-  const topoGrafico = y + 110
+  const topoGrafico = y + 105
   const baseGrafico = Math.max(topoGrafico + 160, fim - espacoLista - 70)
   const alturaGrafico = baseGrafico - topoGrafico
   const quantidade = Math.max(1, dias.length)
@@ -118,18 +156,15 @@ function desenharGrafico(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   const maximo = Math.max(1, pico?.minutos ?? 1)
 
   if (pico) {
-    escrever(
-      prancheta,
-      `PICO: DIA ${pico.dia} · ${formatarMinutos(pico.minutos)}`,
-      MARGEM_IMAGEM,
-      topoGrafico - 30,
-      {
-        tamanho: 26,
-        peso: 700,
-        cor: tema.destaqueDois,
-        larguraMaxima: util,
-      }
-    )
+    const rotuloPico = estilo.mostrarMinutos
+      ? `PICO: DIA ${pico.dia} · ${formatarTempoCapsula(pico.minutos, estilo.formatoTempo)}`
+      : `PICO: DIA ${pico.dia}`
+    escrever(prancheta, rotuloPico, MARGEM_IMAGEM, topoGrafico - 30, {
+      tamanho: 26,
+      peso: 700,
+      cor: tema.destaqueDois,
+      larguraMaxima: util,
+    })
   }
   dias.forEach((dia, indice) => {
     const alturaBarra = Math.max(6, (dia.minutos / maximo) * alturaGrafico)
@@ -160,24 +195,30 @@ function desenharGrafico(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   if (!espacoLista) return
 
   let yLista = baseGrafico + 110
-  escrever(prancheta, 'O QUE MAIS TOCOU', MARGEM_IMAGEM, yLista, {
-    tamanho: 28,
-    peso: 700,
-    cor: tema.destaqueTres,
-  })
+  escrever(
+    prancheta,
+    estilo.conteudo === 'artistas' ? 'TOP ARTISTAS' : 'O QUE MAIS TOCOU',
+    MARGEM_IMAGEM,
+    yLista,
+    {
+      tamanho: 28,
+      peso: 700,
+      cor: tema.destaqueTres,
+    }
+  )
   yLista += 30
-  desenharFilaMusicas(prancheta, dados, {
+  desenharFilaPrincipal(prancheta, dados, {
     inicio: 0,
     x: MARGEM_IMAGEM,
     y: yLista,
     largura: util,
     limite: fim,
-    capa: 90,
+    capa: 88,
   })
 }
 
 function desenharNumeros(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
-  const { tema, altura } = prancheta
+  const { tema, altura, estilo } = prancheta
   const { capsula } = dados
   const pico = diaDePico(capsula.minutosPorDia)
   const ativos = diasOuvindo(capsula.minutosPorDia)
@@ -185,19 +226,33 @@ function desenharNumeros(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   const util = larguraUtil(prancheta)
   let y = desenharCabecalho(prancheta, capsula.rotulo, altura >= ALTURA_MEDIA ? 150 : 110)
 
-  const blocos: [string, string][] = [
-    ['MINUTOS OUVIDOS', numero(Math.round(capsula.totalMinutos))],
-    ['STREAMS', numero(capsula.totalStreams)],
-    ['MÚSICAS DIFERENTES', numero(capsula.faixasDistintas)],
-    ['DIAS OUVINDO', numero(ativos)],
-    ['MÉDIA POR DIA', formatarMinutos(ativos ? capsula.totalMinutos / ativos : 0)],
-    ['DIA MAIS OUVIDO', pico ? `dia ${pico.dia}` : '—'],
-  ]
+  const blocos: [string, string][] = []
+  if (estilo.mostrarMinutos) {
+    blocos.push([
+      estilo.formatoTempo === 'horas' ? 'HORAS OUVIDAS' : 'TEMPO OUVIDO',
+      formatarTempoCapsula(capsula.totalMinutos, estilo.formatoTempo),
+    ])
+  }
+  if (estilo.mostrarStreams) {
+    blocos.push(['STREAMS', numero(capsula.totalStreams)])
+  }
+  if (estilo.mostrarFaixasDistintas) {
+    blocos.push(['MÚSICAS DIFERENTES', numero(capsula.faixasDistintas)])
+  }
+  blocos.push(['DIAS OUVINDO', numero(ativos)])
+  if (estilo.mostrarMinutos) {
+    blocos.push([
+      'MÉDIA POR DIA',
+      formatarTempoCapsula(ativos ? capsula.totalMinutos / ativos : 0, estilo.formatoTempo),
+    ])
+  }
+  blocos.push(['DIA MAIS OUVIDO', pico ? `dia ${pico.dia}` : '—'])
+
   const colunas = paisagem(prancheta) ? 3 : 2
   const espaco = 24
   const larguraBloco = (util - espaco * (colunas - 1)) / colunas
   const alturaBloco = altura >= ALTURA_MEDIA ? 220 : 170
-  y += 70
+  y += 66
   const destaques = altura >= ALTURA_MEDIA ? 260 : 0
   const linhas = quantidadeQueCabe(
     fim - y - destaques,
@@ -219,7 +274,7 @@ function desenharNumeros(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
         prancheta,
         valor,
         larguraBloco - 64,
-        altura >= ALTURA_MEDIA ? 84 : 64
+        altura >= ALTURA_MEDIA ? 80 : 62
       ),
       peso: 800,
       cor: indice === 0 ? tema.destaque : tema.texto,
@@ -230,7 +285,7 @@ function desenharNumeros(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   y += linhas * (alturaBloco + espaco) + 70
   const artista = capsula.topArtistas[0]
   const musica = capsula.topMusicas[0]
-  if (artista && y + 90 < fim) {
+  if (estilo.conteudo !== 'musicas' && artista && y + 90 < fim) {
     escrever(prancheta, 'ARTISTA DO MÊS', MARGEM_IMAGEM, y, {
       tamanho: 26,
       peso: 700,
@@ -244,7 +299,7 @@ function desenharNumeros(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
     })
     y += 140
   }
-  if (musica && y + 90 < fim) {
+  if (estilo.conteudo !== 'artistas' && musica && y + 90 < fim) {
     escrever(prancheta, 'MÚSICA DO MÊS', MARGEM_IMAGEM, y, {
       tamanho: 26,
       peso: 700,
@@ -285,81 +340,106 @@ function desenharDisco(prancheta: Prancheta, x: number, y: number, raio: number)
 }
 
 function desenharVinil(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
-  const { tema, altura, largura } = prancheta
+  const { tema, altura, largura, estilo } = prancheta
   const { capsula } = dados
-  const musica = capsula.topMusicas[0]
+  const lista = montarListaPrincipalCapsula(estilo, dados)
+  const destaque = lista.itens[0]
   const fim = limiteInferior(prancheta)
   const util = larguraUtil(prancheta)
   const deitado = paisagem(prancheta)
-  let y = desenharCabecalho(prancheta, capsula.rotulo, altura >= ALTURA_MEDIA ? 150 : 110) + 70
+  let y = desenharCabecalho(prancheta, capsula.rotulo, altura >= ALTURA_MEDIA ? 150 : 110) + 64
 
   const espacoAltura = fim - y
   const capa = Math.round(
-    Math.min(deitado ? util * 0.38 : util / 1.4, espacoAltura * (deitado ? 0.92 : 0.44))
+    Math.min(deitado ? util * 0.38 : util / 1.4, espacoAltura * (deitado ? 0.92 : 0.42))
   )
   const conjunto = capa * 1.4
   const xCapa = deitado ? MARGEM_IMAGEM : (largura - conjunto) / 2
   desenharDisco(prancheta, xCapa + capa * 0.92, y + capa / 2, capa * 0.48)
-  desenharCapa(prancheta, dados.capasMusicas[0] ?? null, xCapa, y, capa, 8)
+  if (estilo.mostrarCapas) {
+    desenharCapa(prancheta, destaque?.imagem ?? null, xCapa, y, capa, 8)
+  } else {
+    retanguloArredondado(prancheta, xCapa, y, capa, capa, 8, tema.cartao)
+  }
 
   const xTexto = deitado ? xCapa + conjunto + 60 : MARGEM_IMAGEM
   const larguraTexto = deitado ? largura - xTexto - MARGEM_IMAGEM : util
-  y = deitado ? y + 40 : y + capa + 90
-  if (!musica) return
-  escrever(prancheta, 'NO REPEAT', xTexto, y, { tamanho: 26, peso: 700, cor: tema.destaqueDois })
-  escrever(prancheta, musica.nomeFaixa, xTexto, y + 70, {
-    tamanho: tamanhoQueCabe(prancheta, musica.nomeFaixa, larguraTexto, 64),
+  y = deitado ? y + 40 : y + capa + 86
+  if (!destaque) return
+  escrever(prancheta, estilo.conteudo === 'artistas' ? 'ARTISTA #1' : 'NO REPEAT', xTexto, y, {
+    tamanho: 26,
+    peso: 700,
+    cor: tema.destaqueDois,
+  })
+  escrever(prancheta, destaque.titulo, xTexto, y + 70, {
+    tamanho: tamanhoQueCabe(prancheta, destaque.titulo, larguraTexto, 64),
     peso: 800,
     cor: tema.texto,
     larguraMaxima: larguraTexto,
   })
-  escrever(
-    prancheta,
-    `${musica.artistaPrincipal} · ${plural(musica.totalStreams, 'stream', 'streams')}`,
-    xTexto,
-    y + 118,
-    {
+  const metricaDestaque = montarMetricaItem(estilo, {
+    streams: destaque.streams,
+    minutos: destaque.minutos,
+  })
+  const linhaSub =
+    estilo.conteudo === 'artistas'
+      ? metricaDestaque
+      : [destaque.subtitulo, metricaDestaque].filter(Boolean).join(' · ')
+  if (linhaSub) {
+    escrever(prancheta, linhaSub, xTexto, y + 118, {
       tamanho: 30,
       cor: tema.textoSecundario,
       larguraMaxima: larguraTexto,
-    }
+    })
+  }
+  y += 176
+  const restantes = lista.itens.slice(1)
+  const alturaLinha = 64
+  const quantidade = quantidadeQueCabe(
+    fim - y,
+    alturaLinha,
+    Math.min(Math.max(0, estilo.limiteItens - 1), restantes.length)
   )
-  y += 180
-  const faixas = capsula.topMusicas.slice(1)
-  const alturaLinha = 66
-  const quantidade = quantidadeQueCabe(fim - y, alturaLinha, Math.min(MAXIMO_FILA, faixas.length))
   if (!quantidade) return
-  escrever(prancheta, 'LADO A', xTexto, y, {
+  escrever(prancheta, estilo.conteudo === 'artistas' ? 'LINEUP' : 'LADO A', xTexto, y, {
     tamanho: 24,
     peso: 700,
     cor: tema.destaqueTres,
     fonte: FONTE_MONO,
   })
-  faixas.slice(0, quantidade).forEach((faixa, indice) => {
+  restantes.slice(0, quantidade).forEach((item, indice) => {
     const topo = y + 24 + indice * alturaLinha
     linhaTracejada(prancheta, xTexto, topo, larguraTexto)
-    escrever(prancheta, `A${indice + 2}`, xTexto, topo + 46, {
-      tamanho: 26,
-      peso: 700,
-      cor: tema.apagado,
-      fonte: FONTE_MONO,
-    })
-    escrever(prancheta, `${faixa.nomeFaixa} — ${faixa.artistaPrincipal}`, xTexto + 80, topo + 46, {
+    const deslocamento = estilo.mostrarPosicoes ? 78 : 0
+    if (estilo.mostrarPosicoes) {
+      escrever(prancheta, `A${indice + 2}`, xTexto, topo + 46, {
+        tamanho: 26,
+        peso: 700,
+        cor: tema.apagado,
+        fonte: FONTE_MONO,
+      })
+    }
+    const detalhe =
+      estilo.conteudo === 'artistas'
+        ? montarMetricaItem(estilo, { streams: item.streams, minutos: item.minutos }, true)
+        : item.subtitulo
+    const textoItem = detalhe ? `${item.titulo} — ${detalhe}` : item.titulo
+    escrever(prancheta, textoItem, xTexto + deslocamento, topo + 46, {
       tamanho: 28,
       peso: 600,
       cor: tema.texto,
-      larguraMaxima: larguraTexto - 80,
+      larguraMaxima: larguraTexto - deslocamento,
     })
   })
 }
 
 function desenharRevista(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
-  const { tema, largura, altura } = prancheta
+  const { tema, largura, altura, estilo } = prancheta
   const { capsula } = dados
   const fim = limiteInferior(prancheta)
   const util = larguraUtil(prancheta)
   const deitado = paisagem(prancheta)
-  const titulo = prancheta.estilo.titulo
+  const titulo = estilo.titulo
   const tamanhoTitulo = tamanhoQueCabe(
     prancheta,
     titulo,
@@ -376,41 +456,62 @@ function desenharRevista(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   })
   y += 26
   retanguloArredondado(prancheta, MARGEM_IMAGEM, y, util, 4, 0, tema.destaque)
-  y += 48
-  escrever(prancheta, `EDIÇÃO ${capsula.rotulo.toUpperCase()}`, MARGEM_IMAGEM, y, {
-    tamanho: 26,
-    peso: 700,
-    cor: tema.destaque,
-    larguraMaxima: util / 2,
-  })
-  escrever(
-    prancheta,
-    plural(capsula.totalStreams, 'STREAM', 'STREAMS'),
-    largura - MARGEM_IMAGEM,
-    y,
-    {
+  y += 46
+  if (estilo.mostrarPeriodo) {
+    escrever(prancheta, `EDIÇÃO ${capsula.rotulo.toUpperCase()}`, MARGEM_IMAGEM, y, {
+      tamanho: 26,
+      peso: 700,
+      cor: tema.destaque,
+      larguraMaxima: util / 2,
+    })
+  } else if (estilo.subtitulo) {
+    escrever(prancheta, estilo.subtitulo.toUpperCase(), MARGEM_IMAGEM, y, {
+      tamanho: 26,
+      peso: 700,
+      cor: tema.destaque,
+      larguraMaxima: util / 2,
+    })
+  }
+  const metricaTopo = estilo.mostrarStreams
+    ? plural(capsula.totalStreams, 'STREAM', 'STREAMS')
+    : estilo.mostrarMinutos
+      ? formatarTempoCapsula(capsula.totalMinutos, estilo.formatoTempo).toUpperCase()
+      : ''
+  if (metricaTopo) {
+    escrever(prancheta, metricaTopo, largura - MARGEM_IMAGEM, y, {
       tamanho: 26,
       peso: 700,
       cor: tema.textoSecundario,
       alinhamento: 'right',
-    }
-  )
+    })
+  }
   y += 40
 
   const capa = Math.round(
     Math.min(
       deitado ? util * 0.4 : util,
-      (fim - y) * (deitado ? 0.95 : altura >= ALTURA_MEDIA ? 0.55 : 0.5)
+      (fim - y) * (deitado ? 0.95 : altura >= ALTURA_MEDIA ? 0.54 : 0.48)
     )
   )
   const xCapa = deitado ? MARGEM_IMAGEM : (largura - capa) / 2
-  desenharCapa(prancheta, dados.capasMusicas[0] ?? null, xCapa, y, capa, 6)
+  const imagemCapa =
+    estilo.conteudo === 'artistas'
+      ? (dados.fotosArtistas[0] ?? dados.capasMusicas[0] ?? null)
+      : (dados.capasMusicas[0] ?? null)
+  if (estilo.mostrarCapas) {
+    desenharCapa(prancheta, imagemCapa, xCapa, y, capa, 6)
+  } else {
+    retanguloArredondado(prancheta, xCapa, y, capa, capa * 0.5, 10, tema.cartao)
+  }
 
+  const alturaCapaUsada = estilo.mostrarCapas ? capa : capa * 0.5
   const xTexto = deitado ? xCapa + capa + 60 : MARGEM_IMAGEM
   const larguraTexto = deitado ? largura - xTexto - MARGEM_IMAGEM : util
-  let yTexto = deitado ? y + 50 : y + capa + 80
+  let yTexto = deitado ? y + 50 : y + alturaCapaUsada + 78
   const artista = capsula.topArtistas[0]
-  if (artista && yTexto + 80 < fim) {
+  const musica = capsula.topMusicas[0]
+
+  if (estilo.conteudo !== 'musicas' && artista && yTexto + 80 < fim) {
     escrever(prancheta, 'O ARTISTA DO MÊS', xTexto, yTexto, {
       tamanho: 26,
       peso: 700,
@@ -421,14 +522,37 @@ function desenharRevista(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
       peso: 900,
       cor: tema.destaque,
     })
-    yTexto += 140
+    yTexto += 136
+  } else if (estilo.conteudo === 'musicas' && musica && yTexto + 80 < fim) {
+    escrever(prancheta, 'A MÚSICA DO MÊS', xTexto, yTexto, {
+      tamanho: 26,
+      peso: 700,
+      cor: tema.destaqueDois,
+    })
+    escrever(prancheta, musica.nomeFaixa.toUpperCase(), xTexto, yTexto + 72, {
+      tamanho: tamanhoQueCabe(prancheta, musica.nomeFaixa.toUpperCase(), larguraTexto, 72, 900),
+      peso: 900,
+      cor: tema.destaque,
+    })
+    yTexto += 136
   }
+
   const manchetes = [
-    `${formatarMinutos(capsula.totalMinutos)} de música`,
-    `${plural(capsula.faixasDistintas, 'música diferente', 'músicas diferentes')}`,
-    capsula.topMusicas[0] ? `"${capsula.topMusicas[0].nomeFaixa}" no topo` : null,
-    capsula.topAlbuns[0] ? `Álbum do mês: ${capsula.topAlbuns[0].album}` : null,
+    estilo.mostrarMinutos
+      ? `${formatarTempoCapsula(capsula.totalMinutos, estilo.formatoTempo)} de música`
+      : null,
+    estilo.mostrarFaixasDistintas
+      ? `${plural(capsula.faixasDistintas, 'música diferente', 'músicas diferentes')}`
+      : null,
+    estilo.conteudo !== 'artistas' && musica ? `"${musica.nomeFaixa}" no topo` : null,
+    estilo.conteudo === 'artistas' && capsula.topArtistas[1]
+      ? `Também em alta: ${capsula.topArtistas[1].nomeArtista}`
+      : null,
+    estilo.conteudo !== 'artistas' && capsula.topAlbuns[0]
+      ? `Álbum do mês: ${capsula.topAlbuns[0].album}`
+      : null,
   ].filter((manchete): manchete is string => manchete !== null)
+
   manchetes.forEach((manchete) => {
     if (yTexto + 10 > fim) return
     escrever(prancheta, `+ ${manchete}`, xTexto, yTexto, {
@@ -442,7 +566,7 @@ function desenharRevista(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
 }
 
 function desenharIngresso(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
-  const { tema, altura, largura } = prancheta
+  const { tema, altura, largura, estilo } = prancheta
   const { capsula } = dados
   const fim = limiteInferior(prancheta)
   const topo = altura >= ALTURA_MEDIA ? 130 : 90
@@ -461,26 +585,29 @@ function desenharIngresso(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   )
 
   let y = topo + 90
-  escrever(prancheta, `${prancheta.estilo.titulo} APRESENTA`, xDentro, y, {
+  escrever(prancheta, `${estilo.titulo} APRESENTA`, xDentro, y, {
     tamanho: 26,
     peso: 700,
     cor: tema.destaque,
     larguraMaxima: larguraDentro,
     fonte: FONTE_MONO,
   })
-  const artistas = capsula.topArtistas
-  const atracao = artistas[0]?.nomeArtista.toUpperCase() ?? capsula.rotulo.toUpperCase()
+  const listaNomes =
+    estilo.conteudo === 'musicas'
+      ? capsula.topMusicas.map((musica) => musica.nomeFaixa)
+      : capsula.topArtistas.map((artista) => artista.nomeArtista)
+  const atracao = listaNomes[0]?.toUpperCase() ?? capsula.rotulo.toUpperCase()
   const tamanhoAtracao = tamanhoQueCabe(
     prancheta,
     atracao,
     larguraDentro,
-    altura >= ALTURA_MEDIA ? 130 : 96,
+    altura >= ALTURA_MEDIA ? 128 : 94,
     900
   )
   y += 30 + tamanhoAtracao
   escrever(prancheta, atracao, xDentro, y, { tamanho: tamanhoAtracao, peso: 900, cor: tema.texto })
   const limiteCorpo = fim - alturaCanhoto - 40
-  const convidados = artistas.slice(1, 5).map((artista) => artista.nomeArtista)
+  const convidados = listaNomes.slice(1, Math.min(estilo.limiteItens, 5))
   if (convidados.length && y + 70 < limiteCorpo) {
     y += 64
     escrever(prancheta, `com ${convidados.join(' · ')}`, xDentro, y, {
@@ -490,14 +617,15 @@ function desenharIngresso(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
       larguraMaxima: larguraDentro,
     })
   }
-  const informacoes: [string, string][] = [
-    ['TEMPORADA', capsula.rotulo],
-    ['SESSÕES', numero(capsula.totalStreams)],
-    ['DURAÇÃO', formatarMinutos(capsula.totalMinutos)],
-  ]
+  const informacoes: [string, string][] = []
+  if (estilo.mostrarPeriodo) informacoes.push(['TEMPORADA', capsula.rotulo])
+  if (estilo.mostrarStreams) informacoes.push(['SESSÕES', numero(capsula.totalStreams)])
+  if (estilo.mostrarMinutos) {
+    informacoes.push(['DURAÇÃO', formatarTempoCapsula(capsula.totalMinutos, estilo.formatoTempo)])
+  }
   const yInformacoes = Math.min(limiteCorpo - 20, y + (altura >= ALTURA_MEDIA ? 220 : 120))
-  const larguraInformacao = larguraDentro / informacoes.length
-  if (yInformacoes - 40 > y) {
+  if (informacoes.length > 0 && yInformacoes - 40 > y) {
+    const larguraInformacao = larguraDentro / informacoes.length
     informacoes.forEach(([rotulo, valor], indice) => {
       const x = xDentro + indice * larguraInformacao
       escrever(prancheta, rotulo, x, yInformacoes - 44, {
@@ -516,19 +644,18 @@ function desenharIngresso(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   }
   const yPicote = fim - alturaCanhoto
   linhaTracejada(prancheta, MARGEM_IMAGEM + 20, yPicote, larguraUtil(prancheta) - 40)
-  escrever(
-    prancheta,
-    `ADMITE UM · ${plural(capsula.faixasDistintas, 'FAIXA', 'FAIXAS')}`,
-    xDentro,
-    yPicote + 60,
-    {
-      tamanho: 26,
-      peso: 700,
-      cor: tema.textoSecundario,
-      fonte: FONTE_MONO,
-      larguraMaxima: larguraDentro,
-    }
-  )
+  const textoCanhoto = estilo.mostrarFaixasDistintas
+    ? `ADMITE UM · ${plural(capsula.faixasDistintas, 'FAIXA', 'FAIXAS')}`
+    : estilo.subtitulo
+      ? `ADMITE UM · ${estilo.subtitulo.toUpperCase()}`
+      : 'ADMITE UM'
+  escrever(prancheta, textoCanhoto, xDentro, yPicote + 60, {
+    tamanho: 26,
+    peso: 700,
+    cor: tema.textoSecundario,
+    fonte: FONTE_MONO,
+    larguraMaxima: larguraDentro,
+  })
   const larguraCodigo = Math.min(larguraDentro, largura * 0.5)
   if (alturaCanhoto >= 200)
     desenharCodigoBarras(prancheta, capsula.rotulo, xDentro, yPicote + 90, larguraCodigo)
@@ -564,49 +691,61 @@ function desenharControles(prancheta: Prancheta, centro: number, y: number, raio
 }
 
 function desenharPlayer(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
-  const { tema, altura, largura } = prancheta
+  const { tema, altura, largura, estilo } = prancheta
   const { capsula } = dados
-  const musica = capsula.topMusicas[0]
+  const lista = montarListaPrincipalCapsula(estilo, dados)
+  const destaque = lista.itens[0]
   const fim = limiteInferior(prancheta)
   const util = larguraUtil(prancheta)
   const deitado = paisagem(prancheta)
   let y = altura >= ALTURA_MEDIA ? 140 : 100
-  escrever(
-    prancheta,
-    `${prancheta.estilo.titulo} · ${capsula.rotulo.toUpperCase()}`,
-    largura / 2,
-    y,
-    {
-      tamanho: 26,
-      peso: 700,
-      cor: tema.textoSecundario,
-      alinhamento: 'center',
-      larguraMaxima: util,
-    }
-  )
+  const cabecalhoPlayer = estilo.mostrarPeriodo
+    ? `${estilo.titulo} · ${capsula.rotulo.toUpperCase()}`
+    : estilo.titulo
+  escrever(prancheta, cabecalhoPlayer, largura / 2, y, {
+    tamanho: 26,
+    peso: 700,
+    cor: tema.textoSecundario,
+    alinhamento: 'center',
+    larguraMaxima: util,
+  })
   y += 50
   const capa = Math.round(
-    Math.min(deitado ? util * 0.4 : util * 0.86, (fim - y) * (deitado ? 0.95 : 0.46))
+    Math.min(deitado ? util * 0.4 : util * 0.84, (fim - y) * (deitado ? 0.95 : 0.44))
   )
   const xCapa = deitado ? MARGEM_IMAGEM : (largura - capa) / 2
-  desenharCapa(prancheta, dados.capasMusicas[0] ?? null, xCapa, y, capa, 16)
-  if (!musica) return
+  if (estilo.mostrarCapas) {
+    desenharCapa(
+      prancheta,
+      destaque?.imagem ?? null,
+      xCapa,
+      y,
+      capa,
+      destaque?.circular ? capa / 2 : 16
+    )
+  } else {
+    retanguloArredondado(prancheta, xCapa, y, capa, capa * 0.45, 16, tema.cartao)
+  }
+  if (!destaque) return
 
+  const alturaCapaUsada = estilo.mostrarCapas ? capa : capa * 0.45
   const xTexto = deitado ? xCapa + capa + 70 : xCapa
   const larguraTexto = deitado ? largura - xTexto - MARGEM_IMAGEM : capa
-  let yTexto = deitado ? y + 70 : y + capa + 80
-  escrever(prancheta, musica.nomeFaixa, xTexto, yTexto, {
-    tamanho: tamanhoQueCabe(prancheta, musica.nomeFaixa, larguraTexto, 58),
+  let yTexto = deitado ? y + 70 : y + alturaCapaUsada + 78
+  escrever(prancheta, destaque.titulo, xTexto, yTexto, {
+    tamanho: tamanhoQueCabe(prancheta, destaque.titulo, larguraTexto, 58),
     peso: 800,
     cor: tema.texto,
     larguraMaxima: larguraTexto,
   })
-  escrever(prancheta, musica.artistaPrincipal, xTexto, yTexto + 48, {
+  const subPlayer =
+    estilo.conteudo === 'artistas' ? estilo.subtitulo || 'Artista mais ouvido' : destaque.subtitulo
+  escrever(prancheta, subPlayer, xTexto, yTexto + 48, {
     tamanho: 32,
     cor: tema.textoSecundario,
     larguraMaxima: larguraTexto,
   })
-  yTexto += 100
+  yTexto += 96
   retanguloArredondado(prancheta, xTexto, yTexto, larguraTexto, 8, 4, tema.apagado)
   retanguloArredondado(
     prancheta,
@@ -622,32 +761,58 @@ function desenharPlayer(prancheta: Prancheta, dados: DadosDesenhoCapsula) {
   contexto.beginPath()
   contexto.arc(xTexto + larguraTexto * PROGRESSO_PLAYER, yTexto + 4, 13, 0, Math.PI * 2)
   contexto.fill()
-  escrever(prancheta, plural(musica.totalStreams, 'play', 'plays'), xTexto, yTexto + 46, {
-    tamanho: 24,
-    cor: tema.textoSecundario,
-  })
-  escrever(prancheta, formatarMinutos(musica.totalMinutos), xTexto + larguraTexto, yTexto + 46, {
-    tamanho: 24,
-    cor: tema.textoSecundario,
-    alinhamento: 'right',
-  })
-  yTexto += 120
+  if (estilo.mostrarStreams) {
+    escrever(prancheta, plural(destaque.streams, 'play', 'plays'), xTexto, yTexto + 46, {
+      tamanho: 24,
+      cor: tema.textoSecundario,
+    })
+  }
+  if (estilo.mostrarMinutos) {
+    escrever(
+      prancheta,
+      formatarTempoCapsula(destaque.minutos, estilo.formatoTempo),
+      xTexto + larguraTexto,
+      yTexto + 46,
+      {
+        tamanho: 24,
+        cor: tema.textoSecundario,
+        alinhamento: 'right',
+      }
+    )
+  }
+  const resumoExtra = montarResumoMetricas(
+    { ...estilo, mostrarMinutos: false, mostrarStreams: false },
+    { faixasDistintas: capsula.faixasDistintas }
+  )
+  if (!estilo.mostrarStreams && !estilo.mostrarMinutos && resumoExtra) {
+    escrever(prancheta, resumoExtra, xTexto, yTexto + 46, {
+      tamanho: 24,
+      cor: tema.textoSecundario,
+    })
+  }
+  yTexto += 116
   if (yTexto + 40 > fim) return
   desenharControles(prancheta, xTexto + larguraTexto / 2, yTexto, 46)
-  yTexto += 110
+  yTexto += 108
   if (yTexto + 100 > fim) return
-  escrever(prancheta, 'A SEGUIR', xTexto, yTexto, {
-    tamanho: 26,
-    peso: 700,
-    cor: tema.destaqueTres,
-  })
-  desenharFilaMusicas(prancheta, dados, {
+  escrever(
+    prancheta,
+    estilo.conteudo === 'artistas' ? 'PRÓXIMOS ARTISTAS' : 'A SEGUIR',
+    xTexto,
+    yTexto,
+    {
+      tamanho: 26,
+      peso: 700,
+      cor: tema.destaqueTres,
+    }
+  )
+  desenharFilaPrincipal(prancheta, dados, {
     inicio: 1,
     x: xTexto,
     y: yTexto + 30,
     largura: larguraTexto,
     limite: fim,
-    capa: 84,
+    capa: 82,
   })
 }
 

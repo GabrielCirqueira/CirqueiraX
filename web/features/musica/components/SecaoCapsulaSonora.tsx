@@ -348,6 +348,8 @@ export const SecaoCapsulaSonora = memo(function SecaoCapsulaSonora({
             display="flex"
             flexDirection="column"
             justifyContent="space-between"
+            minW={0}
+            overflow="hidden"
           >
             <VStack align="flex-start" gap={2}>
               <Text
@@ -403,8 +405,10 @@ export const SecaoCapsulaSonora = memo(function SecaoCapsulaSonora({
             display="flex"
             flexDirection="column"
             justifyContent="space-between"
+            minW={0}
+            overflow="hidden"
           >
-            <VStack align="flex-start" gap={3}>
+            <VStack align="flex-start" gap={3} w="full" minW={0}>
               <Text
                 fontSize="xs"
                 fontWeight="bold"
@@ -416,7 +420,7 @@ export const SecaoCapsulaSonora = memo(function SecaoCapsulaSonora({
               </Text>
 
               {capsula.artistaMaisOuvido ? (
-                <HStack gap={3} align="center">
+                <HStack gap={3} align="center" w="full" minW={0}>
                   <Box
                     boxSize={14}
                     borderRadius="full"
@@ -450,17 +454,19 @@ export const SecaoCapsulaSonora = memo(function SecaoCapsulaSonora({
                     )}
                   </Box>
 
-                  <VStack align="flex-start" gap={0.5}>
+                  <VStack align="flex-start" gap={0.5} minW={0} flex={1} overflow="hidden">
                     <Text
                       fontSize="lg"
                       fontWeight="black"
                       color="cirqueira.musica.azul"
-                      truncate
-                      maxW="150px"
+                      lineClamp={2}
+                      wordBreak="break-word"
+                      w="full"
+                      title={capsula.artistaMaisOuvido.nomeArtista}
                     >
                       {capsula.artistaMaisOuvido.nomeArtista}
                     </Text>
-                    <Text fontSize="xs" color="cirqueira.musica.textoSecundario">
+                    <Text fontSize="xs" color="cirqueira.musica.textoSecundario" truncate w="full">
                       {capsula.artistaMaisOuvido.totalStreams} reproduções
                     </Text>
                   </VStack>
@@ -501,8 +507,10 @@ export const SecaoCapsulaSonora = memo(function SecaoCapsulaSonora({
             display="flex"
             flexDirection="column"
             justifyContent="space-between"
+            minW={0}
+            overflow="hidden"
           >
-            <VStack align="flex-start" gap={3}>
+            <VStack align="flex-start" gap={3} w="full" minW={0}>
               <Text
                 fontSize="xs"
                 fontWeight="bold"
@@ -514,7 +522,7 @@ export const SecaoCapsulaSonora = memo(function SecaoCapsulaSonora({
               </Text>
 
               {capsula.musicaMaisOuvida ? (
-                <HStack gap={3} align="center">
+                <HStack gap={3} align="center" w="full" minW={0}>
                   <Box
                     boxSize={14}
                     borderRadius="4px"
@@ -540,13 +548,15 @@ export const SecaoCapsulaSonora = memo(function SecaoCapsulaSonora({
                     )}
                   </Box>
 
-                  <VStack align="flex-start" gap={0.5} minW={0} flex={1}>
+                  <VStack align="flex-start" gap={0.5} minW={0} flex={1} overflow="hidden">
                     <Text
                       fontSize="sm"
                       fontWeight="bold"
                       color="cirqueira.musica.amarelo"
-                      truncate
-                      maxW="full"
+                      lineClamp={2}
+                      wordBreak="break-word"
+                      w="full"
+                      title={capsula.musicaMaisOuvida.nomeFaixa}
                     >
                       {capsula.musicaMaisOuvida.nomeFaixa}
                     </Text>
@@ -554,7 +564,8 @@ export const SecaoCapsulaSonora = memo(function SecaoCapsulaSonora({
                       fontSize="xs"
                       color="cirqueira.musica.textoSecundario"
                       truncate
-                      maxW="full"
+                      w="full"
+                      title={capsula.musicaMaisOuvida.artistaPrincipal}
                     >
                       {capsula.musicaMaisOuvida.artistaPrincipal}
                     </Text>
@@ -599,6 +610,8 @@ export const SecaoCapsulaSonora = memo(function SecaoCapsulaSonora({
             display="flex"
             flexDirection="column"
             justifyContent="space-between"
+            minW={0}
+            overflow="hidden"
           >
             <VStack align="flex-start" gap={2}>
               <Text

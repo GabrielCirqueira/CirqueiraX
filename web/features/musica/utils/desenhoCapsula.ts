@@ -3,9 +3,14 @@ import { urlCapaExibicao } from './capaMusica'
 import { atribuicaoFonteMusica } from './fonteMusica'
 import type {
   CantosImagemCapsula,
+  ConteudoImagemCapsula,
+  FormatoArquivoImagemCapsula,
+  FormatoTempoImagemCapsula,
   FundoImagemCapsula,
+  LimiteItensImagemCapsula,
   TemaImagemCapsula,
 } from './temasImagemCapsula'
+import { buscarInfoFormatoArquivoCapsula } from './temasImagemCapsula'
 
 export const FONTE_TEXTO = 'Inter, "Segoe UI", Arial, sans-serif'
 export const FONTE_MONO = '"JetBrains Mono", "Courier New", monospace'
@@ -25,10 +30,21 @@ export interface EstiloPrancheta {
   cantos: CantosImagemCapsula
   familia: string
   titulo: string
+  subtitulo: string
   assinatura: boolean
   fundo: FundoImagemCapsula
   brilho: boolean
   granulado: boolean
+  conteudo: ConteudoImagemCapsula
+  mostrarStreams: boolean
+  mostrarMinutos: boolean
+  mostrarFaixasDistintas: boolean
+  mostrarCapas: boolean
+  mostrarPosicoes: boolean
+  mostrarPeriodo: boolean
+  mostrarFonteRodape: boolean
+  limiteItens: LimiteItensImagemCapsula
+  formatoTempo: FormatoTempoImagemCapsula
 }
 
 export interface Prancheta {
@@ -280,25 +296,28 @@ function desenharIconeYoutubeMusic(prancheta: Prancheta, x: number, y: number, r
 }
 
 export function desenharRodape(prancheta: Prancheta, fonte: FonteMusica) {
-  const { largura, altura, tema } = prancheta
+  const { largura, altura, tema, estilo } = prancheta
+  if (!estilo.mostrarFonteRodape && !estilo.assinatura) return
   const base = altura - 70
-  const raio = 26
-  let x = MARGEM_IMAGEM + raio
-  if (fonte !== 'youtube_music') {
-    desenharIconeSpotify(prancheta, x, base - 10, raio)
-    x += raio * 2 + 14
+  if (estilo.mostrarFonteRodape) {
+    const raio = 26
+    let x = MARGEM_IMAGEM + raio
+    if (fonte !== 'youtube_music') {
+      desenharIconeSpotify(prancheta, x, base - 10, raio)
+      x += raio * 2 + 14
+    }
+    if (fonte !== 'spotify') {
+      desenharIconeYoutubeMusic(prancheta, x, base - 10, raio)
+      x += raio * 2 + 14
+    }
+    escrever(prancheta, atribuicaoFonteMusica(fonte), x - raio + 6, base, {
+      tamanho: 28,
+      peso: 600,
+      cor: tema.texto,
+      larguraMaxima: largura - x - MARGEM_IMAGEM - (estilo.assinatura ? 180 : 0),
+    })
   }
-  if (fonte !== 'spotify') {
-    desenharIconeYoutubeMusic(prancheta, x, base - 10, raio)
-    x += raio * 2 + 14
-  }
-  escrever(prancheta, atribuicaoFonteMusica(fonte), x - raio + 6, base, {
-    tamanho: 28,
-    peso: 600,
-    cor: tema.texto,
-    larguraMaxima: largura - x - MARGEM_IMAGEM - 180,
-  })
-  if (!prancheta.estilo.assinatura) return
+  if (!estilo.assinatura) return
   escrever(prancheta, ASSINATURA, largura - MARGEM_IMAGEM, base, {
     tamanho: 26,
     cor: tema.apagado,
@@ -307,30 +326,51 @@ export function desenharRodape(prancheta: Prancheta, fonte: FonteMusica) {
 }
 
 export function desenharCabecalho(prancheta: Prancheta, rotulo: string, y: number): number {
-  const { largura, tema } = prancheta
-  escrever(prancheta, prancheta.estilo.titulo, MARGEM_IMAGEM, y, {
+  const { largura, tema, estilo } = prancheta
+  const larguraMaxima = largura - MARGEM_IMAGEM * 2
+  escrever(prancheta, estilo.titulo, MARGEM_IMAGEM, y, {
     tamanho: 30,
     peso: 700,
     cor: tema.destaque,
+    larguraMaxima,
   })
-  escrever(prancheta, rotulo, MARGEM_IMAGEM, y + 96, {
-    tamanho: 80,
-    peso: 800,
-    cor: tema.texto,
-    larguraMaxima: largura - MARGEM_IMAGEM * 2,
-  })
-  return y + 96
+  let cursor = y
+  if (estilo.mostrarPeriodo) {
+    cursor += 96
+    escrever(prancheta, rotulo, MARGEM_IMAGEM, cursor, {
+      tamanho: 80,
+      peso: 800,
+      cor: tema.texto,
+      larguraMaxima,
+    })
+  }
+  if (estilo.subtitulo) {
+    cursor += estilo.mostrarPeriodo ? 48 : 54
+    escrever(prancheta, estilo.subtitulo, MARGEM_IMAGEM, cursor, {
+      tamanho: 30,
+      peso: 600,
+      cor: tema.textoSecundario,
+      larguraMaxima,
+    })
+  }
+  return cursor
 }
 
 export function quantidadeQueCabe(espaco: number, alturaItem: number, maximo: number): number {
   return Math.max(0, Math.min(maximo, Math.floor(espaco / alturaItem)))
 }
 
-export function canvasParaBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+export function canvasParaBlob(
+  canvas: HTMLCanvasElement,
+  formatoArquivo: FormatoArquivoImagemCapsula = 'png',
+  qualidade = 0.92
+): Promise<Blob> {
+  const { mime } = buscarInfoFormatoArquivoCapsula(formatoArquivo)
   return new Promise((resolver, rejeitar) => {
     canvas.toBlob(
       (blob) => (blob ? resolver(blob) : rejeitar(new Error('Falha ao gerar a imagem'))),
-      'image/png'
+      mime,
+      formatoArquivo === 'png' ? undefined : qualidade
     )
   })
 }

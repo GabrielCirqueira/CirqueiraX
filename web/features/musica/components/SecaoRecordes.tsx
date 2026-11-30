@@ -178,6 +178,8 @@ function DestaqueMusica({ icone: Icone, rotulo, musica, imagemUrl, valor }: Dest
     <Link
       asChild
       display="block"
+      minW={0}
+      overflow="hidden"
       p={3}
       borderRadius="8px"
       bg="cirqueira.musica.cartao"
@@ -188,12 +190,18 @@ function DestaqueMusica({ icone: Icone, rotulo, musica, imagemUrl, valor }: Dest
       _hover={{ bg: 'cirqueira.musica.cartaoElevado', textDecoration: 'none' }}
     >
       <LinkMusica to={gerarRotaMusica(musica.nomeFaixa, musica.artista, musica.musicaUuid)}>
-        <HStack gap={3}>
+        <HStack gap={3} w="full" minW={0}>
           <CapaMusica url={imagemUrl} alt={musica.album} boxSize="64px" />
-          <VStack align="flex-start" gap={0.5} minW={0} flex={1}>
-            <HStack gap={1.5} color="cirqueira.musica.amarelo">
+          <VStack align="flex-start" gap={0.5} minW={0} flex={1} overflow="hidden">
+            <HStack gap={1.5} color="cirqueira.musica.amarelo" minW={0} maxW="full">
               <Icone size={12} />
-              <Text fontSize="2xs" textTransform="uppercase" fontWeight="bold" letterSpacing="wide">
+              <Text
+                fontSize="2xs"
+                textTransform="uppercase"
+                fontWeight="bold"
+                letterSpacing="wide"
+                truncate
+              >
                 {rotulo}
               </Text>
             </HStack>
@@ -201,15 +209,29 @@ function DestaqueMusica({ icone: Icone, rotulo, musica, imagemUrl, valor }: Dest
               fontSize="sm"
               fontWeight="bold"
               color="cirqueira.musica.textoPrincipal"
-              truncate
-              maxW="full"
+              lineClamp={2}
+              wordBreak="break-word"
+              w="full"
+              title={musica.nomeFaixa}
             >
               {musica.nomeFaixa}
             </Text>
-            <Text fontSize="xs" color="cirqueira.musica.textoSecundario" truncate maxW="full">
+            <Text
+              fontSize="xs"
+              color="cirqueira.musica.textoSecundario"
+              truncate
+              w="full"
+              title={musica.artista}
+            >
               {musica.artista}
             </Text>
-            <Text fontSize="xs" fontWeight="semibold" color="cirqueira.musica.verde">
+            <Text
+              fontSize="xs"
+              fontWeight="semibold"
+              color="cirqueira.musica.verde"
+              truncate
+              w="full"
+            >
               {valor}
             </Text>
           </VStack>
@@ -227,6 +249,8 @@ function DestaqueArtista({
     <Link
       asChild
       display="block"
+      minW={0}
+      overflow="hidden"
       p={3}
       borderRadius="8px"
       bg="cirqueira.musica.cartao"
@@ -235,12 +259,18 @@ function DestaqueArtista({
       _hover={{ bg: 'cirqueira.musica.cartaoElevado', textDecoration: 'none' }}
     >
       <LinkMusica to={gerarRotaArtista(artista.nome, artista.artistaUuid)}>
-        <HStack gap={3}>
+        <HStack gap={3} w="full" minW={0}>
           <CapaMusica url={imagemUrl} alt={artista.nome} tipo="artista" boxSize="64px" />
-          <VStack align="flex-start" gap={0.5} minW={0} flex={1}>
-            <HStack gap={1.5} color="cirqueira.musica.azul">
+          <VStack align="flex-start" gap={0.5} minW={0} flex={1} overflow="hidden">
+            <HStack gap={1.5} color="cirqueira.musica.azul" minW={0} maxW="full">
               <Mic2 size={12} />
-              <Text fontSize="2xs" textTransform="uppercase" fontWeight="bold" letterSpacing="wide">
+              <Text
+                fontSize="2xs"
+                textTransform="uppercase"
+                fontWeight="bold"
+                letterSpacing="wide"
+                truncate
+              >
                 Artista mais ouvido
               </Text>
             </HStack>
@@ -248,12 +278,20 @@ function DestaqueArtista({
               fontSize="sm"
               fontWeight="bold"
               color="cirqueira.musica.textoPrincipal"
-              truncate
-              maxW="full"
+              lineClamp={2}
+              wordBreak="break-word"
+              w="full"
+              title={artista.nome}
             >
               {artista.nome}
             </Text>
-            <Text fontSize="xs" fontWeight="semibold" color="cirqueira.musica.verde">
+            <Text
+              fontSize="xs"
+              fontWeight="semibold"
+              color="cirqueira.musica.verde"
+              truncate
+              w="full"
+            >
               <MinutosMusica minutos={artista.minutos} /> · {formatarNumeroPtBr(artista.streams)}{' '}
               streams
             </Text>
