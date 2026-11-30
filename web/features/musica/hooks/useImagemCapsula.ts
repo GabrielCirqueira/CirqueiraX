@@ -1,11 +1,13 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { obterCapsulaMusica } from '../api'
 import type { FonteMusica } from '../types'
 import {
   type ConteudoImagemCapsula,
-  carregarImagensCapsula,
   chavesImagensFaltantesCapsula,
   montarImagensCapsula,
+  obterImagensCarregadasCapsula,
+  precarregarImagensCapsula,
 } from '../utils'
 import { MUSICA_QUERY_KEYS } from './chavesQueryMusica'
 import { useImagensMusica } from './useImagensMusica'
@@ -30,32 +32,39 @@ export function usePreviaImagemCapsula(
   })
   const chaves = chavesImagensFaltantesCapsula(capsula.data, conteudo)
   const mapaImagens = useImagensMusica(aberto ? chaves : [])
-  const imagens = capsula.data
-    ? montarImagensCapsula(capsula.data, mapaImagens.data, conteudo)
-    : null
+  const imagens = useMemo(
+    () => (capsula.data ? montarImagensCapsula(capsula.data, mapaImagens.data, conteudo) : null),
+    [capsula.data, mapaImagens.data, conteudo]
+  )
   const imagensProntas = chaves.length === 0 || mapaImagens.data !== undefined
 
-  const imagensCarregadas = useQuery({
-    queryKey: MUSICA_QUERY_KEYS.imagemCapsula(ano, mes, { fonte, conteudo }, imagens ?? {}),
+  const precarregamento = useQuery({
+    queryKey: ['musica', 'imagem-capsula-recursos', ano, mes, fonte, conteudo, imagens ?? {}],
     queryFn: () => {
-      if (!imagens) throw new Error('Imagens indisponíveis')
-      return carregarImagensCapsula(imagens)
+      if (!imagens) return 0
+      return precarregarImagensCapsula(imagens)
     },
     enabled: aberto && Boolean(imagens) && imagensProntas,
-    staleTime: Number.POSITIVE_INFINITY,
+    staleTime: 0,
     gcTime: TEMPO_IMAGENS_GUARDADAS_MS,
-    placeholderData: keepPreviousData,
     retry: false,
   })
 
+  const versaoImagens = precarregamento.dataUpdatedAt
+  const imagensCarregadas = useMemo(() => {
+    if (!imagens) return undefined
+    void versaoImagens
+    return obterImagensCarregadasCapsula(imagens)
+  }, [imagens, versaoImagens])
+
   return {
     capsula: capsula.data,
-    imagensCarregadas: imagensCarregadas.data,
+    imagensCarregadas,
     carregando:
       capsula.isFetching ||
-      imagensCarregadas.isLoading ||
+      precarregamento.isFetching ||
       (aberto && Boolean(capsula.data) && !imagensProntas),
-    erro: capsula.isError || imagensCarregadas.isError,
+    erro: capsula.isError || precarregamento.isError,
     semDados: capsula.data?.totalStreams === 0,
   }
 }

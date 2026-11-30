@@ -29,8 +29,20 @@ const OPACIDADE_GRAO = 18
 const LIMITE_CACHE_IMAGENS = 120
 
 const cacheImagensCapsula = new Map<string, Promise<HTMLImageElement | null>>()
+const imagensProntasCapsula = new Map<string, HTMLImageElement>()
 const cacheCapasDesfocadas = new WeakMap<HTMLImageElement, HTMLCanvasElement>()
 let canvasGraoCache: HTMLCanvasElement | null = null
+
+export function ehImagemDesenhavel(imagem: unknown): imagem is HTMLImageElement {
+  return imagem instanceof HTMLImageElement && imagem.complete && imagem.naturalWidth > 0
+}
+
+export function obterImagemCapsulaPronta(url: string | null): HTMLImageElement | null {
+  if (!url) return null
+  const urlFinal = urlCapaExibicao(url) ?? url
+  const imagem = imagensProntasCapsula.get(urlFinal)
+  return ehImagemDesenhavel(imagem) ? imagem : null
+}
 
 export interface EstiloPrancheta {
   cantos: CantosImagemCapsula
@@ -80,17 +92,30 @@ export interface EstiloTexto {
 export function carregarImagemCapsula(url: string | null): Promise<HTMLImageElement | null> {
   if (!url) return Promise.resolve(null)
   const urlFinal = urlCapaExibicao(url) ?? url
+  const pronta = imagensProntasCapsula.get(urlFinal)
+  if (ehImagemDesenhavel(pronta)) return Promise.resolve(pronta)
   const existente = cacheImagensCapsula.get(urlFinal)
   if (existente) return existente
   if (cacheImagensCapsula.size >= LIMITE_CACHE_IMAGENS) {
     const primeiraChave = cacheImagensCapsula.keys().next().value
-    if (primeiraChave) cacheImagensCapsula.delete(primeiraChave)
+    if (primeiraChave) {
+      cacheImagensCapsula.delete(primeiraChave)
+      imagensProntasCapsula.delete(primeiraChave)
+    }
   }
   const promessa = new Promise<HTMLImageElement | null>((resolver) => {
     const imagem = new Image()
     imagem.crossOrigin = 'anonymous'
     imagem.decoding = 'async'
-    imagem.onload = () => resolver(imagem)
+    imagem.onload = () => {
+      if (ehImagemDesenhavel(imagem)) {
+        imagensProntasCapsula.set(urlFinal, imagem)
+        resolver(imagem)
+        return
+      }
+      cacheImagensCapsula.delete(urlFinal)
+      resolver(null)
+    }
     imagem.onerror = () => {
       cacheImagensCapsula.delete(urlFinal)
       resolver(null)
@@ -142,13 +167,14 @@ function pintarCapaDesfocada(prancheta: Prancheta, capa: HTMLImageElement) {
 
 export function pintarFundo(prancheta: Prancheta, capa: HTMLImageElement | null = null) {
   const { contexto, largura, altura, tema, estilo } = prancheta
+  const capaValida = ehImagemDesenhavel(capa) ? capa : null
   if (estilo.fundo === 'solido') {
     contexto.fillStyle = tema.fundo[0] ?? '#000000'
     contexto.fillRect(0, 0, largura, altura)
   }
-  if (estilo.fundo === 'gradiente' || (estilo.fundo === 'capa' && !capa))
+  if (estilo.fundo === 'gradiente' || (estilo.fundo === 'capa' && !capaValida))
     pintarGradiente(prancheta, 1)
-  if (estilo.fundo === 'capa' && capa) pintarCapaDesfocada(prancheta, capa)
+  if (estilo.fundo === 'capa' && capaValida) pintarCapaDesfocada(prancheta, capaValida)
   if (!tema.brilho || !estilo.brilho) return
   const raio = Math.max(largura, altura) * 0.55
   const brilho = contexto.createRadialGradient(largura * 0.85, 120, 40, largura * 0.85, 120, raio)
@@ -261,7 +287,7 @@ export function desenharCapa(
   contexto.clip()
   contexto.fillStyle = tema.cartao
   contexto.fillRect(x, y, tamanho, tamanho)
-  if (imagem) {
+  if (ehImagemDesenhavel(imagem)) {
     const escala = Math.min(tamanho / imagem.naturalWidth, tamanho / imagem.naturalHeight)
     const largura = imagem.naturalWidth * escala
     const altura = imagem.naturalHeight * escala

@@ -11,6 +11,7 @@ import {
   canvasParaBlob,
   carregarImagemCapsula,
   desenharRodape,
+  obterImagemCapsulaPronta,
   pintarFundo,
 } from './desenhoCapsula'
 import { DESENHOS_MODELOS } from './modelosImagemCapsula'
@@ -44,15 +45,23 @@ export interface ImagemCapsulaGerada {
   url: string
 }
 
-export async function carregarImagensCapsula(
-  imagens: ImagensCapsula
-): Promise<ImagensCarregadasCapsula> {
+export async function precarregarImagensCapsula(imagens: ImagensCapsula): Promise<number> {
   await document.fonts.ready
   const [capasMusicas, fotosArtistas] = await Promise.all([
     Promise.all(imagens.musicas.map(carregarImagemCapsula)),
     Promise.all(imagens.artistas.map(carregarImagemCapsula)),
   ])
-  return { capasMusicas, fotosArtistas }
+  return (
+    capasMusicas.filter((item) => item !== null).length +
+    fotosArtistas.filter((item) => item !== null).length
+  )
+}
+
+export function obterImagensCarregadasCapsula(imagens: ImagensCapsula): ImagensCarregadasCapsula {
+  return {
+    capasMusicas: imagens.musicas.map(obterImagemCapsulaPronta),
+    fotosArtistas: imagens.artistas.map(obterImagemCapsulaPronta),
+  }
 }
 
 export function desenharCapsulaEmCanvas(
