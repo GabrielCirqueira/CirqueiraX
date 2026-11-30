@@ -60,7 +60,6 @@ final readonly class ProcessarEdicaoVideoService
         try {
             $midiasUuids = $this->renderizarEIngerir($sessao, $usuario, $sessao->especificacaoExportacao);
             $sessao->concluirExportacao($midiasUuids);
-            $this->armazem->removerArquivoBrutoTemporario($sessao);
         } catch (DomainException $erro) {
             $this->logger->warning('Erro de domínio ao processar edição de vídeo.', ['sessao' => $sessao->id, 'erro' => $erro->getMessage()]);
             $sessao->registrarErro($erro->getMessage());

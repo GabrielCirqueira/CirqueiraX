@@ -6,7 +6,7 @@ namespace App\Domain\EditorVideo;
 
 final class RegrasEditorVideo
 {
-    public const int TAMANHO_PARTE_BYTES = 16 * 1024 * 1024;
+    public const int TAMANHO_PARTE_BYTES = 4 * 1024 * 1024;
     public const int LIMITE_ARQUIVO_BYTES = 10 * 1024 * 1024 * 1024;
     public const int FOLGA_DISCO_BYTES = 2 * 1024 * 1024 * 1024;
     public const int VALIDADE_SESSAO_SEGUNDOS = 86_400;

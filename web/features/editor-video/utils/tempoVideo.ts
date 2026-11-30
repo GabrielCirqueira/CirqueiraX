@@ -78,6 +78,26 @@ export function formatarTamanhoArquivo(bytes: number): string {
   return `${valor.toFixed(indice >= 2 ? 1 : 0)} ${unidades[indice]}`
 }
 
+export function formatarVelocidadeUpload(bytesPorSegundo: number): string {
+  if (!Number.isFinite(bytesPorSegundo) || bytesPorSegundo <= 0) return ''
+  return `${formatarTamanhoArquivo(bytesPorSegundo)}/s`
+}
+
+export function formatarTempoRestanteUpload(
+  bytesRestantes: number,
+  bytesPorSegundo: number
+): string {
+  if (bytesRestantes <= 0 || !Number.isFinite(bytesPorSegundo) || bytesPorSegundo <= 0) return ''
+  const segundos = Math.ceil(bytesRestantes / bytesPorSegundo)
+  if (segundos < 60) return `~${segundos}s restantes`
+  const minutos = Math.floor(segundos / 60)
+  const resto = segundos % 60
+  if (minutos < 60) return `~${minutos}min ${String(resto).padStart(2, '0')}s restantes`
+  const horas = Math.floor(minutos / 60)
+  const minResto = minutos % 60
+  return `~${horas}h ${minResto}min restantes`
+}
+
 export function arredondarDecimo(segundos: number): number {
   return Math.round(segundos * 10) / 10
 }

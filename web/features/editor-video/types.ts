@@ -104,6 +104,9 @@ export interface ProgressoUploadVideo {
   status: 'ocioso' | 'enviando' | 'concluido' | 'erro'
   bytesEnviados: number
   totalBytes: number
+  parteAtual: number
+  totalPartes: number
+  velocidadeBytesPorSegundo: number
   erro: string | null
 }
 

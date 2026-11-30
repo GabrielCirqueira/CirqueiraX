@@ -159,9 +159,9 @@ const EditorVideoView = memo(function EditorVideoView() {
       editor.marcarFimNoCursor()
       return
     }
-    if ((evento.key === 'Delete' || evento.key === 'Backspace') && editor.trechoSelecionadoId) {
+    if (evento.key === 'Delete' || evento.key === 'Backspace') {
       evento.preventDefault()
-      editor.removerTrecho(editor.trechoSelecionadoId)
+      editor.removerTrechosSelecionados()
     }
   }
 
@@ -206,10 +206,12 @@ const EditorVideoView = memo(function EditorVideoView() {
             quantidadeTrechos={editor.trechos.length}
             podeDesfazer={editor.podeDesfazer}
             podeRefazer={editor.podeRefazer}
+            upload={editor.upload}
             sessaoAtiva={editor.sessaoAtiva}
             comparandoOriginal={editor.comparandoOriginal}
             onDesfazer={editor.desfazer}
             onRefazer={editor.refazer}
+            onIniciarPreEnvio={editor.iniciarPreEnvio}
             onCapturarFrame={editor.capturarFrameAtual}
             onAlternarComparacao={editor.setComparandoOriginal}
             onTrocarVideo={aoTrocarVideo}
@@ -255,12 +257,15 @@ const EditorVideoView = memo(function EditorVideoView() {
                   duracaoSegundos={editor.duracaoSegundos}
                   trechos={editor.trechos}
                   trechoSelecionadoId={editor.trechoSelecionadoId}
+                  trechosMarcadosIds={editor.trechosMarcadosIds}
                   modo={editor.modo}
                   pularCortes={editor.pularCortes}
                   quadrosFilmstrip={editor.quadrosFilmstrip}
                   onAlterarModo={editor.alterarModo}
                   onAlterarPularCortes={editor.setPularCortes}
-                  onSelecionarTrecho={editor.setTrechoSelecionadoId}
+                  onSelecionarTrecho={editor.selecionarTrecho}
+                  onAlternarMarcacaoTrecho={editor.alternarMarcacaoTrecho}
+                  onLimparMarcacoes={editor.limparMarcacoesTrechos}
                   onIrParaTempo={editor.irParaTempo}
                   onIniciarAlteracaoLimite={editor.registrarHistorico}
                   onAlterarLimite={editor.alterarLimiteTrecho}
@@ -269,6 +274,7 @@ const EditorVideoView = memo(function EditorVideoView() {
                   onMarcarFim={editor.marcarFimNoCursor}
                   onAdicionarTrecho={editor.adicionarTrecho}
                   onRemoverTrecho={editor.removerTrecho}
+                  onRemoverSelecionados={editor.removerTrechosSelecionados}
                   onRestaurarTrechos={editor.restaurarTrechos}
                 />
               </Box>
@@ -280,6 +286,7 @@ const EditorVideoView = memo(function EditorVideoView() {
               modo={editor.modo}
               trechos={editor.trechos}
               trechoSelecionadoId={editor.trechoSelecionadoId}
+              trechosMarcadosIds={editor.trechosMarcadosIds}
               duracaoSegundos={editor.duracaoSegundos}
               quadroReferencia={editor.quadroReferencia}
               onRegistrarHistorico={editor.registrarHistorico}
@@ -287,13 +294,15 @@ const EditorVideoView = memo(function EditorVideoView() {
               onAplicarPreset={editor.aplicarPresetCor}
               onGirar90={editor.girarVideo90}
               onRestaurarAjustes={editor.restaurarAjustes}
-              onSelecionarTrecho={editor.setTrechoSelecionadoId}
+              onSelecionarTrecho={editor.selecionarTrecho}
+              onAlternarMarcacaoTrecho={editor.alternarMarcacaoTrecho}
               onReproduzirTrecho={editor.reproduzirTrecho}
               onAlterarLimiteTrecho={editor.alterarLimiteTrecho}
               onAtualizarDadosTrecho={editor.atualizarDadosTrecho}
               onAdicionarTrecho={editor.adicionarTrecho}
               onDuplicarTrecho={editor.duplicarTrecho}
               onRemoverTrecho={editor.removerTrecho}
+              onRemoverSelecionados={editor.removerTrechosSelecionados}
             />
           </Flex>
 
@@ -308,6 +317,7 @@ const EditorVideoView = memo(function EditorVideoView() {
             sessaoAtiva={editor.sessaoAtiva}
             enviandoExportacao={editor.enviandoExportacao}
             onFechar={() => setModalExportarAberto(false)}
+            onCancelarUpload={editor.cancelarUpload}
             onExportar={editor.exportarVideo}
           />
         </>

@@ -13,6 +13,8 @@ import {
 } from '@chakra-ui/react'
 import {
   Camera,
+  CheckCircle2,
+  CloudUpload,
   Eye,
   Film,
   FolderOpen,
@@ -23,7 +25,7 @@ import {
   UploadCloud,
 } from 'lucide-react'
 import { memo } from 'react'
-import type { OrigemVideoEditor, SessaoEditorVideoServidor } from '../types'
+import type { OrigemVideoEditor, ProgressoUploadVideo, SessaoEditorVideoServidor } from '../types'
 import { formatarTamanhoArquivo, formatarTempoCurto } from '../utils/tempoVideo'
 
 export interface CabecalhoEditorVideoProps {
@@ -34,10 +36,12 @@ export interface CabecalhoEditorVideoProps {
   quantidadeTrechos: number
   podeDesfazer: boolean
   podeRefazer: boolean
+  upload: ProgressoUploadVideo
   sessaoAtiva: SessaoEditorVideoServidor | null
   comparandoOriginal: boolean
   onDesfazer: () => void
   onRefazer: () => void
+  onIniciarPreEnvio: () => void
   onCapturarFrame: () => void
   onAlternarComparacao: (ativo: boolean) => void
   onTrocarVideo: () => void
@@ -64,10 +68,12 @@ export const CabecalhoEditorVideo = memo(function CabecalhoEditorVideo({
   quantidadeTrechos,
   podeDesfazer,
   podeRefazer,
+  upload,
   sessaoAtiva,
   comparandoOriginal,
   onDesfazer,
   onRefazer,
+  onIniciarPreEnvio,
   onCapturarFrame,
   onAlternarComparacao,
   onTrocarVideo,
@@ -165,6 +171,43 @@ export const CabecalhoEditorVideo = memo(function CabecalhoEditorVideo({
       </HStack>
 
       <HStack gap={1.5} flexWrap="wrap">
+        {origem.tipo === 'arquivo' && upload.status === 'ocioso' && !sessaoAtiva && (
+          <Button
+            size="xs"
+            variant="ghost"
+            borderRadius="lg"
+            color="fg.muted"
+            title="Enviar o arquivo em segundo plano enquanto você edita"
+            onClick={onIniciarPreEnvio}
+          >
+            <CloudUpload size={14} />
+            Pré-enviar
+          </Button>
+        )}
+
+        {upload.status === 'enviando' && (
+          <Button
+            size="xs"
+            variant="subtle"
+            colorPalette="blue"
+            borderRadius="lg"
+            onClick={onAbrirExportar}
+          >
+            <Spinner size="xs" />
+            Subindo{' '}
+            {upload.totalBytes > 0
+              ? `${((upload.bytesEnviados / upload.totalBytes) * 100).toFixed(1)}%`
+              : '0%'}
+          </Button>
+        )}
+
+        {upload.status === 'concluido' && !renderizando && (
+          <Badge size="xs" variant="subtle" colorPalette="green" borderRadius="md" px={2} py={1}>
+            <CheckCircle2 size={12} />
+            No servidor
+          </Badge>
+        )}
+
         {renderizando && (
           <Button
             size="xs"

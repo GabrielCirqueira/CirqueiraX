@@ -15,6 +15,7 @@ import {
   VStack,
 } from '@chakra-ui/react'
 import {
+  Check,
   Copy,
   FlipHorizontal,
   FlipVertical,
@@ -47,6 +48,7 @@ export interface PainelAjustesVideoProps {
   modo: ModoExportacaoVideo
   trechos: TrechoVideo[]
   trechoSelecionadoId: string | null
+  trechosMarcadosIds: string[]
   duracaoSegundos: number
   quadroReferencia: string | null
   onRegistrarHistorico: () => void
@@ -59,6 +61,7 @@ export interface PainelAjustesVideoProps {
   onGirar90: () => void
   onRestaurarAjustes: () => void
   onSelecionarTrecho: (id: string) => void
+  onAlternarMarcacaoTrecho: (id: string) => void
   onReproduzirTrecho: (trecho: TrechoVideo) => void
   onAlterarLimiteTrecho: (
     trechoId: string,
@@ -72,6 +75,7 @@ export interface PainelAjustesVideoProps {
   onAdicionarTrecho: () => void
   onDuplicarTrecho: (trechoId: string) => void
   onRemoverTrecho: (trechoId: string) => void
+  onRemoverSelecionados: () => void
 }
 
 const VELOCIDADES: VelocidadeVideo[] = [0.5, 0.75, 1, 1.25, 1.5, 2]
@@ -89,6 +93,7 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
   modo,
   trechos,
   trechoSelecionadoId,
+  trechosMarcadosIds,
   duracaoSegundos,
   quadroReferencia,
   onRegistrarHistorico,
@@ -97,12 +102,14 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
   onGirar90,
   onRestaurarAjustes,
   onSelecionarTrecho,
+  onAlternarMarcacaoTrecho,
   onReproduzirTrecho,
   onAlterarLimiteTrecho,
   onAtualizarDadosTrecho,
   onAdicionarTrecho,
   onDuplicarTrecho,
   onRemoverTrecho,
+  onRemoverSelecionados,
 }: PainelAjustesVideoProps) {
   const presetAtual = presetAtivoAtual(ajustes)
 
@@ -555,10 +562,23 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
             >
               <Text fontSize="xs" color="fg.muted" lineHeight="1.5">
                 {modo === 'unir'
-                  ? 'Os trechos abaixo serão unidos em 1 vídeo final. Para remover uma parte do meio, divida nas pontas (S) e exclua o trecho indesejado.'
+                  ? 'Clique em um trecho ou marque vários com a caixinha para apagar partes indesejadas. Os trechos restantes serão unidos em 1 vídeo.'
                   : 'Cada trecho abaixo será exportado como um arquivo MP4 separado, podendo ter nome e horário próprios.'}
               </Text>
             </Box>
+
+            {trechosMarcadosIds.length > 0 && trechos.length > 1 && (
+              <Button
+                size="xs"
+                colorPalette="red"
+                borderRadius="lg"
+                onClick={onRemoverSelecionados}
+              >
+                <Trash2 size={13} />
+                Apagar {trechosMarcadosIds.length}{' '}
+                {trechosMarcadosIds.length === 1 ? 'parte marcada' : 'partes marcadas'}
+              </Button>
+            )}
 
             {trechos.map((trecho, indice) => (
               <CardTrechoEditavel
@@ -566,10 +586,12 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 indice={indice}
                 trecho={trecho}
                 selecionado={trecho.id === trechoSelecionadoId}
+                marcado={trechosMarcadosIds.includes(trecho.id)}
                 modoSeparar={modo === 'separar'}
                 podeRemover={trechos.length > 1}
                 duracaoTotal={duracaoSegundos}
                 onSelecionar={() => onSelecionarTrecho(trecho.id)}
+                onAlternarMarcacao={() => onAlternarMarcacaoTrecho(trecho.id)}
                 onReproduzir={() => onReproduzirTrecho(trecho)}
                 onAlterarLimite={(campo, valor) => {
                   onRegistrarHistorico()
@@ -730,10 +752,12 @@ interface CardTrechoEditavelProps {
   indice: number
   trecho: TrechoVideo
   selecionado: boolean
+  marcado: boolean
   modoSeparar: boolean
   podeRemover: boolean
   duracaoTotal: number
   onSelecionar: () => void
+  onAlternarMarcacao: () => void
   onReproduzir: () => void
   onAlterarLimite: (campo: 'inicioSegundos' | 'fimSegundos', valor: number) => void
   onAtualizarDados: (alteracao: Partial<Pick<TrechoVideo, 'nomeArquivo' | 'dataCaptura'>>) => void
@@ -745,10 +769,12 @@ function CardTrechoEditavel({
   indice,
   trecho,
   selecionado,
+  marcado,
   modoSeparar,
   podeRemover,
   duracaoTotal,
   onSelecionar,
+  onAlternarMarcacao,
   onReproduzir,
   onAlterarLimite,
   onAtualizarDados,
@@ -776,15 +802,44 @@ function CardTrechoEditavel({
       p={3}
       borderRadius="xl"
       borderWidth="1px"
-      borderColor={selecionado ? 'cirqueira.brand.500' : 'border.subtle'}
-      bg={selecionado ? 'cirqueira.brand.500/8' : 'bg.canvas'}
+      borderColor={
+        marcado ? 'cirqueira.red.500' : selecionado ? 'cirqueira.brand.500' : 'border.subtle'
+      }
+      bg={marcado ? 'cirqueira.red.500/8' : selecionado ? 'cirqueira.brand.500/8' : 'bg.canvas'}
       transition="border-color 0.15s ease"
       onClick={onSelecionar}
     >
       <VStack gap={2.5} align="stretch">
         <HStack justify="space-between">
           <HStack gap={2}>
-            <Badge size="xs" colorPalette={selecionado ? 'brand' : 'orange'} borderRadius="md">
+            {podeRemover && (
+              <Box
+                as="button"
+                w="18px"
+                h="18px"
+                borderRadius="md"
+                borderWidth="1.5px"
+                borderColor={marcado ? 'cirqueira.red.500' : 'border'}
+                bg={marcado ? 'cirqueira.red.500' : 'transparent'}
+                color="cirqueira.grey.0"
+                display="inline-flex"
+                alignItems="center"
+                justifyContent="center"
+                cursor="pointer"
+                title={marcado ? 'Desmarcar parte' : 'Marcar parte para apagar'}
+                onClick={(evento) => {
+                  evento.stopPropagation()
+                  onAlternarMarcacao()
+                }}
+              >
+                {marcado && <Check size={11} strokeWidth={3} />}
+              </Box>
+            )}
+            <Badge
+              size="xs"
+              colorPalette={marcado ? 'red' : selecionado ? 'brand' : 'orange'}
+              borderRadius="md"
+            >
               Clipe #{indice + 1}
             </Badge>
             <Text fontSize="11px" fontFamily="mono" color="fg.subtle">

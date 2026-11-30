@@ -11,6 +11,7 @@ import {
   VStack,
 } from '@chakra-ui/react'
 import {
+  Check,
   CornerDownLeft,
   CornerDownRight,
   Layers,
@@ -18,6 +19,7 @@ import {
   RotateCcw,
   Scissors,
   Trash2,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
@@ -30,12 +32,15 @@ export interface TimelineCortesVideoProps {
   duracaoSegundos: number
   trechos: TrechoVideo[]
   trechoSelecionadoId: string | null
+  trechosMarcadosIds: string[]
   modo: ModoExportacaoVideo
   pularCortes: boolean
   quadrosFilmstrip: string[]
   onAlterarModo: (modo: ModoExportacaoVideo) => void
   onAlterarPularCortes: (ativo: boolean) => void
   onSelecionarTrecho: (id: string) => void
+  onAlternarMarcacaoTrecho: (id: string) => void
+  onLimparMarcacoes: () => void
   onIrParaTempo: (segundos: number) => void
   onIniciarAlteracaoLimite: () => void
   onAlterarLimite: (
@@ -48,6 +53,7 @@ export interface TimelineCortesVideoProps {
   onMarcarFim: () => void
   onAdicionarTrecho: () => void
   onRemoverTrecho: (id: string) => void
+  onRemoverSelecionados: () => void
   onRestaurarTrechos: () => void
 }
 
@@ -66,18 +72,23 @@ const CORES_TRECHOS = [
 ]
 
 const NIVEIS_ZOOM = [1, 1.5, 2, 3, 4, 6, 8]
+const FUNDO_AREA_CORTADA =
+  'repeating-linear-gradient(-45deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 6px, rgba(0,0,0,0.45) 6px, rgba(0,0,0,0.45) 12px)'
 
 export const TimelineCortesVideo = memo(function TimelineCortesVideo({
   relogio,
   duracaoSegundos,
   trechos,
   trechoSelecionadoId,
+  trechosMarcadosIds,
   modo,
   pularCortes,
   quadrosFilmstrip,
   onAlterarModo,
   onAlterarPularCortes,
   onSelecionarTrecho,
+  onAlternarMarcacaoTrecho,
+  onLimparMarcacoes,
   onIrParaTempo,
   onIniciarAlteracaoLimite,
   onAlterarLimite,
@@ -86,6 +97,7 @@ export const TimelineCortesVideo = memo(function TimelineCortesVideo({
   onMarcarFim,
   onAdicionarTrecho,
   onRemoverTrecho,
+  onRemoverSelecionados,
   onRestaurarTrechos,
 }: TimelineCortesVideoProps) {
   const trilhaRef = useRef<HTMLDivElement | null>(null)
@@ -120,6 +132,15 @@ export const TimelineCortesVideo = memo(function TimelineCortesVideo({
     }
   })
 
+  const indiceSelecionado = trechos.findIndex((item) => item.id === trechoSelecionadoId)
+  const quantidadeMarcados = trechosMarcadosIds.length
+  const rotuloBotaoApagar =
+    quantidadeMarcados > 0
+      ? `Apagar ${quantidadeMarcados} ${quantidadeMarcados === 1 ? 'parte' : 'partes'}`
+      : indiceSelecionado >= 0
+        ? `Apagar #${indiceSelecionado + 1}`
+        : 'Apagar'
+
   function calcularTempoDoPonteiro(clientX: number): number {
     const retangulo = trilhaRef.current?.getBoundingClientRect()
     if (!retangulo || retangulo.width <= 0) return 0
@@ -132,6 +153,17 @@ export const TimelineCortesVideo = memo(function TimelineCortesVideo({
     const tempo = calcularTempoDoPonteiro(evento.clientX)
     setArraste({ tipo: 'cursor' })
     setTempoArrastado(tempo)
+    onIrParaTempo(tempo)
+  }
+
+  function clicarNoBlocoTrecho(evento: PointerEvent<HTMLDivElement>, trechoId: string) {
+    evento.stopPropagation()
+    if (evento.ctrlKey || evento.metaKey || evento.shiftKey) {
+      onAlternarMarcacaoTrecho(trechoId)
+      return
+    }
+    onSelecionarTrecho(trechoId)
+    const tempo = calcularTempoDoPonteiro(evento.clientX)
     onIrParaTempo(tempo)
   }
 
@@ -230,19 +262,27 @@ export const TimelineCortesVideo = memo(function TimelineCortesVideo({
             <Plus size={13} />
             Trecho
           </Button>
-          {trechoSelecionadoId && trechos.length > 1 && (
-            <IconButton
-              aria-label="Excluir trecho selecionado"
+
+          {trechos.length > 1 && (trechoSelecionadoId || quantidadeMarcados > 0) && (
+            <Button
               size="xs"
-              variant="ghost"
+              variant={quantidadeMarcados > 0 ? 'solid' : 'subtle'}
               colorPalette="red"
               borderRadius="lg"
-              title="Remover trecho selecionado (Delete)"
-              onClick={() => onRemoverTrecho(trechoSelecionadoId)}
+              title="Apagar parte(s) selecionada(s) (Delete)"
+              onClick={onRemoverSelecionados}
             >
-              <Trash2 size={14} />
-            </IconButton>
+              <Trash2 size={13} />
+              {rotuloBotaoApagar}
+            </Button>
           )}
+
+          {quantidadeMarcados > 0 && (
+            <Button size="xs" variant="ghost" borderRadius="lg" onClick={onLimparMarcacoes}>
+              Limpar seleção
+            </Button>
+          )}
+
           <IconButton
             aria-label="Restaurar vídeo inteiro"
             size="xs"
@@ -355,7 +395,7 @@ export const TimelineCortesVideo = memo(function TimelineCortesVideo({
           <Box
             ref={trilhaRef}
             position="relative"
-            h="74px"
+            h="82px"
             borderRadius="xl"
             bg="cirqueira.grey.950"
             borderWidth="1px"
@@ -368,7 +408,7 @@ export const TimelineCortesVideo = memo(function TimelineCortesVideo({
             onPointerCancel={finalizarArraste}
           >
             {quadrosFilmstrip.length > 0 && (
-              <HStack position="absolute" inset={0} gap={0} pointerEvents="none" opacity={0.32}>
+              <HStack position="absolute" inset={0} gap={0} pointerEvents="none" opacity={0.28}>
                 {quadrosFilmstrip.map((quadro, indice) => (
                   <Image
                     key={`${indice}_${quadro.length}`}
@@ -383,14 +423,24 @@ export const TimelineCortesVideo = memo(function TimelineCortesVideo({
               </HStack>
             )}
 
+            <Box
+              position="absolute"
+              inset={0}
+              pointerEvents="none"
+              style={{ background: FUNDO_AREA_CORTADA }}
+            />
+
             {trechos.map((trecho, indice) => {
               const esquerda = (trecho.inicioSegundos / duracaoSegura) * 100
               const largura = Math.max(
-                1.4,
+                2,
                 ((trecho.fimSegundos - trecho.inicioSegundos) / duracaoSegura) * 100
               )
               const selecionado = trecho.id === trechoSelecionadoId
-              const corBase = CORES_TRECHOS[indice % CORES_TRECHOS.length]
+              const marcado = trechosMarcadosIds.includes(trecho.id)
+              const corBase = marcado
+                ? 'cirqueira.red.500'
+                : CORES_TRECHOS[indice % CORES_TRECHOS.length]
 
               return (
                 <Box
@@ -401,21 +451,19 @@ export const TimelineCortesVideo = memo(function TimelineCortesVideo({
                   left={`${esquerda}%`}
                   w={`${largura}%`}
                   borderRadius="lg"
-                  bg={`${corBase}/24`}
+                  bg={marcado ? 'cirqueira.red.500/32' : `${corBase}/26`}
                   borderWidth="2px"
-                  borderColor={selecionado ? corBase : `${corBase}/70`}
-                  shadow={selecionado ? 'md' : 'none'}
-                  onClick={(evento) => {
-                    evento.stopPropagation()
-                    onSelecionarTrecho(trecho.id)
-                  }}
+                  borderColor={selecionado || marcado ? corBase : `${corBase}/70`}
+                  shadow={selecionado || marcado ? 'md' : 'none'}
+                  zIndex={selecionado || marcado ? 3 : 2}
+                  onPointerDown={(evento) => clicarNoBlocoTrecho(evento, trecho.id)}
                 >
                   <Box
                     position="absolute"
                     left="-2px"
                     top="-2px"
                     bottom="-2px"
-                    w="12px"
+                    w="11px"
                     bg={corBase}
                     borderLeftRadius="lg"
                     cursor="ew-resize"
@@ -433,23 +481,82 @@ export const TimelineCortesVideo = memo(function TimelineCortesVideo({
 
                   <VStack
                     h="full"
-                    px={4}
-                    justify="center"
-                    align="start"
+                    px={3.5}
+                    py={1.5}
+                    justify="space-between"
+                    align="stretch"
                     gap={0}
                     overflow="hidden"
-                    pointerEvents="none"
                   >
-                    <Badge
-                      size="xs"
-                      bg="cirqueira.grey.950/80"
-                      color="cirqueira.grey.50"
-                      borderRadius="md"
-                      px={1.5}
-                    >
-                      #{indice + 1} ·{' '}
-                      {formatarTempoPreciso(trecho.fimSegundos - trecho.inicioSegundos)}
-                    </Badge>
+                    <HStack justify="space-between" align="center" gap={1}>
+                      {trechos.length > 1 ? (
+                        <Box
+                          as="button"
+                          w="18px"
+                          h="18px"
+                          borderRadius="md"
+                          borderWidth="1.5px"
+                          borderColor={marcado ? 'cirqueira.red.400' : 'cirqueira.grey.300'}
+                          bg={marcado ? 'cirqueira.red.500' : 'cirqueira.grey.950/75'}
+                          color="cirqueira.grey.0"
+                          display="inline-flex"
+                          alignItems="center"
+                          justifyContent="center"
+                          cursor="pointer"
+                          flexShrink={0}
+                          title={
+                            marcado
+                              ? 'Desmarcar esta parte'
+                              : 'Marcar esta parte para apagar (ou Ctrl+clique)'
+                          }
+                          onPointerDown={(evento) => {
+                            evento.stopPropagation()
+                            onAlternarMarcacaoTrecho(trecho.id)
+                          }}
+                        >
+                          {marcado && <Check size={11} strokeWidth={3} />}
+                        </Box>
+                      ) : (
+                        <Box />
+                      )}
+
+                      {trechos.length > 1 && (
+                        <Box
+                          as="button"
+                          w="18px"
+                          h="18px"
+                          borderRadius="md"
+                          bg="cirqueira.grey.950/75"
+                          color="cirqueira.grey.200"
+                          display="inline-flex"
+                          alignItems="center"
+                          justifyContent="center"
+                          cursor="pointer"
+                          flexShrink={0}
+                          _hover={{ bg: 'cirqueira.red.500', color: 'cirqueira.grey.0' }}
+                          title={`Apagar parte #${indice + 1}`}
+                          onPointerDown={(evento) => {
+                            evento.stopPropagation()
+                            onRemoverTrecho(trecho.id)
+                          }}
+                        >
+                          <X size={11} strokeWidth={2.5} />
+                        </Box>
+                      )}
+                    </HStack>
+
+                    <HStack gap={1} overflow="hidden" pointerEvents="none">
+                      <Badge
+                        size="xs"
+                        bg="cirqueira.grey.950/85"
+                        color="cirqueira.grey.50"
+                        borderRadius="md"
+                        px={1.5}
+                      >
+                        #{indice + 1} ·{' '}
+                        {formatarTempoPreciso(trecho.fimSegundos - trecho.inicioSegundos)}
+                      </Badge>
+                    </HStack>
                   </VStack>
 
                   <Box
@@ -457,7 +564,7 @@ export const TimelineCortesVideo = memo(function TimelineCortesVideo({
                     right="-2px"
                     top="-2px"
                     bottom="-2px"
-                    w="12px"
+                    w="11px"
                     bg={corBase}
                     borderRightRadius="lg"
                     cursor="ew-resize"

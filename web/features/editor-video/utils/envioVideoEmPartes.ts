@@ -17,10 +17,16 @@ export class EnvioVideoCanceladoError extends Error {
   }
 }
 
+export interface ProgressoParteVideo {
+  bytesEnviados: number
+  parteAtual: number
+  totalPartes: number
+}
+
 export interface OpcoesEnvioVideoEmPartes {
   arquivo: File
   signal: AbortSignal
-  onBytesEnviados: (bytes: number) => void
+  onProgresso: (progresso: ProgressoParteVideo) => void
 }
 
 function esperar(ms: number, signal: AbortSignal): Promise<void> {
@@ -109,13 +115,22 @@ export async function enviarVideoEmPartes(
     )
 
     const tamanhoParte = sessao.tamanhoParteBytes
-    for (let indice = 0; indice < sessao.totalPartes; indice++) {
+    const totalPartes = sessao.totalPartes
+    for (let indice = 0; indice < totalPartes; indice++) {
       const inicio = indice * tamanhoParte
       const parte = arquivo.slice(inicio, Math.min(arquivo.size, inicio + tamanhoParte))
       await enviarParteComRetentativa(sessao.id, indice, parte, signal, (bytes) =>
-        opcoes.onBytesEnviados(inicio + bytes)
+        opcoes.onProgresso({
+          bytesEnviados: Math.min(arquivo.size, inicio + bytes),
+          parteAtual: indice + 1,
+          totalPartes,
+        })
       )
-      opcoes.onBytesEnviados(inicio + parte.size)
+      opcoes.onProgresso({
+        bytesEnviados: Math.min(arquivo.size, inicio + parte.size),
+        parteAtual: indice + 1,
+        totalPartes,
+      })
     }
 
     return await concluirEnvioVideo(sessao.id, signal)

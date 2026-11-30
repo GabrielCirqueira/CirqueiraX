@@ -56,7 +56,7 @@ export async function enviarParteVideo(
 ): Promise<void> {
   await api.put(`/api/v1/editor-video/sessoes/${sessaoId}/partes/${indice}`, parte, {
     headers: { 'Content-Type': 'application/octet-stream' },
-    timeout: 300_000,
+    timeout: 0,
     signal,
     onUploadProgress: (evento) => onProgresso(evento.loaded),
   })

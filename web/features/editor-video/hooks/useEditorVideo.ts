@@ -48,12 +48,15 @@ const UPLOAD_INICIAL: ProgressoUploadVideo = {
   status: 'ocioso',
   bytesEnviados: 0,
   totalBytes: 0,
+  parteAtual: 0,
+  totalPartes: 0,
+  velocidadeBytesPorSegundo: 0,
   erro: null,
 }
 
 const LIMITE_HISTORICO = 40
 const PASSO_FRAME_SEGUNDOS = 1 / 30
-const INTERVALO_THROTTLE_UPLOAD_MS = 300
+const INTERVALO_THROTTLE_UPLOAD_MS = 250
 
 export function useEditorVideo() {
   const queryClient = useQueryClient()
@@ -63,6 +66,7 @@ export function useEditorVideo() {
   const promessaUploadRef = useRef<Promise<SessaoEditorVideoServidor | null> | null>(null)
   const statusAnteriorRef = useRef<string | null>(null)
   const ultimoUpdateUploadRef = useRef(0)
+  const inicioUploadMsRef = useRef(0)
 
   const tempoAtualRef = useRef(0)
   const ouvintesTempoRef = useRef<Set<(tempo: number) => void>>(new Set())
@@ -104,6 +108,7 @@ export function useEditorVideo() {
   const [modo, setModoEstado] = useState<ModoExportacaoVideo>('unir')
   const [trechos, setTrechosEstado] = useState<TrechoVideo[]>([])
   const [trechoSelecionadoId, setTrechoSelecionadoId] = useState<string | null>(null)
+  const [trechosMarcadosIds, setTrechosMarcadosIds] = useState<string[]>([])
   const [ajustes, setAjustesEstado] = useState<AjustesVideo>(AJUSTES_PADRAO_VIDEO)
   const [enviandoExportacao, setEnviandoExportacao] = useState(false)
 
@@ -117,6 +122,7 @@ export function useEditorVideo() {
     duracaoSegundos,
     pularCortes,
     trechoSelecionadoId,
+    trechosMarcadosIds,
     origem,
     sessaoLocal,
   })
@@ -127,6 +133,7 @@ export function useEditorVideo() {
     duracaoSegundos,
     pularCortes,
     trechoSelecionadoId,
+    trechosMarcadosIds,
     origem,
     sessaoLocal,
   }
@@ -261,6 +268,7 @@ export function useEditorVideo() {
       if (atuais.length > 0) return atuais
       const inicial = criarTrechoInicial(arredondada)
       setTrechoSelecionadoId(inicial.id)
+      setTrechosMarcadosIds([])
       return [inicial]
     })
   }, [])
@@ -290,6 +298,7 @@ export function useEditorVideo() {
     setModoEstado('unir')
     setTrechosEstado([])
     setTrechoSelecionadoId(null)
+    setTrechosMarcadosIds([])
     setAjustesEstado(AJUSTES_PADRAO_VIDEO)
     setSessaoLocal(null)
     setPilhaDesfazer([])
@@ -306,29 +315,40 @@ export function useEditorVideo() {
       const controlador = new AbortController()
       abortUploadRef.current = controlador
       ultimoUpdateUploadRef.current = 0
+      inicioUploadMsRef.current = performance.now()
       setUpload({
         status: 'enviando',
         bytesEnviados: 0,
         totalBytes: arquivo.size,
+        parteAtual: 1,
+        totalPartes: Math.max(1, Math.ceil(arquivo.size / (4 * 1024 * 1024))),
+        velocidadeBytesPorSegundo: 0,
         erro: null,
       })
 
       const promessa = enviarVideoEmPartes({
         arquivo,
         signal: controlador.signal,
-        onBytesEnviados: (bytes) => {
+        onProgresso: (info) => {
           const agora = performance.now()
           if (
-            bytes < arquivo.size &&
+            info.bytesEnviados < arquivo.size &&
             agora - ultimoUpdateUploadRef.current < INTERVALO_THROTTLE_UPLOAD_MS
           ) {
             return
           }
           ultimoUpdateUploadRef.current = agora
-          setUpload((anterior) => ({
-            ...anterior,
-            bytesEnviados: Math.min(arquivo.size, bytes),
-          }))
+          const segundosDecorridos = Math.max(0.2, (agora - inicioUploadMsRef.current) / 1000)
+          const velocidade = info.bytesEnviados / segundosDecorridos
+          setUpload({
+            status: 'enviando',
+            bytesEnviados: Math.min(arquivo.size, info.bytesEnviados),
+            totalBytes: arquivo.size,
+            parteAtual: info.parteAtual,
+            totalPartes: info.totalPartes,
+            velocidadeBytesPorSegundo: velocidade,
+            erro: null,
+          })
         },
       })
         .then((sessaoPronta) => {
@@ -338,6 +358,9 @@ export function useEditorVideo() {
             status: 'concluido',
             bytesEnviados: arquivo.size,
             totalBytes: arquivo.size,
+            parteAtual: sessaoPronta.totalPartes,
+            totalPartes: sessaoPronta.totalPartes,
+            velocidadeBytesPorSegundo: 0,
             erro: null,
           })
           if (sessaoPronta.duracaoSegundos && sessaoPronta.duracaoSegundos > 0) {
@@ -355,12 +378,12 @@ export function useEditorVideo() {
             return null
           }
           const mensagem = extrairMensagemErroVideo(erro)
-          setUpload({
+          setUpload((anterior) => ({
+            ...anterior,
             status: 'erro',
-            bytesEnviados: 0,
-            totalBytes: arquivo.size,
+            velocidadeBytesPorSegundo: 0,
             erro: mensagem,
-          })
+          }))
           addToast({ title: mensagem, color: 'danger' })
           return null
         })
@@ -370,6 +393,21 @@ export function useEditorVideo() {
     },
     [inicializarDuracaoSeNecessario]
   )
+
+  const cancelarUpload = useCallback(() => {
+    abortUploadRef.current?.abort()
+    abortUploadRef.current = null
+    promessaUploadRef.current = null
+    setUpload(UPLOAD_INICIAL)
+    setEnviandoExportacao(false)
+    addToast({ title: 'Envio cancelado.', color: 'info' })
+  }, [])
+
+  const iniciarPreEnvio = useCallback(() => {
+    const arquivo = estadoRef.current.origem?.arquivoLocal
+    if (!arquivo) return
+    void enviarArquivoParaServidor(arquivo)
+  }, [enviarArquivoParaServidor])
 
   const abrirArquivoLocal = useCallback(
     (arquivo: File) => {
@@ -414,6 +452,9 @@ export function useEditorVideo() {
           status: 'concluido',
           bytesEnviados: sessao.tamanhoBytes,
           totalBytes: sessao.tamanhoBytes,
+          parteAtual: sessao.totalPartes,
+          totalPartes: sessao.totalPartes,
+          velocidadeBytesPorSegundo: 0,
           erro: null,
         })
 
@@ -458,13 +499,6 @@ export function useEditorVideo() {
     setOrigem(null)
     setUpload(UPLOAD_INICIAL)
   }, [limparSessaoAnterior, resetarEdicao])
-
-  const retentarUpload = useCallback(() => {
-    const arquivo = estadoRef.current.origem?.arquivoLocal
-    if (!arquivo) return
-    promessaUploadRef.current = null
-    void enviarArquivoParaServidor(arquivo)
-  }, [enviarArquivoParaServidor])
 
   const aoCarregarMetadataVideo = useCallback(() => {
     const el = videoRef.current
@@ -566,6 +600,8 @@ export function useEditorVideo() {
         { trechos: atual.trechos, ajustes: atual.ajustes, modo: atual.modo },
       ])
       setTrechosEstado(ultimo.trechos)
+      setTrechosMarcadosIds([])
+      setTrechoSelecionadoId(ultimo.trechos[0]?.id ?? null)
       setAjustesEstado(ultimo.ajustes)
       setModoEstado(ultimo.modo)
       aplicarAudioNoPlayer(ultimo.ajustes)
@@ -584,6 +620,8 @@ export function useEditorVideo() {
         { trechos: atual.trechos, ajustes: atual.ajustes, modo: atual.modo },
       ])
       setTrechosEstado(proximo.trechos)
+      setTrechosMarcadosIds([])
+      setTrechoSelecionadoId(proximo.trechos[0]?.id ?? null)
       setAjustesEstado(proximo.ajustes)
       setModoEstado(proximo.modo)
       aplicarAudioNoPlayer(proximo.ajustes)
@@ -650,6 +688,21 @@ export function useEditorVideo() {
     [registrarHistorico]
   )
 
+  const selecionarTrecho = useCallback((id: string) => {
+    setTrechoSelecionadoId(id)
+  }, [])
+
+  const alternarMarcacaoTrecho = useCallback((id: string) => {
+    setTrechoSelecionadoId(id)
+    setTrechosMarcadosIds((atuais) =>
+      atuais.includes(id) ? atuais.filter((item) => item !== id) : [...atuais, id]
+    )
+  }, [])
+
+  const limparMarcacoesTrechos = useCallback(() => {
+    setTrechosMarcadosIds([])
+  }, [])
+
   const dividirNoCursor = useCallback(() => {
     const resultado = dividirTrechoNoCursor(estadoRef.current.trechos, tempoAtualRef.current)
     if (!resultado.novoSelecionadoId) {
@@ -696,21 +749,49 @@ export function useEditorVideo() {
     [registrarHistorico]
   )
 
-  const removerTrecho = useCallback(
-    (trechoId: string) => {
-      if (estadoRef.current.trechos.length <= 1) {
-        addToast({ title: 'É necessário manter pelo menos um trecho no vídeo.', color: 'info' })
+  const removerListaTrechos = useCallback(
+    (idsParaRemover: string[]) => {
+      const conjunto = new Set(idsParaRemover)
+      const listaAtual = estadoRef.current.trechos
+      if (conjunto.size === 0) return
+
+      const restantes = listaAtual.filter((item) => !conjunto.has(item.id))
+      if (restantes.length === 0) {
+        addToast({
+          title: 'É preciso manter pelo menos 1 trecho no vídeo.',
+          color: 'warning',
+        })
         return
       }
+
       registrarHistorico()
-      const restantes = estadoRef.current.trechos.filter((item) => item.id !== trechoId)
       setTrechosEstado(restantes)
-      if (estadoRef.current.trechoSelecionadoId === trechoId) {
+      setTrechosMarcadosIds((atuais) => atuais.filter((id) => !conjunto.has(id)))
+      const selecionadoAtual = estadoRef.current.trechoSelecionadoId
+      if (!selecionadoAtual || conjunto.has(selecionadoAtual)) {
         setTrechoSelecionadoId(restantes[0]?.id ?? null)
       }
     },
     [registrarHistorico]
   )
+
+  const removerTrecho = useCallback(
+    (trechoId: string) => {
+      removerListaTrechos([trechoId])
+    },
+    [removerListaTrechos]
+  )
+
+  const removerTrechosSelecionados = useCallback(() => {
+    const marcados = estadoRef.current.trechosMarcadosIds
+    if (marcados.length > 0) {
+      removerListaTrechos(marcados)
+      return
+    }
+    if (estadoRef.current.trechoSelecionadoId) {
+      removerListaTrechos([estadoRef.current.trechoSelecionadoId])
+    }
+  }, [removerListaTrechos])
 
   const alterarLimiteTrecho = useCallback(
     (trechoId: string, campo: 'inicioSegundos' | 'fimSegundos', valorSegundos: number) => {
@@ -757,6 +838,7 @@ export function useEditorVideo() {
     const inicial = criarTrechoInicial(duracao)
     setTrechosEstado([inicial])
     setTrechoSelecionadoId(inicial.id)
+    setTrechosMarcadosIds([])
   }, [registrarHistorico])
 
   const reproduzirTrecho = useCallback(
@@ -850,18 +932,22 @@ export function useEditorVideo() {
     modo,
     trechos,
     trechoSelecionadoId,
+    trechosMarcadosIds,
     ajustes,
     enviandoExportacao,
     podeDesfazer: pilhaDesfazer.length > 0,
     podeRefazer: pilhaRefazer.length > 0,
     setPularCortes,
     setComparandoOriginal,
-    setTrechoSelecionadoId,
+    selecionarTrecho,
+    alternarMarcacaoTrecho,
+    limparMarcacoesTrechos,
     registrarHistorico,
     abrirArquivoLocal,
     abrirMidiaExistente,
     trocarVideo,
-    retentarUpload,
+    iniciarPreEnvio,
+    cancelarUpload,
     aoCarregarMetadataVideo,
     aoMudarReproducao,
     irParaTempo,
@@ -880,6 +966,7 @@ export function useEditorVideo() {
     adicionarTrecho,
     duplicarTrecho,
     removerTrecho,
+    removerTrechosSelecionados,
     alterarLimiteTrecho,
     atualizarDadosTrecho,
     marcarInicioNoCursor,

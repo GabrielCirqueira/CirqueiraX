@@ -40,6 +40,8 @@ import {
   formatarDataLocalParaInput,
   formatarTamanhoArquivo,
   formatarTempoCurto,
+  formatarTempoRestanteUpload,
+  formatarVelocidadeUpload,
   sugerirNomeBaseVideo,
 } from '../utils/tempoVideo'
 
@@ -54,6 +56,7 @@ export interface ModalExportarVideoProps {
   sessaoAtiva: SessaoEditorVideoServidor | null
   enviandoExportacao: boolean
   onFechar: () => void
+  onCancelarUpload: () => void
   onExportar: (dados: DadosExportacaoVideo) => void
 }
 
@@ -70,6 +73,7 @@ export const ModalExportarVideo = memo(function ModalExportarVideo({
   sessaoAtiva,
   enviandoExportacao,
   onFechar,
+  onCancelarUpload,
   onExportar,
 }: ModalExportarVideoProps) {
   return (
@@ -102,6 +106,7 @@ export const ModalExportarVideo = memo(function ModalExportarVideo({
               sessaoAtiva={sessaoAtiva}
               enviandoExportacao={enviandoExportacao}
               onFechar={onFechar}
+              onCancelarUpload={onCancelarUpload}
               onExportar={onExportar}
             />
           </Dialog.Content>
@@ -123,6 +128,7 @@ function ConteudoModalExportarVideo({
   sessaoAtiva,
   enviandoExportacao,
   onFechar,
+  onCancelarUpload,
   onExportar,
 }: ConteudoProps) {
   const navigate = useNavigate()
@@ -141,8 +147,14 @@ function ConteudoModalExportarVideo({
   const renderizando = sessaoAtiva?.status === 'na_fila' || sessaoAtiva?.status === 'renderizando'
   const concluido = sessaoAtiva?.status === 'concluido' && sessaoAtiva.midiasGeradas.length > 0
   const erroRender = sessaoAtiva?.status === 'erro' ? sessaoAtiva.erro : null
-  const porcentagemUpload =
-    upload.totalBytes > 0 ? Math.round((upload.bytesEnviados / upload.totalBytes) * 100) : 0
+  const porcentagemUploadExata =
+    upload.totalBytes > 0 ? Math.min(100, (upload.bytesEnviados / upload.totalBytes) * 100) : 0
+  const porcentagemUpload = Math.round(porcentagemUploadExata)
+  const textoVelocidade = formatarVelocidadeUpload(upload.velocidadeBytesPorSegundo)
+  const textoRestante = formatarTempoRestanteUpload(
+    upload.totalBytes - upload.bytesEnviados,
+    upload.velocidadeBytesPorSegundo
+  )
 
   function aplicarAtalhoData(diasOffset: number, horaFixa?: string) {
     const agora = new Date()
@@ -352,11 +364,24 @@ function ConteudoModalExportarVideo({
             )}
 
             {upload.status === 'enviando' && (
-              <VStack gap={1.5} align="stretch" p={3} borderRadius="xl" bg="cirqueira.blue.500/10">
+              <VStack
+                gap={2}
+                align="stretch"
+                p={3.5}
+                borderRadius="xl"
+                bg="cirqueira.blue.500/10"
+                borderWidth="1px"
+                borderColor="cirqueira.blue.500/25"
+              >
                 <HStack justify="space-between" fontSize="xs">
-                  <Text color="fg">Enviando vídeo original para o servidor...</Text>
-                  <Text fontFamily="mono" fontWeight="semibold">
-                    {porcentagemUpload}%
+                  <HStack gap={2}>
+                    <Spinner size="xs" color="cirqueira.blue.400" />
+                    <Text fontWeight="medium" color="fg">
+                      Enviando vídeo (parte {upload.parteAtual} de {upload.totalPartes})
+                    </Text>
+                  </HStack>
+                  <Text fontFamily="mono" fontWeight="bold" color="cirqueira.blue.400">
+                    {porcentagemUploadExata.toFixed(1)}%
                   </Text>
                 </HStack>
                 <Progress.Root value={porcentagemUpload} colorPalette="blue" size="sm">
@@ -364,6 +389,24 @@ function ConteudoModalExportarVideo({
                     <Progress.Range borderRadius="full" />
                   </Progress.Track>
                 </Progress.Root>
+                <HStack justify="space-between" fontSize="11px" color="fg.subtle" flexWrap="wrap">
+                  <Text fontFamily="mono">
+                    {formatarTamanhoArquivo(upload.bytesEnviados)} /{' '}
+                    {formatarTamanhoArquivo(upload.totalBytes)}
+                    {textoVelocidade ? ` · ${textoVelocidade}` : ''}
+                    {textoRestante ? ` · ${textoRestante}` : ''}
+                  </Text>
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    colorPalette="red"
+                    h="20px"
+                    px={2}
+                    onClick={onCancelarUpload}
+                  >
+                    Cancelar envio
+                  </Button>
+                </HStack>
               </VStack>
             )}
 
@@ -498,7 +541,7 @@ function ConteudoModalExportarVideo({
                   enviaAoGoogleFotos && <Images size={14} />
                 )}
                 {upload.status === 'enviando'
-                  ? `Enviando vídeo (${porcentagemUpload}%)...`
+                  ? `Enviando (${porcentagemUploadExata.toFixed(1)}%)...`
                   : enviaAoGoogleFotos
                     ? 'Exportar e enviar ao Google Fotos'
                     : 'Exportar e salvar'}
