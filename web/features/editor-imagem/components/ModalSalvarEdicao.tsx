@@ -11,21 +11,28 @@ import {
   Input,
   Portal,
   Spinner,
+  Switch,
   Text,
   VStack,
 } from '@chakra-ui/react'
-import { CalendarClock, Images } from 'lucide-react'
+import { CalendarClock, FolderCheck, Images, Save } from 'lucide-react'
 import { memo, useState } from 'react'
 import { ordenarCategoriasParaEdicao } from '../utils/categoriasEdicao'
 
 export interface DadosSalvarEdicao {
+  tituloProjeto: string
   nomeArquivo: string
+  salvarNoHistorico: boolean
+  salvarComoNovoProjeto: boolean
+  enviarParaCentralMidias: boolean
   categoriaId: string | null
 }
 
 export interface ModalSalvarEdicaoProps {
   aberto: boolean
+  tituloSugerido: string
   nomeSugerido: string
+  projetoAtualUuid: string | null
   categorias: CategoriaOpcao[]
   mantemDataOriginal: boolean
   salvando: boolean
@@ -37,7 +44,9 @@ const VALOR_SEM_CATEGORIA = ''
 
 export const ModalSalvarEdicao = memo(function ModalSalvarEdicao({
   aberto,
+  tituloSugerido,
   nomeSugerido,
+  projetoAtualUuid,
   categorias,
   mantemDataOriginal,
   salvando,
@@ -49,7 +58,7 @@ export const ModalSalvarEdicao = memo(function ModalSalvarEdicao({
       lazyMount
       unmountOnExit
       open={aberto}
-      onOpenChange={(e) => !e.open && onFechar()}
+      onOpenChange={(evento) => !evento.open && onFechar()}
       placement="center"
       size="md"
     >
@@ -60,12 +69,14 @@ export const ModalSalvarEdicao = memo(function ModalSalvarEdicao({
             bg="bg.panel"
             borderWidth="1px"
             borderColor="border.subtle"
-            borderRadius="8px"
+            borderRadius="xl"
             p={5}
             maxW="md"
           >
             <FormularioSalvarEdicao
+              tituloSugerido={tituloSugerido}
               nomeSugerido={nomeSugerido}
+              projetoAtualUuid={projetoAtualUuid}
               categorias={categorias}
               mantemDataOriginal={mantemDataOriginal}
               salvando={salvando}
@@ -82,7 +93,9 @@ export const ModalSalvarEdicao = memo(function ModalSalvarEdicao({
 type FormularioSalvarEdicaoProps = Omit<ModalSalvarEdicaoProps, 'aberto'>
 
 function FormularioSalvarEdicao({
+  tituloSugerido,
   nomeSugerido,
+  projetoAtualUuid,
   categorias,
   mantemDataOriginal,
   salvando,
@@ -91,16 +104,41 @@ function FormularioSalvarEdicao({
 }: FormularioSalvarEdicaoProps) {
   const usuario = useAuthStore((s) => s.usuario)
   const podeGoogleFotos = usuarioPossuiPermissao(usuario, 'google_fotos')
-  const [nomeArquivo, setNomeArquivo] = useState(nomeSugerido)
+  const [tituloProjeto, setTituloProjeto] = useState(tituloSugerido)
+  const [salvarNoHistorico, setSalvarNoHistorico] = useState(true)
+  const [salvarComoNovoProjeto, setSalvarComoNovoProjeto] = useState(false)
+  const [enviarParaCentralMidias, setEnviarParaCentralMidias] = useState(false)
   const [categoriaId, setCategoriaId] = useState(VALOR_SEM_CATEGORIA)
 
   const categoriasOrdenadas = ordenarCategoriasParaEdicao(categorias)
   const categoriaEscolhida = categorias.find((categoria) => categoria.uuid === categoriaId)
-  const enviaAoGoogleFotos = podeGoogleFotos && Boolean(categoriaEscolhida?.googlePhotosAlbumId)
+  const enviaAoGoogleFotos =
+    enviarParaCentralMidias && podeGoogleFotos && Boolean(categoriaEscolhida?.googlePhotosAlbumId)
+  const podeConfirmar = (salvarNoHistorico || enviarParaCentralMidias) && !salvando
+
+  function rotuloBotao(): string {
+    if (enviaAoGoogleFotos) {
+      return salvarNoHistorico ? 'Salvar e enviar ao Google Fotos' : 'Enviar ao Google Fotos'
+    }
+    if (salvarNoHistorico && enviarParaCentralMidias) {
+      return 'Salvar projeto e mídia'
+    }
+    if (salvarNoHistorico) {
+      return projetoAtualUuid && !salvarComoNovoProjeto
+        ? 'Atualizar no histórico'
+        : 'Salvar no histórico'
+    }
+    return 'Salvar na Central de Mídias'
+  }
 
   function aoSalvar() {
+    const tituloFinal = tituloProjeto.trim() || tituloSugerido
     onSalvar({
-      nomeArquivo: nomeArquivo.trim() || nomeSugerido,
+      tituloProjeto: tituloFinal,
+      nomeArquivo: tituloFinal || nomeSugerido,
+      salvarNoHistorico,
+      salvarComoNovoProjeto,
+      enviarParaCentralMidias,
       categoriaId: categoriaId || null,
     })
   }
@@ -109,61 +147,152 @@ function FormularioSalvarEdicao({
     <>
       <Dialog.Header p={0} mb={4}>
         <Dialog.Title fontSize="md" fontWeight="semibold">
-          Salvar imagem editada
+          Salvar edição
         </Dialog.Title>
       </Dialog.Header>
       <Dialog.Body p={0}>
         <VStack gap={4} align="stretch">
           <Field.Root>
             <Field.Label fontSize="xs" color="fg.muted">
-              Nome do arquivo
+              Título do projeto / arquivo
             </Field.Label>
             <Input
               size="sm"
-              borderRadius="8px"
-              value={nomeArquivo}
-              onChange={(evento) => setNomeArquivo(evento.target.value)}
+              borderRadius="lg"
+              value={tituloProjeto}
+              onChange={(evento) => setTituloProjeto(evento.target.value)}
             />
           </Field.Root>
 
-          <VStack gap={1.5} align="stretch">
-            <Text fontSize="xs" color="fg.muted" fontWeight="medium">
-              Categoria
-            </Text>
-            <VStack
-              gap={0.5}
-              align="stretch"
-              maxH="240px"
-              overflowY="auto"
-              borderWidth="1px"
-              borderColor="border.subtle"
-              borderRadius="8px"
-              p={1}
+          <VStack
+            gap={3}
+            align="stretch"
+            p={3}
+            borderRadius="xl"
+            borderWidth="1px"
+            borderColor={salvarNoHistorico ? 'cirqueira.brand.500/40' : 'border.subtle'}
+            bg={salvarNoHistorico ? 'cirqueira.brand.500/5' : 'transparent'}
+          >
+            <Switch.Root
+              size="sm"
+              colorPalette="brand"
+              checked={salvarNoHistorico}
+              onCheckedChange={({ checked }) => setSalvarNoHistorico(checked)}
             >
-              <OpcaoCategoria
-                nome="Sem categoria"
-                descricao="Só salva. Você categoriza depois."
-                selecionada={categoriaId === VALOR_SEM_CATEGORIA}
-                onSelecionar={() => setCategoriaId(VALOR_SEM_CATEGORIA)}
-              />
-              {categoriasOrdenadas.map((categoria) => (
-                <OpcaoCategoria
-                  key={categoria.uuid}
-                  nome={categoria.nome}
-                  temAlbumGoogleFotos={podeGoogleFotos && Boolean(categoria.googlePhotosAlbumId)}
-                  selecionada={categoriaId === categoria.uuid}
-                  onSelecionar={() => setCategoriaId(categoria.uuid)}
-                />
-              ))}
-            </VStack>
+              <Switch.HiddenInput />
+              <Switch.Control />
+              <VStack gap={0} align="start">
+                <HStack gap={1.5}>
+                  <FolderCheck size={14} />
+                  <Switch.Label fontSize="sm" fontWeight="medium" color="fg">
+                    Salvar no histórico do editor
+                  </Switch.Label>
+                </HStack>
+                <Text fontSize="xs" color="fg.subtle">
+                  Guarda todas as camadas e imagens coladas para você voltar e reeditar depois.
+                </Text>
+              </VStack>
+            </Switch.Root>
+
+            {salvarNoHistorico && projetoAtualUuid && (
+              <HStack gap={1.5} ps={9}>
+                <Button
+                  size="xs"
+                  borderRadius="lg"
+                  variant={!salvarComoNovoProjeto ? 'solid' : 'outline'}
+                  colorPalette={!salvarComoNovoProjeto ? 'brand' : 'gray'}
+                  onClick={() => setSalvarComoNovoProjeto(false)}
+                >
+                  Atualizar projeto atual
+                </Button>
+                <Button
+                  size="xs"
+                  borderRadius="lg"
+                  variant={salvarComoNovoProjeto ? 'solid' : 'outline'}
+                  colorPalette={salvarComoNovoProjeto ? 'brand' : 'gray'}
+                  onClick={() => setSalvarComoNovoProjeto(true)}
+                >
+                  Salvar como cópia
+                </Button>
+              </HStack>
+            )}
           </VStack>
 
-          {mantemDataOriginal && (
-            <HStack gap={2} fontSize="xs" color="fg.subtle">
-              <CalendarClock size={14} />
-              <Text>A cópia editada mantém a data e a hora da imagem original.</Text>
-            </HStack>
-          )}
+          <VStack
+            gap={3}
+            align="stretch"
+            p={3}
+            borderRadius="xl"
+            borderWidth="1px"
+            borderColor={enviarParaCentralMidias ? 'cirqueira.brand.500/40' : 'border.subtle'}
+            bg={enviarParaCentralMidias ? 'cirqueira.brand.500/5' : 'transparent'}
+          >
+            <Switch.Root
+              size="sm"
+              colorPalette="brand"
+              checked={enviarParaCentralMidias}
+              onCheckedChange={({ checked }) => setEnviarParaCentralMidias(checked)}
+            >
+              <Switch.HiddenInput />
+              <Switch.Control />
+              <VStack gap={0} align="start">
+                <HStack gap={1.5}>
+                  <Images size={14} />
+                  <Switch.Label fontSize="sm" fontWeight="medium" color="fg">
+                    {podeGoogleFotos
+                      ? 'Exportar para Central de Mídias / Google Fotos'
+                      : 'Exportar imagem final para Central de Mídias'}
+                  </Switch.Label>
+                </HStack>
+                <Text fontSize="xs" color="fg.subtle">
+                  Salva a imagem final achatada em PNG na galeria do CirqueiraX.
+                </Text>
+              </VStack>
+            </Switch.Root>
+
+            {enviarParaCentralMidias && (
+              <VStack gap={1.5} align="stretch">
+                <Text fontSize="xs" color="fg.muted" fontWeight="medium">
+                  Categoria
+                </Text>
+                <VStack
+                  gap={0.5}
+                  align="stretch"
+                  maxH="200px"
+                  overflowY="auto"
+                  borderWidth="1px"
+                  borderColor="border.subtle"
+                  borderRadius="lg"
+                  bg="bg.panel"
+                  p={1}
+                >
+                  <OpcaoCategoria
+                    nome="Sem categoria"
+                    descricao="Só salva. Você categoriza depois."
+                    selecionada={categoriaId === VALOR_SEM_CATEGORIA}
+                    onSelecionar={() => setCategoriaId(VALOR_SEM_CATEGORIA)}
+                  />
+                  {categoriasOrdenadas.map((categoria) => (
+                    <OpcaoCategoria
+                      key={categoria.uuid}
+                      nome={categoria.nome}
+                      temAlbumGoogleFotos={
+                        podeGoogleFotos && Boolean(categoria.googlePhotosAlbumId)
+                      }
+                      selecionada={categoriaId === categoria.uuid}
+                      onSelecionar={() => setCategoriaId(categoria.uuid)}
+                    />
+                  ))}
+                </VStack>
+                {mantemDataOriginal && (
+                  <HStack gap={2} fontSize="xs" color="fg.subtle">
+                    <CalendarClock size={14} />
+                    <Text>A cópia exportada mantém a data e a hora da imagem original.</Text>
+                  </HStack>
+                )}
+              </VStack>
+            )}
+          </VStack>
 
           <HStack
             justify="flex-end"
@@ -172,18 +301,24 @@ function FormularioSalvarEdicao({
             borderTopWidth="1px"
             borderColor="border.subtle"
           >
-            <Button size="sm" variant="ghost" borderRadius="full" onClick={onFechar}>
+            <Button size="sm" variant="ghost" borderRadius="lg" onClick={onFechar}>
               Cancelar
             </Button>
             <Button
               size="sm"
               colorPalette="brand"
-              borderRadius="full"
-              disabled={salvando}
+              borderRadius="lg"
+              disabled={!podeConfirmar}
               onClick={aoSalvar}
             >
-              {salvando ? <Spinner size="xs" /> : enviaAoGoogleFotos && <Images size={14} />}
-              {enviaAoGoogleFotos ? 'Salvar e enviar ao Google Fotos' : 'Salvar'}
+              {salvando ? (
+                <Spinner size="xs" />
+              ) : enviaAoGoogleFotos ? (
+                <Images size={14} />
+              ) : (
+                <Save size={14} />
+              )}
+              {rotuloBotao()}
             </Button>
           </HStack>
         </VStack>
@@ -214,7 +349,7 @@ function OpcaoCategoria({
       gap={3}
       px={3}
       py={2}
-      borderRadius="8px"
+      borderRadius="lg"
       textAlign="left"
       cursor="pointer"
       bg={selecionada ? 'cirqueira.brand.500/10' : 'transparent'}
@@ -243,7 +378,7 @@ function OpcaoCategoria({
         </VStack>
       </HStack>
       {temAlbumGoogleFotos && (
-        <Badge size="xs" variant="subtle" colorPalette="blue" flexShrink={0}>
+        <Badge size="xs" variant="subtle" colorPalette="blue" borderRadius="md" flexShrink={0}>
           Google Fotos
         </Badge>
       )}

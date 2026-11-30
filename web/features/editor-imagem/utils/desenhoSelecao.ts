@@ -1,4 +1,11 @@
-import type { Anotacao, AnotacaoArraste, GuiaAlinhamento, ImagemEditor, Retangulo } from '../types'
+import type {
+  Anotacao,
+  AnotacaoArraste,
+  GuiaAlinhamento,
+  ImagemEditor,
+  MapaRecursosImagem,
+  Retangulo,
+} from '../types'
 import { ajustarTamanhoCanvas, desenharAnotacao, prepararContexto } from './desenhoCanvas'
 import { calcularFatorEscala, normalizarRetangulo } from './geometria'
 import { alcasDaAnotacao, caixaDaAnotacao, isAnotacaoComPontas } from './selecaoAnotacoes'
@@ -18,6 +25,7 @@ export interface ConteudoSobreposicao {
   selecionada: Anotacao | null
   guias: GuiaAlinhamento[]
   escalaTela: number
+  recursosImagem?: MapaRecursosImagem
 }
 
 function desenharGuias(
@@ -115,7 +123,7 @@ export function renderizarSobreposicao(
   canvasBase: HTMLCanvasElement,
   imagem: ImagemEditor,
   recorte: Retangulo,
-  { emAndamento, selecionada, guias, escalaTela }: ConteudoSobreposicao
+  { emAndamento, selecionada, guias, escalaTela, recursosImagem }: ConteudoSobreposicao
 ) {
   ajustarTamanhoCanvas(canvasSobreposicao, recorte)
   const contexto = prepararContexto(canvasSobreposicao, recorte)
@@ -124,7 +132,14 @@ export function renderizarSobreposicao(
   if (emAndamento?.tipo === 'recorte') {
     desenharMascaraRecorte(contexto, emAndamento, recorte, escalaTela)
   } else if (emAndamento) {
-    desenharAnotacao(contexto, emAndamento, recorte, calcularFatorEscala(imagem), canvasBase)
+    desenharAnotacao(
+      contexto,
+      emAndamento,
+      recorte,
+      calcularFatorEscala(imagem),
+      canvasBase,
+      recursosImagem
+    )
   }
 
   desenharGuias(contexto, guias, recorte, escalaTela)

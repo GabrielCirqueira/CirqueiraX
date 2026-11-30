@@ -7,6 +7,7 @@ import {
   EyeOff,
   Hash,
   Highlighter,
+  Image as ImageIcon,
   Layers,
   Lock,
   type LucideIcon,
@@ -26,6 +27,7 @@ import { ICONE_FORMA } from './BarraFerramentasEditor'
 const ICONE_TIPO: Partial<Record<Anotacao['tipo'], LucideIcon>> = {
   seta: MoveUpRight,
   linha: Minus,
+  imagem: ImageIcon,
   pincel: Pencil,
   marcaTexto: Highlighter,
   texto: Type,
@@ -47,6 +49,12 @@ function descricaoDa(anotacao: Anotacao): string {
     return texto.length > LIMITE_CARACTERES_TEXTO
       ? `${texto.slice(0, LIMITE_CARACTERES_TEXTO)}…`
       : texto
+  }
+  if (anotacao.tipo === 'imagem') {
+    const nome = anotacao.nomeArquivo.trim() || ROTULO_TIPO_ANOTACAO.imagem
+    return nome.length > LIMITE_CARACTERES_TEXTO
+      ? `${nome.slice(0, LIMITE_CARACTERES_TEXTO)}…`
+      : nome
   }
   if (anotacao.tipo === 'numero') return `Marcador ${anotacao.numero}`
   return ROTULO_TIPO_ANOTACAO[anotacao.tipo]
@@ -109,7 +117,6 @@ export const ListaCamadas = memo(function ListaCamadas({
               bg={ativa ? 'cirqueira.brand.500/12' : 'transparent'}
               _hover={{ bg: ativa ? 'cirqueira.brand.500/16' : 'bg.muted' }}
               opacity={anotacao.oculta ? 0.5 : 1}
-              className="group"
               onClick={() => onSelecionar(anotacao.id)}
             >
               <Box

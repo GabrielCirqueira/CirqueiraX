@@ -1,5 +1,6 @@
 import type {
   AnotacaoArraste,
+  AnotacaoImagem,
   AnotacaoNumero,
   AnotacaoTexto,
   AnotacaoTraco,
@@ -11,9 +12,11 @@ import type {
   ImagemEditor,
   Ponto,
   PreferenciasFerramenta,
+  RecursoImagemCamada,
+  Retangulo,
 } from '../types'
-import { FERRAMENTAS_FORMA, TAMANHO_MINIMO_ARRASTE } from './constantesEditor'
-import { calcularFatorEscala, distanciaEntre } from './geometria'
+import { FERRAMENTAS_FORMA, OPACIDADE_PADRAO, TAMANHO_MINIMO_ARRASTE } from './constantesEditor'
+import { calcularFatorEscala, centroDoRetangulo, distanciaEntre } from './geometria'
 
 const FERRAMENTAS_DE_TRACO: FerramentaEditor[] = ['pincel', 'marcaTexto']
 const FERRAMENTAS_DE_ARRASTE: FerramentaEditor[] = [
@@ -23,6 +26,9 @@ const FERRAMENTAS_DE_ARRASTE: FerramentaEditor[] = [
   'desfoque',
   'recorte',
 ]
+const FRACAO_MAXIMA_IMAGEM_COLADA = 0.72
+const PASSO_CASCATA_IMAGEM = 24
+const COR_BORDA_IMAGEM_PADRAO = '#FFFFFF'
 
 export function isFerramentaDeTraco(ferramenta: FerramentaEditor): ferramenta is FerramentaDeTraco {
   return FERRAMENTAS_DE_TRACO.includes(ferramenta)
@@ -97,6 +103,43 @@ export function criarArraste(
     estiloBorda: preferencias.estiloBorda,
     preenchimento: preferencias.preenchimento,
     corPreenchimento: preferencias.corPreenchimento,
+  }
+}
+
+export function criarImagemCamada(
+  recurso: RecursoImagemCamada,
+  recorte: Retangulo,
+  indiceCascata = 0
+): AnotacaoImagem {
+  const limiteLargura = recorte.largura * FRACAO_MAXIMA_IMAGEM_COLADA
+  const limiteAltura = recorte.altura * FRACAO_MAXIMA_IMAGEM_COLADA
+  const fatorEncaixe = Math.min(
+    1,
+    limiteLargura / Math.max(1, recurso.largura),
+    limiteAltura / Math.max(1, recurso.altura)
+  )
+  const larguraFinal = Math.max(24, recurso.largura * fatorEncaixe)
+  const alturaFinal = Math.max(24, recurso.altura * fatorEncaixe)
+  const centro = centroDoRetangulo(recorte)
+  const deslocamento = (indiceCascata % 5) * PASSO_CASCATA_IMAGEM
+  const x = centro.x - larguraFinal / 2 + deslocamento
+  const y = centro.y - alturaFinal / 2 + deslocamento
+
+  return {
+    id: gerarIdAnotacao(),
+    tipo: 'imagem',
+    imagemId: recurso.id,
+    nomeArquivo: recurso.nome,
+    larguraOriginal: recurso.largura,
+    alturaOriginal: recurso.altura,
+    inicio: { x, y },
+    fim: { x: x + larguraFinal, y: y + alturaFinal },
+    cor: COR_BORDA_IMAGEM_PADRAO,
+    espessura: 0,
+    estiloBorda: 'solida',
+    raioCanto: 0,
+    opacidade: OPACIDADE_PADRAO,
+    sombra: false,
   }
 }
 

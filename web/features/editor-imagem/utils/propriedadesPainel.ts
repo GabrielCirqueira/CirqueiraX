@@ -13,6 +13,7 @@ export const ROTULO_TIPO_ANOTACAO: Record<Anotacao['tipo'], string> = {
   estrela: 'Estrela',
   hexagono: 'Hexágono',
   balao: 'Balão de fala',
+  imagem: 'Imagem',
   pincel: 'Pincel',
   marcaTexto: 'Marca-texto',
   texto: 'Texto',
@@ -28,13 +29,13 @@ export function temPropriedade(tipo: Anotacao['tipo'], propriedade: PropriedadeE
 }
 
 export function rotuloDaCor(tipo: Anotacao['tipo']): string {
-  if (isFerramentaForma(tipo)) return 'Cor da borda'
+  if (isFerramentaForma(tipo) || tipo === 'imagem') return 'Cor da borda'
   if (tipo === 'texto') return 'Cor do texto'
   return 'Cor'
 }
 
 export function limiteDaEspessura(tipo: Anotacao['tipo']): LimitePropriedade {
-  return isFerramentaForma(tipo)
+  return isFerramentaForma(tipo) || tipo === 'imagem'
     ? LIMITES_PROPRIEDADE.espessuraForma
     : LIMITES_PROPRIEDADE.espessura
 }

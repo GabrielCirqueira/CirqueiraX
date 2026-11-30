@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { type RefObject, useCallback, useMemo, useRef, useState } from 'react'
 import type {
   AcaoHistorico,
   Anotacao,
@@ -6,6 +6,7 @@ import type {
   HistoricoAnotacoes,
   ImagemEditor,
   InteracaoPonteiro,
+  RecursoImagemCamada,
 } from '../types'
 import { carregarFontesFaltantes, renderizarCena } from '../utils/desenhoCanvas'
 import { renderizarSobreposicao } from '../utils/desenhoSelecao'
@@ -17,7 +18,10 @@ function substituirAnotacao(anotacoes: Anotacao[], substituta: Anotacao | null):
   return anotacoes.map((anotacao) => (anotacao.id === substituta.id ? substituta : anotacao))
 }
 
-export function useCanvasEditor(imagem: ImagemEditor | null) {
+export function useCanvasEditor(
+  imagem: ImagemEditor | null,
+  recursosImagemRef: RefObject<Map<string, RecursoImagemCamada>>
+) {
   const [historico, setHistorico] = useState<HistoricoAnotacoes>(HISTORICO_VAZIO)
   const [selecionadaId, setSelecionadaId] = useState<string | null>(null)
 
@@ -58,9 +62,10 @@ export function useCanvasEditor(imagem: ImagemEditor | null) {
     if (!imagem || !canvasBase) return
     const recorteAtual = obterRecorteAtivo(imagem, historicoRef.current.anotacoes)
     const visiveis = anotacoesVisiveis()
+    const recursos = recursosImagemRef.current
 
     if (redesenharBase) {
-      renderizarCena(canvasBase, imagem, visiveis, recorteAtual)
+      renderizarCena(canvasBase, imagem, visiveis, recorteAtual, null, recursos)
       carregarFontesFaltantes(visiveis, () => agendarDesenho(true))
     }
 
@@ -72,6 +77,7 @@ export function useCanvasEditor(imagem: ImagemEditor | null) {
       selecionada: visiveis.find((anotacao) => anotacao.id === selecionadaIdRef.current) ?? null,
       guias: guiasRef.current,
       escalaTela: escalaDaTela(canvasBase),
+      recursosImagem: recursos,
     })
   }
 
@@ -150,6 +156,18 @@ export function useCanvasEditor(imagem: ImagemEditor | null) {
     guiasRef.current = []
   }
 
+  function carregarAnotacoes(anotacoes: Anotacao[]) {
+    const proximo = aplicarAcaoHistorico(HISTORICO_VAZIO, { tipo: 'carregar', anotacoes })
+    historicoRef.current = proximo
+    setHistorico(proximo)
+    selecionadaIdRef.current = null
+    setSelecionadaId(null)
+    interacaoRef.current = null
+    substitutaRef.current = null
+    idOcultoRef.current = null
+    guiasRef.current = []
+  }
+
   function anotacaoSelecionadaAtual(): Anotacao | null {
     return (
       historicoRef.current.anotacoes.find((anotacao) => anotacao.id === selecionadaIdRef.current) ??
@@ -175,6 +193,7 @@ export function useCanvasEditor(imagem: ImagemEditor | null) {
     definirGuias,
     ocultarDuranteEdicao,
     reiniciar,
+    carregarAnotacoes,
     anotacaoSelecionadaAtual,
   }
 }

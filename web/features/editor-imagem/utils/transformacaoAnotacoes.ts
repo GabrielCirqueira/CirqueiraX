@@ -3,18 +3,21 @@ import type {
   AlteracaoAnotacao,
   Anotacao,
   AnotacaoArraste,
+  AnotacaoImagem,
   Ponto,
   PropriedadeEditavel,
+  Retangulo,
 } from '../types'
 import { LIMITES_PROPRIEDADE } from './constantesEditor'
 import { medirCaixaTexto } from './desenhoCanvas'
 import { gerarIdAnotacao } from './fabricaAnotacoes'
-import { distanciaEntre, normalizarRetangulo } from './geometria'
+import { centroDoRetangulo, distanciaEntre, normalizarRetangulo } from './geometria'
 
 const EFEITOS: PropriedadeEditavel[] = ['opacidade', 'sombra']
 const BORDA: PropriedadeEditavel[] = ['cor', 'espessura', 'estiloBorda']
 const PREENCHIMENTO: PropriedadeEditavel[] = ['preenchimento', 'corPreenchimento']
 const FORMA: PropriedadeEditavel[] = [...BORDA, ...PREENCHIMENTO, ...EFEITOS]
+const IMAGEM: PropriedadeEditavel[] = [...BORDA, 'raioCanto', ...EFEITOS]
 const TEXTO: PropriedadeEditavel[] = [
   'cor',
   'tamanhoFonte',
@@ -27,6 +30,7 @@ const TEXTO: PropriedadeEditavel[] = [
 ]
 const RAZAO_RAIO_PELA_DIAGONAL = Math.SQRT2
 const TAMANHO_MINIMO_REDIMENSIONADO = 2
+const TAMANHO_MINIMO_IMAGEM = 16
 
 export const PROPRIEDADES_ESCALAVEIS: PropriedadeEditavel[] = [
   'espessura',
@@ -43,6 +47,7 @@ const PROPRIEDADES_POR_TIPO: Record<Anotacao['tipo'], PropriedadeEditavel[]> = {
   losango: FORMA,
   estrela: FORMA,
   hexagono: FORMA,
+  imagem: IMAGEM,
   seta: [...BORDA, ...EFEITOS],
   linha: [...BORDA, ...EFEITOS],
   pincel: ['cor', 'espessura', ...EFEITOS],
@@ -86,12 +91,12 @@ export function deslocarAnotacao(anotacao: Anotacao, dx: number, dy: number): An
   }
 }
 
-function redimensionarCaixa(
-  anotacao: AnotacaoArraste,
+function redimensionarCaixa<T extends AnotacaoArraste | AnotacaoImagem>(
+  anotacao: T,
   alca: AlcaTransformacao,
   ponto: Ponto,
   manterProporcao: boolean
-): AnotacaoArraste {
+): T {
   const area = normalizarRetangulo(anotacao.inicio, anotacao.fim)
   let esquerda = area.x
   let direita = area.x + area.largura
@@ -104,12 +109,24 @@ function redimensionarCaixa(
   if (alca.includes('s')) base = ponto.y
 
   const isCanto = alca.length === 2
-  if (manterProporcao && isCanto && area.largura > 0 && area.altura > 0) {
+  const preservarProporcao = anotacao.tipo === 'imagem' ? !manterProporcao : manterProporcao
+  if (preservarProporcao && isCanto && area.largura > 0 && area.altura > 0) {
     const proporcao = area.largura / area.altura
-    const novaAltura = Math.abs(base - topo)
-    const novaLargura = novaAltura * proporcao
-    if (alca.includes('w')) esquerda = direita - novaLargura * Math.sign(direita - esquerda || 1)
-    else direita = esquerda + novaLargura * Math.sign(direita - esquerda || 1)
+    const larguraCandidata = Math.abs(direita - esquerda)
+    const alturaCandidata = Math.abs(base - topo)
+    const usarLargura = larguraCandidata / proporcao >= alturaCandidata
+    const novaLargura = Math.max(
+      TAMANHO_MINIMO_IMAGEM,
+      usarLargura ? larguraCandidata : alturaCandidata * proporcao
+    )
+    const novaAltura = Math.max(
+      TAMANHO_MINIMO_IMAGEM,
+      usarLargura ? larguraCandidata / proporcao : alturaCandidata
+    )
+    if (alca.includes('w')) esquerda = direita - novaLargura
+    if (alca.includes('e')) direita = esquerda + novaLargura
+    if (alca.includes('n')) topo = base - novaAltura
+    if (alca.includes('s')) base = topo + novaAltura
   }
 
   return {
@@ -145,6 +162,49 @@ export function redimensionarAnotacao(
     return anotacao
   }
   return redimensionarCaixa(anotacao, alca, ponto, manterProporcao)
+}
+
+export function escalarImagemProporcional(
+  anotacao: AnotacaoImagem,
+  escala: number
+): AnotacaoImagem {
+  const area = normalizarRetangulo(anotacao.inicio, anotacao.fim)
+  const centro = centroDoRetangulo(area)
+  const novaLargura = Math.max(TAMANHO_MINIMO_IMAGEM, area.largura * escala)
+  const novaAltura = Math.max(TAMANHO_MINIMO_IMAGEM, area.altura * escala)
+  return {
+    ...anotacao,
+    inicio: { x: centro.x - novaLargura / 2, y: centro.y - novaAltura / 2 },
+    fim: { x: centro.x + novaLargura / 2, y: centro.y + novaAltura / 2 },
+  }
+}
+
+export function restaurarProporcaoImagem(anotacao: AnotacaoImagem): AnotacaoImagem {
+  const area = normalizarRetangulo(anotacao.inicio, anotacao.fim)
+  const centro = centroDoRetangulo(area)
+  const proporcaoOriginal = anotacao.larguraOriginal / Math.max(1, anotacao.alturaOriginal)
+  const novaLargura = Math.max(TAMANHO_MINIMO_IMAGEM, area.largura)
+  const novaAltura = Math.max(TAMANHO_MINIMO_IMAGEM, novaLargura / proporcaoOriginal)
+  return {
+    ...anotacao,
+    inicio: { x: centro.x - novaLargura / 2, y: centro.y - novaAltura / 2 },
+    fim: { x: centro.x + novaLargura / 2, y: centro.y + novaAltura / 2 },
+  }
+}
+
+export function ajustarImagemNaTela(anotacao: AnotacaoImagem, recorte: Retangulo): AnotacaoImagem {
+  const proporcaoOriginal = anotacao.larguraOriginal / Math.max(1, anotacao.alturaOriginal)
+  const proporcaoTela = recorte.largura / Math.max(1, recorte.altura)
+  const larguraFinal =
+    proporcaoOriginal >= proporcaoTela ? recorte.largura : recorte.altura * proporcaoOriginal
+  const alturaFinal =
+    proporcaoOriginal >= proporcaoTela ? recorte.largura / proporcaoOriginal : recorte.altura
+  const centro = centroDoRetangulo(recorte)
+  return {
+    ...anotacao,
+    inicio: { x: centro.x - larguraFinal / 2, y: centro.y - alturaFinal / 2 },
+    fim: { x: centro.x + larguraFinal / 2, y: centro.y + alturaFinal / 2 },
+  }
 }
 
 export function alterarAnotacao(anotacao: Anotacao, alteracao: AlteracaoAnotacao): Anotacao {

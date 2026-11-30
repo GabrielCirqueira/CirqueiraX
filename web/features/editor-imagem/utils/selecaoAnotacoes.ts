@@ -166,6 +166,12 @@ export function acertouAnotacao(
     case 'texto':
     case 'numero':
       return contem(expandir(caixaDaAnotacao(anotacao), tolerancia), ponto)
+    case 'imagem': {
+      const area = normalizarRetangulo(anotacao.inicio, anotacao.fim)
+      const margem = tolerancia + anotacao.espessura / 2
+      if (modo !== 'borda') return contem(expandir(area, margem), ponto)
+      return contem(expandir(area, margem), ponto) && !contem(expandir(area, -margem), ponto)
+    }
     default:
       return acertouForma(anotacao, ponto, tolerancia, modo)
   }
@@ -215,7 +221,13 @@ export function alcasDaAnotacao(anotacao: Anotacao): AlcaPosicionada[] {
     const { x, y, largura, altura } = caixaDaAnotacao(anotacao)
     return [{ alca: 'se', ponto: { x: x + largura, y: y + altura } }]
   }
-  if (!isFerramentaForma(anotacao.tipo) && anotacao.tipo !== 'desfoque') return []
+  if (
+    !isFerramentaForma(anotacao.tipo) &&
+    anotacao.tipo !== 'desfoque' &&
+    anotacao.tipo !== 'imagem'
+  ) {
+    return []
+  }
   return alcasDaCaixa(caixaDaAnotacao(anotacao))
 }
 

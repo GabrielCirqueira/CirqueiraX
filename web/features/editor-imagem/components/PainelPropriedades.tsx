@@ -1,5 +1,7 @@
 import {
+  Badge,
   Box,
+  Button,
   HStack,
   IconButton,
   Input,
@@ -27,7 +29,9 @@ import {
   CopyPlus,
   Italic,
   type LucideIcon,
+  Maximize2,
   PencilLine,
+  Ratio,
   Trash2,
 } from 'lucide-react'
 import { type ReactNode, memo, useState } from 'react'
@@ -288,6 +292,8 @@ export interface PainelPropriedadesProps {
   onExcluir: () => void
   onMoverCamada: (direcao: DirecaoCamada) => void
   onAlinhar: (eixo: EixoAlinhamento) => void
+  onAjustarImagemNaTela?: () => void
+  onRestaurarProporcaoImagem?: () => void
 }
 
 export const PainelPropriedades = memo(function PainelPropriedades({
@@ -301,6 +307,8 @@ export const PainelPropriedades = memo(function PainelPropriedades({
   onExcluir,
   onMoverCamada,
   onAlinhar,
+  onAjustarImagemNaTela,
+  onRestaurarProporcaoImagem,
 }: PainelPropriedadesProps) {
   const { tipo, valores, anotacaoId } = alvo
   const tem = (propriedade: PropriedadeEditavel) => temPropriedade(tipo, propriedade)
@@ -336,6 +344,48 @@ export const PainelPropriedades = memo(function PainelPropriedades({
           </HStack>
         )}
       </HStack>
+
+      {tipo === 'imagem' && alvo.dimensoesImagem && (
+        <Secao titulo="Tamanho da imagem">
+          <HStack justify="space-between">
+            <Text fontSize="xs" color="fg.muted">
+              Dimensões atuais
+            </Text>
+            <Badge size="sm" variant="subtle" borderRadius="md">
+              {alvo.dimensoesImagem.largura} × {alvo.dimensoesImagem.altura}px
+            </Badge>
+          </HStack>
+          <HStack gap={1.5}>
+            {onAjustarImagemNaTela && (
+              <Button
+                size="xs"
+                variant="outline"
+                borderRadius="lg"
+                flex="1"
+                onClick={onAjustarImagemNaTela}
+              >
+                <Maximize2 size={13} />
+                Ajustar à tela
+              </Button>
+            )}
+            {onRestaurarProporcaoImagem && (
+              <Button
+                size="xs"
+                variant="outline"
+                borderRadius="lg"
+                flex="1"
+                onClick={onRestaurarProporcaoImagem}
+              >
+                <Ratio size={13} />
+                Proporção
+              </Button>
+            )}
+          </HStack>
+          <Text fontSize="2xs" color="fg.subtle">
+            Arraste pelos cantos para redimensionar mantendo a proporção (Shift libera).
+          </Text>
+        </Secao>
+      )}
 
       {tem('cor') && (
         <HStack justify="space-between">

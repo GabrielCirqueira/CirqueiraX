@@ -1,11 +1,14 @@
 import type {
   Anotacao,
   AnotacaoArraste,
+  AnotacaoImagem,
   AnotacaoNumero,
   AnotacaoTexto,
   AnotacaoTraco,
+  EstiloBorda,
   FormatoTexto,
   ImagemEditor,
+  MapaRecursosImagem,
   Retangulo,
 } from '../types'
 import { criarCaminhoForma } from './caminhosForma'
@@ -106,7 +109,10 @@ function prepararTraco(contexto: CanvasRenderingContext2D, cor: string, espessur
   contexto.lineJoin = 'round'
 }
 
-function aplicarEstiloBorda(contexto: CanvasRenderingContext2D, anotacao: AnotacaoArraste) {
+function aplicarEstiloBorda(
+  contexto: CanvasRenderingContext2D,
+  anotacao: { estiloBorda: EstiloBorda; espessura: number }
+) {
   if (anotacao.estiloBorda === 'tracejada') {
     contexto.setLineDash([
       anotacao.espessura * RAZAO_TRACO_TRACEJADO,
@@ -417,12 +423,65 @@ function aplicarEfeitos(
   contexto.shadowOffsetY = DESLOCAMENTO_SOMBRA * fatorEscala
 }
 
+function criarCaminhoRetanguloImagem(area: Retangulo, raioCanto: number): Path2D {
+  const caminho = new Path2D()
+  const raioLimitado = Math.min(Math.max(0, raioCanto), area.largura / 2, area.altura / 2)
+  if (raioLimitado > 0) {
+    caminho.roundRect(area.x, area.y, area.largura, area.altura, raioLimitado)
+    return caminho
+  }
+  caminho.rect(area.x, area.y, area.largura, area.altura)
+  return caminho
+}
+
+function desenharImagemCamada(
+  contexto: CanvasRenderingContext2D,
+  anotacao: AnotacaoImagem,
+  recursosImagem?: MapaRecursosImagem
+) {
+  const area = normalizarRetangulo(anotacao.inicio, anotacao.fim)
+  if (area.largura < 1 || area.altura < 1) return
+  const caminho = criarCaminhoRetanguloImagem(area, anotacao.raioCanto)
+  const recurso = recursosImagem?.get(anotacao.imagemId)
+
+  contexto.save()
+  if (anotacao.sombra) {
+    contexto.save()
+    contexto.fillStyle = COR_TEXTO_SOBRE_ESCURO
+    contexto.fill(caminho)
+    contexto.restore()
+    contexto.shadowColor = 'transparent'
+  }
+
+  contexto.save()
+  contexto.clip(caminho)
+  if (recurso) {
+    contexto.imageSmoothingEnabled = true
+    contexto.imageSmoothingQuality = 'high'
+    contexto.drawImage(recurso.bitmap, area.x, area.y, area.largura, area.altura)
+  } else {
+    contexto.fillStyle = 'rgba(148, 163, 184, 0.25)'
+    contexto.fillRect(area.x, area.y, area.largura, area.altura)
+  }
+  contexto.restore()
+
+  if (anotacao.espessura > 0) {
+    contexto.shadowColor = 'transparent'
+    prepararTraco(contexto, anotacao.cor, anotacao.espessura)
+    contexto.lineJoin = anotacao.raioCanto <= 0 ? 'miter' : 'round'
+    aplicarEstiloBorda(contexto, anotacao)
+    contexto.stroke(caminho)
+  }
+  contexto.restore()
+}
+
 export function desenharAnotacao(
   contexto: CanvasRenderingContext2D,
   anotacao: Anotacao,
   recorte: Retangulo,
   fatorEscala: number,
-  fontePixelizacao: CanvasImageSource
+  fontePixelizacao: CanvasImageSource,
+  recursosImagem?: MapaRecursosImagem
 ) {
   if (anotacao.tipo === 'recorte') return
   if (anotacao.tipo === 'desfoque') {
@@ -448,6 +507,9 @@ export function desenharAnotacao(
       break
     case 'numero':
       desenharNumero(contexto, anotacao)
+      break
+    case 'imagem':
+      desenharImagemCamada(contexto, anotacao, recursosImagem)
       break
     default:
       desenharForma(contexto, anotacao)
@@ -479,7 +541,8 @@ export function renderizarCena(
   imagem: ImagemEditor,
   anotacoes: Anotacao[],
   recorte: Retangulo,
-  corFundoExportacao: string | null = null
+  corFundoExportacao: string | null = null,
+  recursosImagem?: MapaRecursosImagem
 ) {
   ajustarTamanhoCanvas(canvas, recorte)
   const contexto = prepararContexto(canvas, recorte)
@@ -494,6 +557,6 @@ export function renderizarCena(
   contexto.drawImage(imagem.bitmap, 0, 0)
   for (const anotacao of anotacoes) {
     if (anotacao.oculta) continue
-    desenharAnotacao(contexto, anotacao, recorte, fatorEscala, canvas)
+    desenharAnotacao(contexto, anotacao, recorte, fatorEscala, canvas, recursosImagem)
   }
 }

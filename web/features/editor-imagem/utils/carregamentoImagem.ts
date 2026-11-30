@@ -1,5 +1,11 @@
 import type { MediaItem } from '@/features/downloads-video/types'
-import type { ConfiguracaoTela, ImagemEditor, Retangulo } from '../types'
+import type {
+  ConfiguracaoTela,
+  ImagemEditor,
+  ImagemPendenteEscolha,
+  RecursoImagemCamada,
+  Retangulo,
+} from '../types'
 import { LADO_MAXIMO_TELA, LADO_MINIMO_TELA } from './constantesEditor'
 import { gerarNomePadraoImagem } from './exportacaoImagem'
 
@@ -17,6 +23,38 @@ export async function criarImagemEditor(
     nome: nome?.trim() || gerarNomePadraoImagem(),
     mediaItemOrigemUuid,
     tela: null,
+    blobOriginal: conteudo,
+  }
+}
+
+export async function criarRecursoImagemCamada(
+  conteudo: Blob,
+  nome: string | null,
+  idFixo?: string
+): Promise<RecursoImagemCamada> {
+  const bitmap = await createImageBitmap(conteudo)
+  return {
+    id: idFixo ?? crypto.randomUUID(),
+    bitmap,
+    blob: conteudo,
+    largura: bitmap.width,
+    altura: bitmap.height,
+    nome: nome?.trim() || gerarNomePadraoImagem('imagem'),
+  }
+}
+
+export async function prepararPreviaImagemColada(arquivo: File): Promise<ImagemPendenteEscolha> {
+  const bitmap = await createImageBitmap(arquivo)
+  const largura = bitmap.width
+  const altura = bitmap.height
+  bitmap.close()
+  const urlPrevia = URL.createObjectURL(arquivo)
+  return {
+    arquivo,
+    urlPrevia,
+    largura,
+    altura,
+    nome: nomeDoArquivoColado(arquivo) ?? gerarNomePadraoImagem('imagem'),
   }
 }
 
@@ -49,6 +87,7 @@ export async function criarTelaEmBranco(
     nome: nome ?? gerarNomePadraoImagem(NOME_TELA_EM_BRANCO),
     mediaItemOrigemUuid: null,
     tela: { largura, altura, corFundo: configuracao.corFundo },
+    blobOriginal: null,
   }
 }
 

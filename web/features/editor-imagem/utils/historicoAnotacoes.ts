@@ -95,6 +95,8 @@ export function aplicarAcaoHistorico(
       return registrar(historico, [])
     case 'reiniciar':
       return HISTORICO_VAZIO
+    case 'carregar':
+      return { anotacoes: acao.anotacoes, passado: [], futuro: [] }
   }
 }
 

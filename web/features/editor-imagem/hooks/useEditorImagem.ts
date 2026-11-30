@@ -17,11 +17,13 @@ import type {
   Ponto,
   PreferenciasEditor,
   PreferenciasFerramenta,
+  RecursoImagemCamada,
   TextoEmEdicao,
 } from '../types'
 import { serializarAnotacao } from '../utils/areaTransferenciaAnotacoes'
 import {
   criarImagemEditor,
+  criarRecursoImagemCamada,
   criarTelaEmBranco,
   nomeDoArquivoColado,
 } from '../utils/carregamentoImagem'
@@ -39,6 +41,7 @@ import { calcularEncaixe, deslocamentoParaAlinhar } from '../utils/encaixeAlinha
 import {
   calcularTamanhoFonte,
   criarArraste,
+  criarImagemCamada,
   criarNumero,
   criarTexto,
   criarTraco,
@@ -54,6 +57,7 @@ import {
   converterPontoParaTela,
   limitarAoRetangulo,
   normalizarRetangulo,
+  obterRecorteAtivo,
 } from '../utils/geometria'
 import { proximoNumeroMarcador } from '../utils/historicoAnotacoes'
 import {
@@ -76,12 +80,15 @@ import {
   isInteragivel,
 } from '../utils/selecaoAnotacoes'
 import {
+  ajustarImagemNaTela,
   alterarAnotacao,
   deslocarAnotacao,
   duplicarAnotacao,
   escalarAlteracao,
+  escalarImagemProporcional,
   isPropriedadeEditavel,
   redimensionarAnotacao,
+  restaurarProporcaoImagem,
 } from '../utils/transformacaoAnotacoes'
 import { useCanvasEditor } from './useCanvasEditor'
 
@@ -91,7 +98,6 @@ const OPCOES_FERRAMENTA_SALVA = { valoresPermitidos: FERRAMENTAS_PERSISTIVEIS }
 const OPCOES_PREFERENCIAS_SALVAS = { validar: isPreferenciasEditor }
 const BOTAO_PRINCIPAL_PONTEIRO = 0
 const TIPOS_NAO_SELECIONADOS_APOS_CRIAR: Anotacao['tipo'][] = ['pincel', 'marcaTexto', 'recorte']
-/** Ferramentas usadas em sequência (vários marcadores, vários traços) não voltam para a seleção. */
 const FERRAMENTAS_QUE_CONTINUAM_ATIVAS: FerramentaEditor[] = [
   'pincel',
   'marcaTexto',
@@ -147,10 +153,12 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
   )
   const [textoEmEdicao, setTextoEmEdicao] = useState<TextoEmEdicao | null>(null)
   const copiadaRef = useRef<{ anotacao: Anotacao; colagens: number } | null>(null)
+  const recursosImagemRef = useRef<Map<string, RecursoImagemCamada>>(new Map())
+  const contadorColagemImagemRef = useRef(0)
   const [carregandoImagem, setCarregandoImagem] = useState(false)
 
   const imagem = imagemLocal ?? imagemDaMidia
-  const canvas = useCanvasEditor(imagem)
+  const canvas = useCanvasEditor(imagem, recursosImagemRef)
   const { historico, historicoRef, interacaoRef, recorte } = canvas
 
   function fator(): number {
@@ -197,6 +205,10 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
         valores: valoresDaAnotacao(selecionada, imagem),
         anotacaoId: selecionada.id,
         limiteRaioCanto: area ? Math.min(area.largura, area.altura) / 2 / fatorImagem : null,
+        dimensoesImagem:
+          selecionada.tipo === 'imagem' && area
+            ? { largura: Math.round(area.largura), altura: Math.round(area.altura) }
+            : null,
       }
     }
     if (!isFerramentaComPreferencias(ferramenta)) return null
@@ -205,6 +217,7 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
       valores: resolverPreferencias(preferencias, ferramenta),
       anotacaoId: null,
       limiteRaioCanto: null,
+      dimensoesImagem: null,
     }
   }, [canvas.selecionada, imagem, preferencias, ferramenta])
 
@@ -230,7 +243,6 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
     if (!TIPOS_NAO_SELECIONADOS_APOS_CRIAR.includes(anotacao.tipo)) canvas.selecionar(anotacao.id)
   }
 
-  /** Depois de desenhar, volta para o cursor (como no Canva/Figma), a menos que a ferramenta esteja travada. */
   function adicionarDesenhada(anotacao: Anotacao, ferramentaUsada: FerramentaEditor) {
     adicionarESelecionar(anotacao)
     if (travarFerramenta || FERRAMENTAS_QUE_CONTINUAM_ATIVAS.includes(ferramentaUsada)) return
@@ -298,11 +310,6 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
     })
   }
 
-  /**
-   * Com o cursor, qualquer item é clicável pela área. Com uma ferramenta de desenho, o item
-   * selecionado continua clicável e os outros respondem pelo contorno, assim dá para selecionar
-   * de novo sem trocar de ferramenta e ainda desenhar por cima de uma forma preenchida.
-   */
   function encontrarAlvoParaMover(ponto: Ponto): Anotacao | null {
     const { acerto } = tolerancias()
     const anotacoes = historicoRef.current.anotacoes
@@ -406,7 +413,7 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
       }
       return
     }
-    if (!('inicio' in anotacao)) return
+    if (!('inicio' in anotacao) || anotacao.tipo === 'imagem') return
     const ponto = pontoDaTela(evento.clientX, evento.clientY)
     if (!ponto) return
     anotacao.fim = evento.shiftKey
@@ -467,7 +474,7 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
     }
 
     const { anotacao } = interacao
-    if ('inicio' in anotacao && !isArrasteSignificativo(anotacao)) {
+    if ('inicio' in anotacao && anotacao.tipo !== 'imagem' && !isArrasteSignificativo(anotacao)) {
       canvas.desenharAgora(false)
       return
     }
@@ -577,11 +584,37 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
     })
   }
 
+  function ajustarImagemSelecionadaNaTela() {
+    const selecionadaAtual = canvas.anotacaoSelecionadaAtual()
+    if (selecionadaAtual?.tipo !== 'imagem' || selecionadaAtual.bloqueada || !recorte) return
+    canvas.aplicarNoHistorico({
+      tipo: 'atualizar',
+      anotacao: ajustarImagemNaTela(selecionadaAtual, recorte),
+    })
+  }
+
+  function restaurarProporcaoImagemSelecionada() {
+    const selecionadaAtual = canvas.anotacaoSelecionadaAtual()
+    if (selecionadaAtual?.tipo !== 'imagem' || selecionadaAtual.bloqueada) return
+    canvas.aplicarNoHistorico({
+      tipo: 'atualizar',
+      anotacao: restaurarProporcaoImagem(selecionadaAtual),
+    })
+  }
+
   function ajustarTamanhoSelecionada(passo: number) {
     const selecionadaAtual = canvas.anotacaoSelecionadaAtual()
     if (!selecionadaAtual || !imagem) return
     const escala = 1 + PASSO_TAMANHO * passo
     const fatorImagem = calcularFatorEscala(imagem)
+    if (selecionadaAtual.tipo === 'imagem') {
+      if (selecionadaAtual.bloqueada) return
+      canvas.aplicarNoHistorico({
+        tipo: 'atualizar',
+        anotacao: escalarImagemProporcional(selecionadaAtual, escala),
+      })
+      return
+    }
     if (selecionadaAtual.tipo === 'texto') {
       const { minimo, maximo } = LIMITES_PROPRIEDADE.tamanhoFonte
       const tamanho = Math.min(
@@ -631,7 +664,6 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
     return deslocarAnotacao(anotacao, alvo.x - centro.x, alvo.y - centro.y)
   }
 
-  /** Cola o item copiado; cada colagem seguida desce um pouco para não ficar em cima da anterior. */
   function colarAnotacao(externa: Anotacao | null = null): boolean {
     if (!imagem) return false
     confirmarTexto()
@@ -640,6 +672,12 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
     }
     const copiada = copiadaRef.current
     if (!copiada) return false
+    if (
+      copiada.anotacao.tipo === 'imagem' &&
+      !recursosImagemRef.current.has(copiada.anotacao.imagemId)
+    ) {
+      return false
+    }
     copiada.colagens += 1
     const deslocamento = DESLOCAMENTO_DUPLICADO * calcularFatorEscala(imagem) * copiada.colagens
     const copia = centralizarSeFora(duplicarAnotacao(copiada.anotacao, deslocamento))
@@ -657,7 +695,6 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
     return copiadaRef.current !== null
   }
 
-  /** Texto colado vira uma caixa de texto no centro da tela. */
   function colarTexto(conteudo: string) {
     if (!imagem || !recorte) return
     confirmarTexto()
@@ -699,9 +736,18 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
     if (alvo) atualizarAnotacao(id, { bloqueada: !alvo.bloqueada })
   }
 
+  function limparRecursosImagem() {
+    for (const recurso of recursosImagemRef.current.values()) {
+      recurso.bitmap.close()
+    }
+    recursosImagemRef.current.clear()
+    contadorColagemImagemRef.current = 0
+  }
+
   function substituirImagem(novaImagem: ImagemEditor, manterAnotacoes: boolean) {
     imagemLocal?.bitmap.close()
     if (!manterAnotacoes) {
+      limparRecursosImagem()
       canvas.reiniciar()
       setTextoEmEdicao(null)
     }
@@ -723,6 +769,45 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
     }
   }
 
+  async function adicionarImagemNaTela(arquivo: Blob, nome: string | null) {
+    if (!imagem) {
+      await carregarArquivo(arquivo, nome)
+      return
+    }
+    confirmarTexto()
+    try {
+      const recurso = await criarRecursoImagemCamada(arquivo, nome)
+      recursosImagemRef.current.set(recurso.id, recurso)
+      const recorteAtivo = obterRecorteAtivo(imagem, historicoRef.current.anotacoes)
+      const camada = criarImagemCamada(recurso, recorteAtivo, contadorColagemImagemRef.current)
+      contadorColagemImagemRef.current += 1
+      adicionarESelecionar(camada)
+      setFerramenta('selecionar')
+    } catch {
+      addToast({
+        title: 'Não foi possível adicionar a imagem',
+        description: 'O formato não é suportado pelo navegador.',
+        color: 'danger',
+      })
+    }
+  }
+
+  function carregarProjetoSalvo(
+    novaImagem: ImagemEditor,
+    anotacoes: Anotacao[],
+    recursos: RecursoImagemCamada[]
+  ) {
+    imagemLocal?.bitmap.close()
+    limparRecursosImagem()
+    for (const recurso of recursos) {
+      recursosImagemRef.current.set(recurso.id, recurso)
+    }
+    setTextoEmEdicao(null)
+    canvas.carregarAnotacoes(anotacoes)
+    setImagemLocal(novaImagem)
+    setFerramenta('selecionar')
+  }
+
   async function novaTela(configuracao: ConfiguracaoTela = ultimaTela) {
     confirmarTexto()
     substituirImagem(await criarTelaEmBranco(configuracao), false)
@@ -740,6 +825,10 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
   function obterAnotacoesConfirmadas(): Anotacao[] {
     confirmarTexto()
     return historicoRef.current.anotacoes
+  }
+
+  function obterRecursosImagem() {
+    return recursosImagemRef.current
   }
 
   function selecionarFerramenta(proxima: FerramentaEditor) {
@@ -797,32 +886,38 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
     confirmarTexto,
     atualizarTexto,
     obterAnotacoesConfirmadas,
+    obterRecursosImagem,
     carregarArquivoColado: (arquivo: File) =>
       carregarArquivo(arquivo, nomeDoArquivoColado(arquivo)),
+    adicionarImagemColadaNaTela: (arquivo: File) =>
+      adicionarImagemNaTela(arquivo, nomeDoArquivoColado(arquivo)),
+    carregarProjetoSalvo,
     novaTela,
     configurarTela,
     selecionarFerramenta,
     alternarTravarFerramenta: () => setTravarFerramenta((atual) => !atual),
     selecionarAnotacao,
-    copiarSelecionada,
-    recortarSelecionada,
-    colarAnotacao,
-    colarTexto,
-    temAnotacaoCopiada,
-    alternarVisibilidade,
-    alternarBloqueio,
     selecionarCor,
     selecionarEspessura,
     previsualizarAlteracao,
+    cancelarPrevisualizacao: () => canvas.previsualizar(null),
     confirmarAlteracao,
     excluirSelecionada,
     excluirAnotacao: (id: string) => canvas.aplicarNoHistorico({ tipo: 'remover', id }),
-    cancelarPrevisualizacao: () => canvas.previsualizar(null),
     duplicarSelecionada,
     moverCamada,
-    alinharSelecionada,
-    ajustarTamanhoSelecionada,
     deslocarSelecionada,
+    alinharSelecionada,
+    ajustarImagemSelecionadaNaTela,
+    restaurarProporcaoImagemSelecionada,
+    ajustarTamanhoSelecionada,
+    copiarSelecionada,
+    recortarSelecionada,
+    colarAnotacao,
+    temAnotacaoCopiada,
+    colarTexto,
+    alternarVisibilidade,
+    alternarBloqueio,
     desfazer: () => canvas.aplicarNoHistorico({ tipo: 'desfazer' }),
     refazer: () => canvas.aplicarNoHistorico({ tipo: 'refazer' }),
     limpar: () => canvas.aplicarNoHistorico({ tipo: 'limpar' }),

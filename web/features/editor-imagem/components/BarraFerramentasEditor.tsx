@@ -17,6 +17,7 @@ import {
   Hash,
   Hexagon,
   Highlighter,
+  ImagePlus,
   Keyboard,
   Lock,
   type LucideIcon,
@@ -332,6 +333,7 @@ export interface BarraFerramentasEditorProps {
   travarFerramenta: boolean
   onSelecionarFerramenta: (ferramenta: FerramentaEditor) => void
   onAlternarTravar: () => void
+  onInserirImagem: () => void
 }
 
 export const BarraFerramentasEditor = memo(function BarraFerramentasEditor({
@@ -339,6 +341,7 @@ export const BarraFerramentasEditor = memo(function BarraFerramentasEditor({
   travarFerramenta,
   onSelecionarFerramenta,
   onAlternarTravar,
+  onInserirImagem,
 }: BarraFerramentasEditorProps) {
   const botao = (opcao: OpcaoFerramenta) => (
     <BotaoFerramenta
@@ -371,6 +374,18 @@ export const BarraFerramentasEditor = memo(function BarraFerramentasEditor({
       <MenuFormas ferramenta={ferramenta} onSelecionar={onSelecionarFerramenta} />
       {FERRAMENTAS_DESENHO_DEPOIS.map(botao)}
       <Separador />
+      <IconButton
+        size="sm"
+        flexShrink={0}
+        borderRadius="10px"
+        variant="ghost"
+        color="fg.muted"
+        aria-label="Inserir imagem na tela"
+        title="Inserir imagem como camada na tela atual"
+        onClick={onInserirImagem}
+      >
+        <ImagePlus size={18} />
+      </IconButton>
       {FERRAMENTAS_IMAGEM.map(botao)}
 
       <Box flex="1" minW={2} minH={2} />

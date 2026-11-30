@@ -83,6 +83,18 @@ export interface AnotacaoArraste extends AnotacaoBase {
   corPreenchimento: string
 }
 
+export interface AnotacaoImagem extends AnotacaoBase {
+  tipo: 'imagem'
+  inicio: Ponto
+  fim: Ponto
+  imagemId: string
+  nomeArquivo: string
+  larguraOriginal: number
+  alturaOriginal: number
+  raioCanto: number
+  estiloBorda: EstiloBorda
+}
+
 export interface FormatoTexto {
   fonte: FonteTexto
   negrito: boolean
@@ -105,7 +117,12 @@ export interface AnotacaoNumero extends AnotacaoBase {
   raio: number
 }
 
-export type Anotacao = AnotacaoTraco | AnotacaoArraste | AnotacaoTexto | AnotacaoNumero
+export type Anotacao =
+  | AnotacaoTraco
+  | AnotacaoArraste
+  | AnotacaoImagem
+  | AnotacaoTexto
+  | AnotacaoNumero
 
 export interface ConfiguracaoTela {
   largura: number
@@ -121,6 +138,26 @@ export interface ImagemEditor {
   nome: string
   mediaItemOrigemUuid: string | null
   tela: ConfiguracaoTela | null
+  blobOriginal: Blob | null
+}
+
+export interface RecursoImagemCamada {
+  id: string
+  bitmap: ImageBitmap
+  blob: Blob
+  largura: number
+  altura: number
+  nome: string
+}
+
+export type MapaRecursosImagem = ReadonlyMap<string, RecursoImagemCamada>
+
+export interface ImagemPendenteEscolha {
+  arquivo: File
+  urlPrevia: string
+  largura: number
+  altura: number
+  nome: string
 }
 
 export interface HistoricoAnotacoes {
@@ -141,6 +178,7 @@ export type AcaoHistorico =
   | { tipo: 'refazer' }
   | { tipo: 'limpar' }
   | { tipo: 'reiniciar' }
+  | { tipo: 'carregar'; anotacoes: Anotacao[] }
 
 export type FerramentaComPreferencias = Exclude<FerramentaEditor, 'selecionar' | 'recorte'>
 
@@ -176,6 +214,7 @@ export interface AlvoPainel {
   valores: PreferenciasFerramenta
   anotacaoId: string | null
   limiteRaioCanto: number | null
+  dimensoesImagem?: { largura: number; altura: number } | null
 }
 
 export type InteracaoPonteiro =
@@ -236,4 +275,50 @@ export interface SalvarEdicaoInput {
   nomeArquivo: string
   categoriaId: string | null
   mediaItemOrigemUuid: string | null
+}
+
+export interface EstadoCenaProjeto {
+  versao: number
+  nome: string
+  largura: number
+  altura: number
+  tela: ConfiguracaoTela | null
+  anotacoes: Anotacao[]
+}
+
+export interface ProjetoEditorImagemResumo {
+  uuid: string
+  titulo: string
+  largura: number
+  altura: number
+  totalCamadas: number
+  temMiniatura: boolean
+  temImagemBase: boolean
+  mediaItemOrigemUuid: string | null
+  criadoEm: string
+  atualizadoEm: string
+}
+
+export interface ProjetoEditorImagemDetalhe extends ProjetoEditorImagemResumo {
+  estadoCena: EstadoCenaProjeto
+  camadasImagemIds: string[]
+}
+
+export interface SalvarProjetoImagemInput {
+  projetoUuid?: string | null
+  titulo: string
+  estadoCena: EstadoCenaProjeto
+  mediaItemOrigemUuid: string | null
+  manterImagemBase: boolean
+  miniatura: Blob
+  imagemBase: Blob | null
+  camadasNovas: Record<string, Blob>
+}
+
+export interface PaginaProjetosImagem {
+  itens: ProjetoEditorImagemResumo[]
+  total: number
+  pagina: number
+  limite: number
+  totalPaginas: number
 }

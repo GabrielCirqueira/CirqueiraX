@@ -130,8 +130,14 @@ services:
 
     App\Interface\ArmazemEditorVideoInterface: '@App\Infra\EditorVideo\ArmazemSessoesEditorVideoClient'
     App\Interface\RenderizadorVideoInterface: '@App\Infra\EditorVideo\RenderizadorFfmpegVideoClient'
+    App\Interface\ArmazenamentoProjetoImagemInterface: '@App\Infra\Storage\ArmazenamentoProjetoImagemClient'
 
     App\Infra\EditorVideo\ArmazemSessoesEditorVideoClient:
+        arguments:
+            $mediaStoragePath: '%env(MEDIA_STORAGE_PATH)%'
+            $projectDir: '%kernel.project_dir%'
+
+    App\Infra\Storage\ArmazenamentoProjetoImagemClient:
         arguments:
             $mediaStoragePath: '%env(MEDIA_STORAGE_PATH)%'
             $projectDir: '%kernel.project_dir%'

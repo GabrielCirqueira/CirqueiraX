@@ -1,4 +1,4 @@
-import type { Anotacao, ImagemEditor } from '../types'
+import type { Anotacao, ImagemEditor, MapaRecursosImagem } from '../types'
 import {
   COR_FUNDO_TELA_PADRAO,
   EXTENSAO_IMAGEM_EXPORTADA,
@@ -20,17 +20,14 @@ const PREFIXO_NOME_EDICAO = 'edicao'
 const SUFIXO_NOME_EDITADO = 'editado'
 const EXTENSAO_NO_NOME = /\.[a-z0-9]+$/i
 const CARACTERES_INVALIDOS_NOME = /[^\p{L}\p{N}._-]+/gu
+const LADO_MAXIMO_MINIATURA = 1200
+const QUALIDADE_MINIATURA = 0.88
 
-export async function gerarImagemEditada(
-  imagem: ImagemEditor,
-  anotacoes: Anotacao[],
-  formato: FormatoExportacao = 'png'
+function converterCanvasParaBlob(
+  canvas: HTMLCanvasElement,
+  mime: string,
+  qualidade?: number
 ): Promise<Blob> {
-  await aguardarFontes(anotacoes)
-  const canvas = document.createElement('canvas')
-  const fundo = formato === 'jpg' ? COR_FUNDO_TELA_PADRAO : null
-  renderizarCena(canvas, imagem, anotacoes, obterRecorteAtivo(imagem, anotacoes), fundo)
-
   return new Promise((resolver, rejeitar) => {
     canvas.toBlob(
       (conteudo) => {
@@ -40,10 +37,57 @@ export async function gerarImagemEditada(
         }
         resolver(conteudo)
       },
-      TIPO_POR_FORMATO[formato],
-      QUALIDADE_JPG
+      mime,
+      qualidade
     )
   })
+}
+
+export async function gerarImagemEditada(
+  imagem: ImagemEditor,
+  anotacoes: Anotacao[],
+  formato: FormatoExportacao = 'png',
+  recursosImagem?: MapaRecursosImagem
+): Promise<Blob> {
+  await aguardarFontes(anotacoes)
+  const canvas = document.createElement('canvas')
+  const fundo = formato === 'jpg' ? COR_FUNDO_TELA_PADRAO : null
+  renderizarCena(
+    canvas,
+    imagem,
+    anotacoes,
+    obterRecorteAtivo(imagem, anotacoes),
+    fundo,
+    recursosImagem
+  )
+
+  return converterCanvasParaBlob(canvas, TIPO_POR_FORMATO[formato], QUALIDADE_JPG)
+}
+
+export async function gerarMiniaturaProjeto(
+  imagem: ImagemEditor,
+  anotacoes: Anotacao[],
+  recursosImagem?: MapaRecursosImagem
+): Promise<Blob> {
+  await aguardarFontes(anotacoes)
+  const completo = document.createElement('canvas')
+  const recorte = obterRecorteAtivo(imagem, anotacoes)
+  renderizarCena(completo, imagem, anotacoes, recorte, null, recursosImagem)
+
+  const maiorLado = Math.max(completo.width, completo.height, 1)
+  const fator = Math.min(1, LADO_MAXIMO_MINIATURA / maiorLado)
+  const miniatura = document.createElement('canvas')
+  miniatura.width = Math.max(1, Math.round(completo.width * fator))
+  miniatura.height = Math.max(1, Math.round(completo.height * fator))
+
+  const contexto = miniatura.getContext('2d')
+  if (contexto) {
+    contexto.imageSmoothingEnabled = true
+    contexto.imageSmoothingQuality = 'high'
+    contexto.drawImage(completo, 0, 0, miniatura.width, miniatura.height)
+  }
+
+  return converterCanvasParaBlob(miniatura, TIPO_IMAGEM_EXPORTADA, QUALIDADE_MINIATURA)
 }
 
 function carimboDeData(data: Date): string {

@@ -189,7 +189,7 @@ export const PainelTela = memo(function PainelTela({
           </HStack>
 
           <Text fontSize="2xs" color="fg.subtle">
-            Cole uma imagem com Ctrl + V para trocar a tela por ela.
+            Cole com Ctrl + V para colocar imagens na tela ou substituir o fundo.
           </Text>
         </>
       )}

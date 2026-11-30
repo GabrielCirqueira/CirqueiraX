@@ -10,6 +10,8 @@ import { BarraFerramentasEditor } from './components/BarraFerramentasEditor'
 import { CabecalhoEditor } from './components/CabecalhoEditor'
 import { ControleZoom } from './components/ControleZoom'
 import { ListaCamadas } from './components/ListaCamadas'
+import { ModalEscolhaImagemColada } from './components/ModalEscolhaImagemColada'
+import { ModalHistoricoProjetos } from './components/ModalHistoricoProjetos'
 import { type DadosSalvarEdicao, ModalSalvarEdicao } from './components/ModalSalvarEdicao'
 import { PainelPropriedades } from './components/PainelPropriedades'
 import { PainelTela } from './components/PainelTela'
@@ -17,25 +19,44 @@ import { ZonaColarImagem } from './components/ZonaColarImagem'
 import { useAtalhosEditor } from './hooks/useAtalhosEditor'
 import { useCoresRecentes } from './hooks/useCoresRecentes'
 import { useEditorImagem } from './hooks/useEditorImagem'
-import { useImagemDaMidia, useSalvarEdicao } from './hooks/useEditorImagemApi'
+import {
+  type ProjetoCarregado,
+  useAbrirProjetoImagem,
+  useImagemDaMidia,
+  useProjetosImagem,
+  useSalvarEdicao,
+  useSalvarProjetoImagem,
+} from './hooks/useEditorImagemApi'
 import { useExportacaoEdicao } from './hooks/useExportacaoEdicao'
 import { useZoomEditor } from './hooks/useZoomEditor'
-import type { AlteracaoAnotacao, Anotacao, ComandoAtalho } from './types'
+import type { AlteracaoAnotacao, Anotacao, ComandoAtalho, ImagemPendenteEscolha } from './types'
 import { extrairImagemDaTransferencia } from './utils/areaTransferencia'
-import { descreverImagem } from './utils/carregamentoImagem'
+import { descreverImagem, prepararPreviaImagemColada } from './utils/carregamentoImagem'
 import {
   type FormatoExportacao,
   gerarImagemEditada,
+  gerarMiniaturaProjeto,
   sanitizarNomeArquivo,
   sugerirNomeArquivo,
 } from './utils/exportacaoImagem'
 import './utils/fontesEditor'
+import {
+  coletarCamadasNovasParaEnvio,
+  gerarTituloPadraoProjeto,
+  montarEstadoCena,
+} from './utils/projetosImagem'
 import { ROTULO_TIPO_ANOTACAO, temPropriedade } from './utils/propriedadesPainel'
 
 const PARAMETRO_MIDIA = 'midia'
+const PARAMETRO_PROJETO = 'projeto'
 const TIPOS_ACEITOS = 'image/png,image/jpeg,image/webp,image/gif'
 
 type AbaPainel = 'estilo' | 'camadas' | 'tela'
+
+interface ProjetoAtivo {
+  uuid: string
+  titulo: string
+}
 
 const ALTURA_CABECALHO_APP = '56px'
 const FUNDO_AREA_TRABALHO =
@@ -49,62 +70,145 @@ const EditorImagemView = memo(function EditorImagemView() {
   useSEO({
     title: 'Editor de Imagem',
     description:
-      'Cole um print ou crie uma imagem do zero com formas, texto, setas e cores, e copie de volta.',
-    keywords: 'editor de imagem, anotar print, criar imagem, formas, texto, cirqueirax',
+      'Cole imagens, junte camadas, adicione formas e textos, salve no histórico e reedite quando quiser.',
+    keywords: 'editor de imagem, anotar print, criar imagem, camadas, projetos, cirqueirax',
   })
 
   const [parametros, setParametros] = useSearchParams()
   const midiaUuid = parametros.get(PARAMETRO_MIDIA)
+  const projetoUrlUuid = parametros.get(PARAMETRO_PROJETO)
   const consultaMidia = useImagemDaMidia(midiaUuid)
+  const consultaProjetosResumo = useProjetosImagem(1, 1, '')
   const editor = useEditorImagem(consultaMidia.data ?? null)
   const exportacao = useExportacaoEdicao()
   const { coresRecentes, registrarCor } = useCoresRecentes()
   const { data: categorias = [] } = useCategorias()
   const salvarEdicao = useSalvarEdicao(categorias)
+  const salvarProjeto = useSalvarProjetoImagem()
+  const abrirProjeto = useAbrirProjetoImagem()
+
   const [modalSalvarAberto, setModalSalvarAberto] = useState(false)
+  const [modalHistoricoAberto, setModalHistoricoAberto] = useState(false)
+  const [imagemPendente, setImagemPendente] = useState<ImagemPendenteEscolha | null>(null)
+  const [projetoAtual, setProjetoAtual] = useState<ProjetoAtivo | null>(null)
+  const [abrindoProjetoUuid, setAbrindoProjetoUuid] = useState<string | null>(null)
   const [arrastandoArquivo, setArrastandoArquivo] = useState(false)
   const [aba, setAba] = useState<AbaPainel>('estilo')
   const [ultimaSelecionadaId, setUltimaSelecionadaId] = useState<string | null>(null)
+
   const seletorArquivoRef = useRef<HTMLInputElement>(null)
+  const seletorCamadaImagemRef = useRef<HTMLInputElement>(null)
+  const camadasNoServidorRef = useRef<Set<string>>(new Set())
+  const baseNoServidorIdRef = useRef<string | null>(null)
 
   const { imagem, recorte, selecionada } = editor
   const zoom = useZoomEditor(recorte?.largura ?? 0, recorte?.altura ?? 0)
 
-  // Ao selecionar um item (no canvas ou na lista), o painel mostra o estilo dele.
   const selecionadaId = selecionada?.id ?? null
   if (selecionadaId !== ultimaSelecionadaId) {
     setUltimaSelecionadaId(selecionadaId)
     if (selecionadaId) setAba('estilo')
   }
 
-  /** Selecionar pela lista mantém a aba de camadas aberta. */
   function selecionarPelaLista(id: string) {
     setUltimaSelecionadaId(id)
     editor.selecionarAnotacao(id)
   }
 
+  function limparVinculoProjetoAtual() {
+    setProjetoAtual(null)
+    camadasNoServidorRef.current = new Set()
+    baseNoServidorIdRef.current = null
+  }
+
+  function aplicarProjetoCarregado(carregado: ProjetoCarregado) {
+    editor.carregarProjetoSalvo(carregado.imagem, carregado.anotacoes, carregado.recursos)
+    setProjetoAtual({ uuid: carregado.projeto.uuid, titulo: carregado.projeto.titulo })
+    camadasNoServidorRef.current = new Set(carregado.projeto.camadasImagemIds)
+    baseNoServidorIdRef.current = carregado.projeto.temImagemBase ? carregado.imagem.id : null
+    setParametros({ [PARAMETRO_PROJETO]: carregado.projeto.uuid }, { replace: true })
+    setModalHistoricoAberto(false)
+  }
+
+  function abrirProjetoDoHistorico(uuid: string) {
+    setAbrindoProjetoUuid(uuid)
+    abrirProjeto.mutate(uuid, {
+      onSuccess: (carregado) => aplicarProjetoCarregado(carregado),
+      onError: () => {
+        if (!imagem) editor.novaTela()
+      },
+      onSettled: () => setAbrindoProjetoUuid(null),
+    })
+  }
+
   useMountEffect(() => {
+    if (projetoUrlUuid) {
+      abrirProjetoDoHistorico(projetoUrlUuid)
+      return
+    }
     if (!midiaUuid) editor.novaTela()
   })
 
-  function abrirImagem(arquivo: File) {
-    if (midiaUuid) setParametros({}, { replace: true })
+  function descartarImagemPendente() {
+    if (imagemPendente) URL.revokeObjectURL(imagemPendente.urlPrevia)
+    setImagemPendente(null)
+  }
+
+  function substituirComArquivo(arquivo: File) {
+    if (midiaUuid || projetoUrlUuid) setParametros({}, { replace: true })
+    limparVinculoProjetoAtual()
     editor.carregarArquivoColado(arquivo)
   }
 
+  async function solicitarEscolhaImagem(arquivo: File) {
+    if (!imagem) {
+      substituirComArquivo(arquivo)
+      return
+    }
+    try {
+      const previa = await prepararPreviaImagemColada(arquivo)
+      if (imagemPendente) URL.revokeObjectURL(imagemPendente.urlPrevia)
+      setImagemPendente(previa)
+    } catch {
+      substituirComArquivo(arquivo)
+    }
+  }
+
+  function confirmarColocarImagemNaTela() {
+    if (!imagemPendente) return
+    const { arquivo, urlPrevia } = imagemPendente
+    URL.revokeObjectURL(urlPrevia)
+    setImagemPendente(null)
+    editor.adicionarImagemColadaNaTela(arquivo)
+  }
+
+  function confirmarSubstituirTela() {
+    if (!imagemPendente) return
+    const { arquivo, urlPrevia } = imagemPendente
+    URL.revokeObjectURL(urlPrevia)
+    setImagemPendente(null)
+    substituirComArquivo(arquivo)
+  }
+
   function comecarDoZero() {
-    if (midiaUuid) setParametros({}, { replace: true })
+    if (midiaUuid || projetoUrlUuid) setParametros({}, { replace: true })
+    limparVinculoProjetoAtual()
     editor.novaTela()
   }
 
   function copiar() {
     if (!imagem) return
-    exportacao.copiar(imagem, editor.obterAnotacoesConfirmadas())
+    exportacao.copiar(imagem, editor.obterAnotacoesConfirmadas(), editor.obterRecursosImagem())
   }
 
   function baixar(formato: FormatoExportacao) {
     if (!imagem) return
-    exportacao.baixar(imagem, editor.obterAnotacoesConfirmadas(), formato)
+    exportacao.baixar(
+      imagem,
+      editor.obterAnotacoesConfirmadas(),
+      formato,
+      editor.obterRecursosImagem()
+    )
   }
 
   function abrirModalSalvar() {
@@ -113,18 +217,65 @@ const EditorImagemView = memo(function EditorImagemView() {
     setModalSalvarAberto(true)
   }
 
+  async function persistirNoHistorico(titulo: string, projetoUuidAlvo: string | null) {
+    if (!imagem) return
+    const anotacoes = editor.obterAnotacoesConfirmadas()
+    const recursos = editor.obterRecursosImagem()
+    const miniatura = await gerarMiniaturaProjeto(imagem, anotacoes, recursos)
+    const estadoCena = montarEstadoCena(imagem, anotacoes, titulo)
+    const mesmoProjeto = Boolean(projetoUuidAlvo && projetoUuidAlvo === projetoAtual?.uuid)
+    const camadasJaEnviadas = mesmoProjeto ? camadasNoServidorRef.current : new Set<string>()
+    const camadasNovas = coletarCamadasNovasParaEnvio(anotacoes, recursos, camadasJaEnviadas)
+    const manterImagemBase = mesmoProjeto && baseNoServidorIdRef.current === imagem.id
+    const imagemBase = !imagem.tela && !manterImagemBase ? imagem.blobOriginal : null
+
+    const salvo = await salvarProjeto.mutateAsync({
+      projetoUuid: projetoUuidAlvo,
+      titulo,
+      estadoCena,
+      mediaItemOrigemUuid: imagem.mediaItemOrigemUuid,
+      manterImagemBase,
+      miniatura,
+      imagemBase,
+      camadasNovas,
+    })
+
+    setProjetoAtual({ uuid: salvo.uuid, titulo: salvo.titulo })
+    camadasNoServidorRef.current = new Set(salvo.camadasImagemIds)
+    baseNoServidorIdRef.current = salvo.temImagemBase ? imagem.id : null
+    setParametros({ [PARAMETRO_PROJETO]: salvo.uuid }, { replace: true })
+  }
+
+  async function salvarRapidoProjetoAtual() {
+    if (!projetoAtual) return
+    await persistirNoHistorico(projetoAtual.titulo, projetoAtual.uuid)
+  }
+
   async function salvar(dados: DadosSalvarEdicao) {
     if (!imagem) return
-    const arquivo = await gerarImagemEditada(imagem, editor.obterAnotacoesConfirmadas())
-    salvarEdicao.mutate(
-      {
-        arquivo,
-        nomeArquivo: sanitizarNomeArquivo(dados.nomeArquivo),
-        categoriaId: dados.categoriaId,
-        mediaItemOrigemUuid: imagem.mediaItemOrigemUuid,
-      },
-      { onSuccess: () => setModalSalvarAberto(false) }
-    )
+    try {
+      if (dados.salvarNoHistorico) {
+        const destinoUuid = dados.salvarComoNovoProjeto ? null : (projetoAtual?.uuid ?? null)
+        await persistirNoHistorico(dados.tituloProjeto, destinoUuid)
+      }
+      if (dados.enviarParaCentralMidias) {
+        const arquivo = await gerarImagemEditada(
+          imagem,
+          editor.obterAnotacoesConfirmadas(),
+          'png',
+          editor.obterRecursosImagem()
+        )
+        await salvarEdicao.mutateAsync({
+          arquivo,
+          nomeArquivo: sanitizarNomeArquivo(dados.nomeArquivo),
+          categoriaId: dados.categoriaId,
+          mediaItemOrigemUuid: imagem.mediaItemOrigemUuid,
+        })
+      }
+      setModalSalvarAberto(false)
+    } catch {
+      return
+    }
   }
 
   function selecionarCor(cor: string) {
@@ -139,6 +290,7 @@ const EditorImagemView = memo(function EditorImagemView() {
   }
 
   function executarComando(comando: ComandoAtalho) {
+    if (imagemPendente || modalSalvarAberto || modalHistoricoAberto) return
     if (comando.tipo === 'ferramenta') editor.selecionarFerramenta(comando.ferramenta)
     if (comando.tipo === 'desfazer') editor.desfazer()
     if (comando.tipo === 'refazer') editor.refazer()
@@ -164,7 +316,7 @@ const EditorImagemView = memo(function EditorImagemView() {
   }
 
   useAtalhosEditor({
-    aoColarImagem: abrirImagem,
+    aoColarImagem: solicitarEscolhaImagem,
     aoExecutarComando: executarComando,
     aoCopiarSelecao: (recortar) =>
       recortar ? editor.recortarSelecionada() : editor.copiarSelecionada(),
@@ -172,12 +324,12 @@ const EditorImagemView = memo(function EditorImagemView() {
     aoColarTexto: colarTexto,
   })
 
-  /** Botão "copiar item": passa pelo evento nativo para o Ctrl + V seguinte colar o item. */
   function copiarItemPeloBotao() {
     try {
       if (document.execCommand('copy')) return
     } catch {
-      // segue para a cópia interna
+      editor.copiarSelecionada()
+      return
     }
     editor.copiarSelecionada()
   }
@@ -186,7 +338,7 @@ const EditorImagemView = memo(function EditorImagemView() {
     evento.preventDefault()
     setArrastandoArquivo(false)
     const arquivo = extrairImagemDaTransferencia(evento.dataTransfer)
-    if (arquivo) abrirImagem(arquivo)
+    if (arquivo) solicitarEscolhaImagem(arquivo)
   }
 
   function aoArrastarSobre(evento: DragEvent<HTMLDivElement>) {
@@ -197,18 +349,37 @@ const EditorImagemView = memo(function EditorImagemView() {
   function aoEscolherArquivo(evento: ChangeEvent<HTMLInputElement>) {
     const arquivo = evento.target.files?.[0]
     evento.target.value = ''
-    if (arquivo) abrirImagem(arquivo)
+    if (arquivo) solicitarEscolhaImagem(arquivo)
   }
 
-  const carregando = editor.carregandoImagem || consultaMidia.isLoading
+  function aoEscolherImagemCamada(evento: ChangeEvent<HTMLInputElement>) {
+    const arquivo = evento.target.files?.[0]
+    evento.target.value = ''
+    if (arquivo) editor.adicionarImagemColadaNaTela(arquivo)
+  }
+
+  function aoProjetoApagado(uuid: string) {
+    if (projetoAtual?.uuid !== uuid) return
+    limparVinculoProjetoAtual()
+    setParametros({}, { replace: true })
+  }
+
+  function aoProjetoRenomeado(uuid: string, titulo: string) {
+    if (projetoAtual?.uuid !== uuid) return
+    setProjetoAtual({ uuid, titulo })
+  }
+
+  const carregando = editor.carregandoImagem || consultaMidia.isLoading || abrirProjeto.isPending
   const alvo = editor.alvoPainel
   const totalCamadas = editor.historico.anotacoes.filter((item) => item.tipo !== 'recorte').length
+  const totalProjetosSalvos = consultaProjetosResumo.data?.total ?? 0
+  const salvandoGeral = salvarProjeto.isPending || salvarEdicao.isPending
 
   const areaVazia = consultaMidia.isError ? (
     <VStack gap={3} color="fg.subtle" textAlign="center" m="auto">
       <ImageOff size={32} strokeWidth={1.5} />
       <Text fontSize="sm">Não foi possível abrir essa mídia. Cole outra imagem.</Text>
-      <Button size="sm" variant="outline" borderRadius="8px" onClick={comecarDoZero}>
+      <Button size="sm" variant="outline" borderRadius="lg" onClick={comecarDoZero}>
         Começar do zero
       </Button>
     </VStack>
@@ -239,9 +410,19 @@ const EditorImagemView = memo(function EditorImagemView() {
         onChange={aoEscolherArquivo}
         style={{ display: 'none' }}
       />
+      <input
+        ref={seletorCamadaImagemRef}
+        type="file"
+        accept={TIPOS_ACEITOS}
+        onChange={aoEscolherImagemCamada}
+        style={{ display: 'none' }}
+      />
 
       <CabecalhoEditor
         descricaoImagem={imagem ? descreverImagem(imagem, recorte) : null}
+        tituloProjetoAtual={projetoAtual?.titulo ?? null}
+        totalProjetosSalvos={totalProjetosSalvos}
+        salvandoProjeto={salvarProjeto.isPending}
         temImagem={Boolean(imagem)}
         copiando={exportacao.copiando}
         podeDesfazer={editor.podeDesfazer}
@@ -252,8 +433,10 @@ const EditorImagemView = memo(function EditorImagemView() {
         onLimpar={editor.limpar}
         onAbrirArquivo={() => seletorArquivoRef.current?.click()}
         onNovaTela={comecarDoZero}
+        onAbrirHistorico={() => setModalHistoricoAberto(true)}
         onBaixar={baixar}
         onSalvar={abrirModalSalvar}
+        onSalvarRapido={projetoAtual ? salvarRapidoProjetoAtual : undefined}
         onCopiar={copiar}
       />
 
@@ -264,6 +447,7 @@ const EditorImagemView = memo(function EditorImagemView() {
             travarFerramenta={editor.travarFerramenta}
             onSelecionarFerramenta={editor.selecionarFerramenta}
             onAlternarTravar={editor.alternarTravarFerramenta}
+            onInserirImagem={() => seletorCamadaImagemRef.current?.click()}
           />
         )}
 
@@ -288,7 +472,7 @@ const EditorImagemView = memo(function EditorImagemView() {
             pt={imagem ? { base: 16, md: 16 } : undefined}
             style={{ background: FUNDO_AREA_TRABALHO }}
           >
-            {imagem && !editor.carregandoImagem && recorte ? (
+            {imagem && !carregando && recorte ? (
               <AreaEdicaoCanvas
                 imagem={imagem}
                 larguraTela={recorte.largura}
@@ -410,6 +594,8 @@ const EditorImagemView = memo(function EditorImagemView() {
                       onExcluir={editor.excluirSelecionada}
                       onMoverCamada={editor.moverCamada}
                       onAlinhar={editor.alinharSelecionada}
+                      onAjustarImagemNaTela={editor.ajustarImagemSelecionadaNaTela}
+                      onRestaurarProporcaoImagem={editor.restaurarProporcaoImagemSelecionada}
                     />
                   ) : (
                     <VStack gap={3} py={8} color="fg.subtle" textAlign="center">
@@ -419,7 +605,7 @@ const EditorImagemView = memo(function EditorImagemView() {
                       </Text>
                       <Text fontSize="xs" maxW="240px">
                         Clique num item para mover, esticar pelas alças e trocar cor, tamanho e
-                        preenchimento. Ou escolha uma ferramenta à esquerda para desenhar.
+                        preenchimento. Ou cole imagens com Ctrl + V para montar sua composição.
                       </Text>
                     </VStack>
                   )}
@@ -449,13 +635,33 @@ const EditorImagemView = memo(function EditorImagemView() {
         )}
       </Flex>
 
+      <ModalEscolhaImagemColada
+        pendente={imagemPendente}
+        temCamadasAtuais={totalCamadas > 0}
+        onColocarNaTela={confirmarColocarImagemNaTela}
+        onSubstituirTela={confirmarSubstituirTela}
+        onCancelar={descartarImagemPendente}
+      />
+
+      <ModalHistoricoProjetos
+        aberto={modalHistoricoAberto}
+        projetoAtualUuid={projetoAtual?.uuid ?? null}
+        abrindoUuid={abrindoProjetoUuid}
+        onFechar={() => setModalHistoricoAberto(false)}
+        onAbrirProjeto={abrirProjetoDoHistorico}
+        onProjetoApagado={aoProjetoApagado}
+        onProjetoRenomeado={aoProjetoRenomeado}
+      />
+
       {imagem && (
         <ModalSalvarEdicao
           aberto={modalSalvarAberto}
+          tituloSugerido={projetoAtual?.titulo ?? gerarTituloPadraoProjeto(imagem)}
           nomeSugerido={sugerirNomeArquivo(imagem)}
+          projetoAtualUuid={projetoAtual?.uuid ?? null}
           categorias={categorias}
           mantemDataOriginal={Boolean(imagem.mediaItemOrigemUuid)}
-          salvando={salvarEdicao.isPending}
+          salvando={salvandoGeral}
           onFechar={() => setModalSalvarAberto(false)}
           onSalvar={salvar}
         />
