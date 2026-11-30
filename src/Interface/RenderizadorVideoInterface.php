@@ -39,4 +39,6 @@ interface RenderizadorVideoInterface
         ?DateTimeImmutable $dataCaptura,
         callable $aoProgredir,
     ): void;
+
+    public function gerarMiniatura(string $caminhoVideo, string $caminhoDestinoJpg): bool;
 }

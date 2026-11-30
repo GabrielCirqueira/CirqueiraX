@@ -15,6 +15,7 @@ import {
   Camera,
   CheckCircle2,
   CloudUpload,
+  Download,
   Eye,
   Film,
   FolderOpen,
@@ -38,10 +39,13 @@ export interface CabecalhoEditorVideoProps {
   podeRefazer: boolean
   upload: ProgressoUploadVideo
   sessaoAtiva: SessaoEditorVideoServidor | null
+  projetoAtualUuid: string | null
+  salvandoProjeto: boolean
   comparandoOriginal: boolean
   onDesfazer: () => void
   onRefazer: () => void
   onIniciarPreEnvio: () => void
+  onSalvarProjeto: () => void
   onCapturarFrame: () => void
   onAlternarComparacao: (ativo: boolean) => void
   onTrocarVideo: () => void
@@ -70,10 +74,13 @@ export const CabecalhoEditorVideo = memo(function CabecalhoEditorVideo({
   podeRefazer,
   upload,
   sessaoAtiva,
+  projetoAtualUuid,
+  salvandoProjeto,
   comparandoOriginal,
   onDesfazer,
   onRefazer,
   onIniciarPreEnvio,
+  onSalvarProjeto,
   onCapturarFrame,
   onAlternarComparacao,
   onTrocarVideo,
@@ -305,6 +312,19 @@ export const CabecalhoEditorVideo = memo(function CabecalhoEditorVideo({
         </IconButton>
 
         <Button
+          size="xs"
+          variant="outline"
+          borderRadius="lg"
+          disabled={duracaoOriginal <= 0 || salvandoProjeto}
+          loading={salvandoProjeto}
+          title="Salvar projeto com as configurações atuais para reeditar depois"
+          onClick={onSalvarProjeto}
+        >
+          <Save size={13} />
+          {projetoAtualUuid ? 'Atualizar projeto' : 'Salvar projeto'}
+        </Button>
+
+        <Button
           size="sm"
           colorPalette="brand"
           borderRadius="lg"
@@ -312,8 +332,8 @@ export const CabecalhoEditorVideo = memo(function CabecalhoEditorVideo({
           disabled={duracaoOriginal <= 0}
           onClick={onAbrirExportar}
         >
-          <Save size={15} />
-          Exportar
+          <Download size={15} />
+          Exportar / Baixar
         </Button>
       </HStack>
     </HStack>

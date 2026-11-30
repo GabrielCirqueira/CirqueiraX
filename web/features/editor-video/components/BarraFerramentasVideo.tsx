@@ -1,11 +1,12 @@
 import { Badge, Box, Flex, Text, VStack } from '@chakra-ui/react'
-import { Crop, Scissors, SlidersHorizontal, Volume2 } from 'lucide-react'
+import { Crop, Scissors, SlidersHorizontal, Type, Volume2 } from 'lucide-react'
 import { memo } from 'react'
 import type { AbaFerramentaVideo, AjustesVideo } from '../types'
 import {
   contarAjustesAudioAtivos,
   contarAjustesCorAtivos,
   contarAjustesQuadroAtivos,
+  contarAjustesTextoAtivos,
 } from '../utils/filtrosVideo'
 
 export interface BarraFerramentasVideoProps {
@@ -24,6 +25,7 @@ const ITENS_BARRA: Array<{
   { id: 'cortes', rotulo: 'Cortes', icone: Scissors },
   { id: 'quadro', rotulo: 'Quadro', icone: Crop },
   { id: 'audio', rotulo: 'Áudio', icone: Volume2 },
+  { id: 'texto', rotulo: 'Texto', icone: Type },
 ]
 
 export const BarraFerramentasVideo = memo(function BarraFerramentasVideo({
@@ -37,6 +39,7 @@ export const BarraFerramentasVideo = memo(function BarraFerramentasVideo({
     cortes: quantidadeTrechos > 1 ? quantidadeTrechos : 0,
     quadro: contarAjustesQuadroAtivos(ajustes),
     audio: contarAjustesAudioAtivos(ajustes),
+    texto: contarAjustesTextoAtivos(ajustes),
   }
 
   return (

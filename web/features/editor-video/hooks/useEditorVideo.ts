@@ -3,18 +3,23 @@ import { addToast } from '@/shared/ui/toaster'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import {
+  abrirProjetoEditorVideo,
   cancelarSessaoVideo,
   consultarSessaoVideo,
   iniciarSessaoDeMidiaVideo,
+  montarUrlStreamOrigemProjeto,
   montarUrlStreamVideo,
+  salvarRascunhoProjetoVideo,
   solicitarExportacaoVideo,
 } from '../api'
 import type {
   AjustesVideo,
   DadosExportacaoVideo,
+  DestinoExportacaoVideo,
   ModoExportacaoVideo,
   OrigemVideoEditor,
   ProgressoUploadVideo,
+  ProjetoEditorVideoResumo,
   RelogioVideoControlador,
   RotacaoVideo,
   SessaoEditorVideoServidor,
@@ -28,7 +33,11 @@ import {
   enviarVideoEmPartes,
   extrairMensagemErroVideo,
 } from '../utils/envioVideoEmPartes'
-import { AJUSTES_PADRAO_VIDEO, PRESETS_COR_VIDEO } from '../utils/filtrosVideo'
+import {
+  AJUSTES_PADRAO_VIDEO,
+  PRESETS_COR_VIDEO,
+  normalizarAjustesVideo,
+} from '../utils/filtrosVideo'
 import {
   adicionarNovoTrecho,
   ajustarLimiteTrecho,
@@ -37,12 +46,15 @@ import {
   converterInputDataParaBackend,
   criarTrechoInicial,
   dividirTrechoNoCursor,
+  formatarDataLocalParaInput,
   gerarIdTrecho,
   proximoTempoValidoNosTrechos,
   sugerirDataDeArquivo,
   sugerirDataDeMidia,
+  sugerirNomeBaseVideo,
   validarArquivoVideoLocal,
 } from '../utils/tempoVideo'
+import { CHAVE_PROJETOS_EDITOR_VIDEO } from './useBibliotecaVideosEditor'
 
 const UPLOAD_INICIAL: ProgressoUploadVideo = {
   status: 'ocioso',
@@ -110,6 +122,17 @@ export function useEditorVideo() {
   const [trechoSelecionadoId, setTrechoSelecionadoId] = useState<string | null>(null)
   const [trechosMarcadosIds, setTrechosMarcadosIds] = useState<string[]>([])
   const [ajustes, setAjustesEstado] = useState<AjustesVideo>(AJUSTES_PADRAO_VIDEO)
+  const [projetoAtualUuid, setProjetoAtualUuid] = useState<string | null>(null)
+  const [salvandoProjeto, setSalvandoProjeto] = useState(false)
+  const [preferenciasExportacao, setPreferenciasExportacao] = useState<{
+    destino: DestinoExportacaoVideo
+    categoriaId: string | null
+    intervaloMinutosClipes: number
+  }>({
+    destino: 'apenas_baixar',
+    categoriaId: null,
+    intervaloMinutosClipes: 1,
+  })
   const [enviandoExportacao, setEnviandoExportacao] = useState(false)
 
   const [pilhaDesfazer, setPilhaDesfazer] = useState<SnapshotEdicaoVideo[]>([])
@@ -125,6 +148,8 @@ export function useEditorVideo() {
     trechosMarcadosIds,
     origem,
     sessaoLocal,
+    projetoAtualUuid,
+    preferenciasExportacao,
   })
   estadoRef.current = {
     trechos,
@@ -136,6 +161,8 @@ export function useEditorVideo() {
     trechosMarcadosIds,
     origem,
     sessaoLocal,
+    projetoAtualUuid,
+    preferenciasExportacao,
   }
 
   const deveAcompanharSessao =
@@ -163,13 +190,28 @@ export function useEditorVideo() {
       sessaoAtiva.status === 'concluido'
     ) {
       setSessaoLocal(sessaoAtiva)
-      queryClient.invalidateQueries({ queryKey: ['media-itens'] }).catch(() => undefined)
-      const quantidade = sessaoAtiva.midiasGeradas.length
+      if (sessaoAtiva.projetoUuid) {
+        setProjetoAtualUuid(sessaoAtiva.projetoUuid)
+      }
+      queryClient
+        .invalidateQueries({ queryKey: CHAVE_PROJETOS_EDITOR_VIDEO })
+        .catch(() => undefined)
+      if (sessaoAtiva.midiasGeradas.length > 0) {
+        queryClient.invalidateQueries({ queryKey: ['media-itens'] }).catch(() => undefined)
+      }
+      const quantidade = Math.max(
+        sessaoAtiva.arquivosGerados.length,
+        sessaoAtiva.midiasGeradas.length
+      )
+      const foiParaBiblioteca = sessaoAtiva.midiasGeradas.length > 0
       addToast({
-        title:
-          quantidade > 1
-            ? `${quantidade} clipes exportados e salvos com sucesso.`
-            : 'Vídeo editado exportado e salvo com sucesso.',
+        title: foiParaBiblioteca
+          ? quantidade > 1
+            ? `${quantidade} clipes exportados e salvos na biblioteca!`
+            : 'Vídeo editado exportado e salvo na biblioteca!'
+          : quantidade > 1
+            ? `${quantidade} clipes prontos para baixar!`
+            : 'Vídeo editado pronto para baixar!',
         color: 'success',
       })
     }
@@ -300,6 +342,12 @@ export function useEditorVideo() {
     setTrechoSelecionadoId(null)
     setTrechosMarcadosIds([])
     setAjustesEstado(AJUSTES_PADRAO_VIDEO)
+    setProjetoAtualUuid(null)
+    setPreferenciasExportacao({
+      destino: 'apenas_baixar',
+      categoriaId: null,
+      intervaloMinutosClipes: 1,
+    })
     setSessaoLocal(null)
     setPilhaDesfazer([])
     setPilhaRefazer([])
@@ -430,6 +478,7 @@ export function useEditorVideo() {
         urlPreview,
         arquivoLocal: arquivo,
         mediaItemOrigem: null,
+        projetoUuid: null,
         dataSugeridaIso: sugerirDataDeArquivo(arquivo),
       })
 
@@ -473,6 +522,7 @@ export function useEditorVideo() {
           urlPreview: urlStream,
           arquivoLocal: null,
           mediaItemOrigem: midia,
+          projetoUuid: null,
           dataSugeridaIso: sugerirDataDeMidia(midia),
         })
 
@@ -491,6 +541,100 @@ export function useEditorVideo() {
       }
     },
     [carregarFilmstrip, inicializarDuracaoSeNecessario, limparSessaoAnterior, resetarEdicao]
+  )
+
+  const abrirProjetoExistente = useCallback(
+    async (projetoResumo: ProjetoEditorVideoResumo) => {
+      limparSessaoAnterior()
+      resetarEdicao()
+      setCarregandoMidia(true)
+
+      try {
+        const { sessao, projeto } = await abrirProjetoEditorVideo(projetoResumo.uuid)
+        setSessaoLocal(sessao)
+        setProjetoAtualUuid(projeto.uuid)
+        statusAnteriorRef.current = sessao.status
+        setUpload({
+          status: 'concluido',
+          bytesEnviados: sessao.tamanhoBytes,
+          totalBytes: sessao.tamanhoBytes,
+          parteAtual: sessao.totalPartes,
+          totalPartes: sessao.totalPartes,
+          velocidadeBytesPorSegundo: 0,
+          erro: null,
+        })
+
+        const config = projeto.configuracao
+        const ajustesRestaurados = normalizarAjustesVideo(config.ajustes)
+        setAjustesEstado(ajustesRestaurados)
+        setModoEstado(config.modo === 'separar' ? 'separar' : 'unir')
+
+        const duracao = sessao.duracaoSegundos ?? projeto.duracaoOriginalSegundos
+        const trechosConfig = Array.isArray(config.trechos) ? config.trechos : []
+        const trechosRestaurados: TrechoVideo[] =
+          trechosConfig.length > 0
+            ? trechosConfig.map((item) => ({
+                id: gerarIdTrecho(),
+                inicioSegundos: Math.max(0, Number(item.inicioSegundos) || 0),
+                fimSegundos: Math.max(0.2, Number(item.fimSegundos) || duracao || 1),
+                nomeArquivo: typeof item.nomeArquivo === 'string' ? item.nomeArquivo : '',
+                dataCaptura:
+                  typeof item.dataCaptura === 'string' && item.dataCaptura.trim()
+                    ? item.dataCaptura.replace(' ', 'T').slice(0, 16)
+                    : '',
+              }))
+            : duracao > 0
+              ? [criarTrechoInicial(arredondarDecimo(duracao))]
+              : []
+
+        if (duracao > 0) {
+          setDuracaoSegundos(arredondarDecimo(duracao))
+        }
+        setTrechosEstado(trechosRestaurados)
+        setTrechoSelecionadoId(trechosRestaurados[0]?.id ?? null)
+        setTrechosMarcadosIds([])
+
+        const dataSalva =
+          typeof config.dataCaptura === 'string' && config.dataCaptura.trim()
+            ? config.dataCaptura.replace(' ', 'T').slice(0, 16)
+            : formatarDataLocalParaInput(new Date())
+
+        setPreferenciasExportacao({
+          destino: config.destino === 'salvar_biblioteca' ? 'salvar_biblioteca' : 'apenas_baixar',
+          categoriaId: typeof config.categoriaId === 'string' ? config.categoriaId : null,
+          intervaloMinutosClipes:
+            typeof config.intervaloMinutosClipes === 'number' ? config.intervaloMinutosClipes : 1,
+        })
+
+        const urlStream = montarUrlStreamOrigemProjeto(projeto.uuid)
+        setOrigem({
+          tipo: 'projeto',
+          nome: projeto.titulo,
+          tamanhoBytes: sessao.tamanhoBytes,
+          tipoMime: 'video/mp4',
+          urlPreview: urlStream,
+          arquivoLocal: null,
+          mediaItemOrigem: null,
+          projetoUuid: projeto.uuid,
+          dataSugeridaIso: dataSalva,
+        })
+
+        if (sessao.largura && sessao.altura) {
+          setDimensoes({ largura: sessao.largura, altura: sessao.altura })
+        }
+
+        carregarFilmstrip(urlStream)
+        addToast({
+          title: 'Projeto carregado com todas as configurações anteriores.',
+          color: 'success',
+        })
+      } catch (erro) {
+        addToast({ title: extrairMensagemErroVideo(erro), color: 'danger' })
+      } finally {
+        setCarregandoMidia(false)
+      }
+    },
+    [carregarFilmstrip, limparSessaoAnterior, resetarEdicao]
   )
 
   const trocarVideo = useCallback(() => {
@@ -869,10 +1013,82 @@ export function useEditorVideo() {
     [atualizarAjuste]
   )
 
+  const moverTrecho = useCallback(
+    (trechoId: string, direcao: -1 | 1) => {
+      const lista = estadoRef.current.trechos
+      const indice = lista.findIndex((item) => item.id === trechoId)
+      const destino = indice + direcao
+      if (indice < 0 || destino < 0 || destino >= lista.length) return
+      registrarHistorico()
+      setTrechosEstado((atuais) => {
+        const copia = [...atuais]
+        const [item] = copia.splice(indice, 1)
+        if (!item) return atuais
+        copia.splice(destino, 0, item)
+        return copia
+      })
+    },
+    [registrarHistorico]
+  )
+
+  const salvarProjetoAtual = useCallback(async () => {
+    const atual = estadoRef.current
+    if (!atual.origem || atual.trechos.length === 0) return
+
+    setSalvandoProjeto(true)
+    try {
+      let sessaoPronta = sessaoAtiva
+      if (!sessaoPronta && atual.origem.arquivoLocal) {
+        sessaoPronta = await enviarArquivoParaServidor(atual.origem.arquivoLocal)
+      }
+      if (!sessaoPronta) return
+
+      const salvo = await salvarRascunhoProjetoVideo(sessaoPronta.id, {
+        modo: atual.modo,
+        titulo: sugerirNomeBaseVideo(atual.origem.nome),
+        projetoUuid: atual.projetoAtualUuid,
+        dataCaptura: converterInputDataParaBackend(atual.origem.dataSugeridaIso),
+        intervaloMinutosClipes: atual.preferenciasExportacao.intervaloMinutosClipes,
+        trechos: atual.trechos.map((trecho) => ({
+          inicioSegundos: trecho.inicioSegundos,
+          fimSegundos: trecho.fimSegundos,
+          nomeArquivo: trecho.nomeArquivo.trim() || null,
+          dataCaptura: converterInputDataParaBackend(trecho.dataCaptura),
+        })),
+        ajustes: atual.ajustes,
+      })
+
+      setProjetoAtualUuid(salvo.uuid)
+      queryClient
+        .invalidateQueries({ queryKey: CHAVE_PROJETOS_EDITOR_VIDEO })
+        .catch(() => undefined)
+      addToast({
+        title: 'Projeto salvo! Você pode voltar e reeditar quando quiser.',
+        color: 'success',
+      })
+    } catch (erro) {
+      addToast({ title: extrairMensagemErroVideo(erro), color: 'danger' })
+    } finally {
+      setSalvandoProjeto(false)
+    }
+  }, [enviarArquivoParaServidor, queryClient, sessaoAtiva])
+
   const exportarVideo = useCallback(
     async (dados: DadosExportacaoVideo) => {
       const atual = estadoRef.current
       if (!atual.origem || atual.trechos.length === 0) return
+
+      const ajustesExportacao: AjustesVideo = {
+        ...atual.ajustes,
+        resolucaoSaida: dados.resolucaoSaida,
+        qualidadeSaida: dados.qualidadeSaida,
+      }
+      setAjustesEstado(ajustesExportacao)
+      setPreferenciasExportacao({
+        destino: dados.destino,
+        categoriaId: dados.categoriaId,
+        intervaloMinutosClipes: dados.intervaloMinutosClipes,
+      })
 
       setEnviandoExportacao(true)
       try {
@@ -884,8 +1100,10 @@ export function useEditorVideo() {
 
         const resposta = await solicitarExportacaoVideo(sessaoPronta.id, {
           modo: dados.modo,
+          destino: dados.destino,
+          projetoUuid: atual.projetoAtualUuid,
           nomeBase: dados.nomeBase,
-          categoriaId: dados.categoriaId,
+          categoriaId: dados.destino === 'salvar_biblioteca' ? dados.categoriaId : null,
           dataCaptura: converterInputDataParaBackend(dados.dataCaptura),
           intervaloMinutosClipes: dados.intervaloMinutosClipes,
           trechos: atual.trechos.map((trecho) => ({
@@ -894,7 +1112,7 @@ export function useEditorVideo() {
             nomeArquivo: trecho.nomeArquivo.trim() || null,
             dataCaptura: converterInputDataParaBackend(trecho.dataCaptura),
           })),
-          ajustes: atual.ajustes,
+          ajustes: ajustesExportacao,
         })
 
         setSessaoLocal(resposta)
@@ -919,6 +1137,9 @@ export function useEditorVideo() {
     relogio,
     origem,
     sessaoAtiva,
+    projetoAtualUuid,
+    salvandoProjeto,
+    preferenciasExportacao,
     upload,
     carregandoMidia,
     duracaoSegundos,
@@ -945,6 +1166,8 @@ export function useEditorVideo() {
     registrarHistorico,
     abrirArquivoLocal,
     abrirMidiaExistente,
+    abrirProjetoExistente,
+    salvarProjetoAtual,
     trocarVideo,
     iniciarPreEnvio,
     cancelarUpload,
@@ -965,6 +1188,7 @@ export function useEditorVideo() {
     dividirNoCursor,
     adicionarTrecho,
     duplicarTrecho,
+    moverTrecho,
     removerTrecho,
     removerTrechosSelecionados,
     alterarLimiteTrecho,

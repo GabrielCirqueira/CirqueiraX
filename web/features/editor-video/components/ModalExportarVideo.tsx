@@ -26,19 +26,25 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
+  FolderCheck,
   Images,
   Scissors,
 } from 'lucide-react'
 import { memo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { montarUrlDownloadVideo } from '../api'
+import { montarUrlDownloadSaidaProjeto, montarUrlDownloadVideo } from '../api'
 import type {
+  AjustesVideo,
   DadosExportacaoVideo,
+  DestinoExportacaoVideo,
   ModoExportacaoVideo,
   OrigemVideoEditor,
   ProgressoUploadVideo,
+  QualidadeSaidaVideo,
+  ResolucaoSaidaVideo,
   SessaoEditorVideoServidor,
 } from '../types'
+import { OPCOES_QUALIDADE_SAIDA_VIDEO, OPCOES_RESOLUCAO_SAIDA_VIDEO } from '../utils/filtrosVideo'
 import {
   formatarDataLocalParaInput,
   formatarTamanhoArquivo,
@@ -52,6 +58,12 @@ export interface ModalExportarVideoProps {
   aberto: boolean
   origem: OrigemVideoEditor
   modo: ModoExportacaoVideo
+  ajustes: AjustesVideo
+  preferenciasExportacao: {
+    destino: DestinoExportacaoVideo
+    categoriaId: string | null
+    intervaloMinutosClipes: number
+  }
   quantidadeTrechos: number
   duracaoFinalSegundos: number
   categorias: CategoriaOpcao[]
@@ -69,6 +81,8 @@ export const ModalExportarVideo = memo(function ModalExportarVideo({
   aberto,
   origem,
   modo,
+  ajustes,
+  preferenciasExportacao,
   quantidadeTrechos,
   duracaoFinalSegundos,
   categorias,
@@ -86,6 +100,7 @@ export const ModalExportarVideo = memo(function ModalExportarVideo({
       open={aberto}
       onOpenChange={(evento) => !evento.open && onFechar()}
       placement="center"
+      scrollBehavior="inside"
       size="lg"
     >
       <Portal>
@@ -98,10 +113,13 @@ export const ModalExportarVideo = memo(function ModalExportarVideo({
             borderRadius="xl"
             p={5}
             maxW="lg"
+            maxH="90dvh"
           >
             <ConteudoModalExportarVideo
               origem={origem}
               modo={modo}
+              ajustes={ajustes}
+              preferenciasExportacao={preferenciasExportacao}
               quantidadeTrechos={quantidadeTrechos}
               duracaoFinalSegundos={duracaoFinalSegundos}
               categorias={categorias}
@@ -124,6 +142,8 @@ type ConteudoProps = Omit<ModalExportarVideoProps, 'aberto'>
 function ConteudoModalExportarVideo({
   origem,
   modo,
+  ajustes,
+  preferenciasExportacao,
   quantidadeTrechos,
   duracaoFinalSegundos,
   categorias,
@@ -140,18 +160,37 @@ function ConteudoModalExportarVideo({
   const podeCentralMidias = usuarioPossuiPermissao(usuario, 'central_midias')
   const podeCategorizar = usuarioPodeCategorizar(usuario)
 
+  const [destino, setDestino] = useState<DestinoExportacaoVideo>(() =>
+    podeCategorizar ? preferenciasExportacao.destino : 'apenas_baixar'
+  )
   const [nomeBase, setNomeBase] = useState(() => sugerirNomeBaseVideo(origem.nome))
   const [dataCaptura, setDataCaptura] = useState(() => origem.dataSugeridaIso)
-  const [intervaloMinutos, setIntervaloMinutos] = useState(1)
-  const [categoriaId, setCategoriaId] = useState(VALOR_SEM_CATEGORIA)
+  const [intervaloMinutos, setIntervaloMinutos] = useState(
+    () => preferenciasExportacao.intervaloMinutosClipes
+  )
+  const [categoriaId, setCategoriaId] = useState(
+    () => preferenciasExportacao.categoriaId ?? VALOR_SEM_CATEGORIA
+  )
+  const [resolucaoSaida, setResolucaoSaida] = useState<ResolucaoSaidaVideo>(
+    () => ajustes.resolucaoSaida
+  )
+  const [qualidadeSaida, setQualidadeSaida] = useState<QualidadeSaidaVideo>(
+    () => ajustes.qualidadeSaida
+  )
 
+  const destinoEfetivo: DestinoExportacaoVideo = podeCategorizar ? destino : 'apenas_baixar'
   const categoriasOrdenadas = ordenarCategoriasParaEdicao(categorias)
   const categoriaEscolhida = categorias.find((item) => item.uuid === categoriaId)
   const enviaAoGoogleFotos =
-    podeCategorizar && podeGoogleFotos && Boolean(categoriaEscolhida?.googlePhotosAlbumId)
+    destinoEfetivo === 'salvar_biblioteca' &&
+    podeCategorizar &&
+    podeGoogleFotos &&
+    Boolean(categoriaEscolhida?.googlePhotosAlbumId)
 
   const renderizando = sessaoAtiva?.status === 'na_fila' || sessaoAtiva?.status === 'renderizando'
-  const concluido = sessaoAtiva?.status === 'concluido' && sessaoAtiva.midiasGeradas.length > 0
+  const possuiArquivosProntos =
+    (sessaoAtiva?.arquivosGerados?.length ?? 0) > 0 || (sessaoAtiva?.midiasGeradas?.length ?? 0) > 0
+  const concluido = sessaoAtiva?.status === 'concluido' && possuiArquivosProntos
   const erroRender = sessaoAtiva?.status === 'erro' ? sessaoAtiva.erro : null
   const porcentagemUploadExata =
     upload.totalBytes > 0 ? Math.min(100, (upload.bytesEnviados / upload.totalBytes) * 100) : 0
@@ -175,12 +214,44 @@ function ConteudoModalExportarVideo({
   function confirmarExportacao() {
     onExportar({
       modo,
+      destino: destinoEfetivo,
       nomeBase: nomeBase.trim() || sugerirNomeBaseVideo(origem.nome),
-      categoriaId: podeCategorizar ? categoriaId || null : null,
+      categoriaId: destinoEfetivo === 'salvar_biblioteca' ? categoriaId || null : null,
       dataCaptura,
       intervaloMinutosClipes: Math.max(0, Math.min(1440, intervaloMinutos)),
+      resolucaoSaida,
+      qualidadeSaida,
     })
   }
+
+  const listaDownloads =
+    sessaoAtiva && sessaoAtiva.arquivosGerados.length > 0
+      ? sessaoAtiva.arquivosGerados.map((item) => ({
+          chave: `${sessaoAtiva.projetoUuid ?? 'saida'}-${item.indice}`,
+          nome: item.nomeArquivo,
+          tamanho: item.tamanhoBytes,
+          url: sessaoAtiva.projetoUuid
+            ? montarUrlDownloadSaidaProjeto(sessaoAtiva.projetoUuid, item.indice)
+            : item.mediaItemUuid
+              ? montarUrlDownloadVideo(item.mediaItemUuid)
+              : '',
+          naBiblioteca: Boolean(item.mediaItemUuid),
+        }))
+      : (sessaoAtiva?.midiasGeradas ?? []).map((midia, indice) => {
+          const metadata = midia.metadata as Record<string, unknown> | undefined
+          return {
+            chave: midia.uuid,
+            nome:
+              typeof metadata?.nome_original === 'string'
+                ? metadata.nome_original
+                : `Clipe ${indice + 1}.mp4`,
+            tamanho: typeof metadata?.tamanho_bytes === 'number' ? metadata.tamanho_bytes : 0,
+            url: montarUrlDownloadVideo(midia.uuid),
+            naBiblioteca: true,
+          }
+        })
+
+  const salvouNaBiblioteca = (sessaoAtiva?.midiasGeradas.length ?? 0) > 0
 
   return (
     <>
@@ -190,11 +261,11 @@ function ConteudoModalExportarVideo({
             ? 'Exportação concluída'
             : renderizando
               ? 'Renderizando vídeo no servidor'
-              : 'Exportar e salvar vídeo'}
+              : 'Exportar vídeo editado'}
         </Dialog.Title>
       </Dialog.Header>
 
-      <Dialog.Body p={0}>
+      <Dialog.Body p={0} overflowY="auto">
         {concluido && sessaoAtiva ? (
           <VStack gap={4} align="stretch">
             <HStack
@@ -210,61 +281,57 @@ function ConteudoModalExportarVideo({
               </Box>
               <VStack gap={0.5} align="start">
                 <Text fontSize="sm" fontWeight="semibold" color="fg">
-                  {sessaoAtiva.midiasGeradas.length === 1
-                    ? 'Vídeo salvo na sua biblioteca!'
-                    : `${sessaoAtiva.midiasGeradas.length} clipes salvos na sua biblioteca!`}
+                  {salvouNaBiblioteca
+                    ? listaDownloads.length === 1
+                      ? 'Vídeo pronto para baixar e salvo na biblioteca!'
+                      : `${listaDownloads.length} clipes prontos e salvos na biblioteca!`
+                    : listaDownloads.length === 1
+                      ? 'Vídeo pronto para download!'
+                      : `${listaDownloads.length} clipes prontos para download!`}
                 </Text>
                 <Text fontSize="xs" color="fg.muted">
-                  {podeGoogleFotos
-                    ? 'Formato MP4 (H.264 + AAC), pronto para WhatsApp, celular e Google Fotos.'
-                    : 'Formato MP4 (H.264 + AAC), pronto para WhatsApp e celular.'}
+                  Salvo em "Meus vídeos editados" com todas as suas configurações para reeditar
+                  depois.
                 </Text>
               </VStack>
             </HStack>
 
             <VStack gap={2} align="stretch" maxH="240px" overflowY="auto">
-              {sessaoAtiva.midiasGeradas.map((midia, indice) => {
-                const metadata = midia.metadata as Record<string, unknown> | undefined
-                const nome =
-                  typeof metadata?.nome_original === 'string'
-                    ? metadata.nome_original
-                    : `Clipe ${indice + 1}.mp4`
-                const tamanho =
-                  typeof metadata?.tamanho_bytes === 'number' ? metadata.tamanho_bytes : 0
-                return (
-                  <HStack
-                    key={midia.uuid}
-                    justify="space-between"
-                    p={3}
-                    borderRadius="xl"
-                    bg="bg.canvas"
-                    borderWidth="1px"
-                    borderColor="border.subtle"
-                    gap={3}
-                  >
-                    <VStack gap={0} align="start" minW={0}>
-                      <Text fontSize="xs" fontWeight="semibold" color="fg" truncate maxW="280px">
-                        {nome}
-                      </Text>
-                      <HStack gap={2} fontSize="11px" color="fg.subtle">
-                        {tamanho > 0 && <Text>{formatarTamanhoArquivo(tamanho)}</Text>}
-                        {midia.categoriaId && (
-                          <Badge size="xs" colorPalette="blue" borderRadius="md">
-                            Categorizado
-                          </Badge>
-                        )}
-                      </HStack>
-                    </VStack>
+              {listaDownloads.map((item) => (
+                <HStack
+                  key={item.chave}
+                  justify="space-between"
+                  p={3}
+                  borderRadius="xl"
+                  bg="bg.canvas"
+                  borderWidth="1px"
+                  borderColor="border.subtle"
+                  gap={3}
+                >
+                  <VStack gap={0} align="start" minW={0}>
+                    <Text fontSize="xs" fontWeight="semibold" color="fg" truncate maxW="280px">
+                      {item.nome}
+                    </Text>
+                    <HStack gap={2} fontSize="11px" color="fg.subtle">
+                      {item.tamanho > 0 && <Text>{formatarTamanhoArquivo(item.tamanho)}</Text>}
+                      {item.naBiblioteca && (
+                        <Badge size="xs" colorPalette="blue" borderRadius="md">
+                          Na biblioteca
+                        </Badge>
+                      )}
+                    </HStack>
+                  </VStack>
 
-                    <Button asChild size="xs" variant="outline" borderRadius="lg" flexShrink={0}>
-                      <a href={montarUrlDownloadVideo(midia.uuid)} download={nome}>
+                  {item.url && (
+                    <Button asChild size="xs" colorPalette="brand" borderRadius="lg" flexShrink={0}>
+                      <a href={item.url} download={item.nome}>
                         <Download size={13} />
                         Baixar MP4
                       </a>
                     </Button>
-                  </HStack>
-                )
-              })}
+                  )}
+                </HStack>
+              ))}
             </VStack>
 
             <HStack
@@ -274,7 +341,7 @@ function ConteudoModalExportarVideo({
               borderTopWidth="1px"
               borderColor="border.subtle"
             >
-              {podeCentralMidias && (
+              {salvouNaBiblioteca && podeCentralMidias && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -288,7 +355,7 @@ function ConteudoModalExportarVideo({
                   Ver na Central de Mídias
                 </Button>
               )}
-              <Button size="sm" colorPalette="brand" borderRadius="lg" onClick={onFechar}>
+              <Button size="sm" variant="outline" borderRadius="lg" onClick={onFechar}>
                 Continuar editando
               </Button>
             </HStack>
@@ -356,6 +423,81 @@ function ConteudoModalExportarVideo({
                 Duração final: {formatarTempoCurto(duracaoFinalSegundos)}
               </Badge>
             </HStack>
+
+            {podeCategorizar && (
+              <VStack gap={1.5} align="stretch">
+                <Text fontSize="xs" color="fg.muted" fontWeight="medium">
+                  Como deseja exportar?
+                </Text>
+                <SimpleGrid columns={2} gap={2}>
+                  <Box
+                    as="button"
+                    p={3}
+                    borderRadius="xl"
+                    borderWidth="1.5px"
+                    textAlign="left"
+                    cursor="pointer"
+                    borderColor={
+                      destinoEfetivo === 'apenas_baixar' ? 'cirqueira.brand.500' : 'border.subtle'
+                    }
+                    bg={destinoEfetivo === 'apenas_baixar' ? 'cirqueira.brand.500/10' : 'bg.canvas'}
+                    transition="all 0.14s ease"
+                    onClick={() => setDestino('apenas_baixar')}
+                  >
+                    <HStack gap={2} mb={1}>
+                      <Download size={15} />
+                      <Text
+                        fontSize="xs"
+                        fontWeight="bold"
+                        color={destinoEfetivo === 'apenas_baixar' ? 'cirqueira.brand.400' : 'fg'}
+                      >
+                        Apenas baixar MP4
+                      </Text>
+                    </HStack>
+                    <Text fontSize="11px" color="fg.subtle">
+                      Sem categoria. Salva só em "Meus editados" para baixar e reeditar.
+                    </Text>
+                  </Box>
+
+                  <Box
+                    as="button"
+                    p={3}
+                    borderRadius="xl"
+                    borderWidth="1.5px"
+                    textAlign="left"
+                    cursor="pointer"
+                    borderColor={
+                      destinoEfetivo === 'salvar_biblioteca'
+                        ? 'cirqueira.brand.500'
+                        : 'border.subtle'
+                    }
+                    bg={
+                      destinoEfetivo === 'salvar_biblioteca'
+                        ? 'cirqueira.brand.500/10'
+                        : 'bg.canvas'
+                    }
+                    transition="all 0.14s ease"
+                    onClick={() => setDestino('salvar_biblioteca')}
+                  >
+                    <HStack gap={2} mb={1}>
+                      <FolderCheck size={15} />
+                      <Text
+                        fontSize="xs"
+                        fontWeight="bold"
+                        color={
+                          destinoEfetivo === 'salvar_biblioteca' ? 'cirqueira.brand.400' : 'fg'
+                        }
+                      >
+                        {podeGoogleFotos ? 'Biblioteca / Google Fotos' : 'Salvar na biblioteca'}
+                      </Text>
+                    </HStack>
+                    <Text fontSize="11px" color="fg.subtle">
+                      Categoriza, aplica data e envia para a Central / Google Fotos.
+                    </Text>
+                  </Box>
+                </SimpleGrid>
+              </VStack>
+            )}
 
             {erroRender && (
               <HStack
@@ -432,106 +574,156 @@ function ConteudoModalExportarVideo({
               />
             </Field.Root>
 
-            <VStack gap={2} align="stretch">
-              <HStack justify="space-between" align="center" flexWrap="wrap" gap={2}>
-                <HStack gap={1.5}>
-                  <CalendarClock size={14} />
-                  <Text fontSize="xs" fontWeight="medium" color="fg.muted">
-                    {podeGoogleFotos
-                      ? 'Data e horário (Google Fotos / Galeria)'
-                      : 'Data e horário do vídeo'}
-                  </Text>
-                </HStack>
-                <HStack gap={1}>
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    borderRadius="lg"
-                    onClick={() => aplicarAtalhoData(0)}
-                  >
-                    Agora
-                  </Button>
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    borderRadius="lg"
-                    onClick={() => aplicarAtalhoData(-1, '12:00')}
-                  >
-                    Ontem
-                  </Button>
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    borderRadius="lg"
-                    onClick={() => setDataCaptura(origem.dataSugeridaIso)}
-                  >
-                    Original
-                  </Button>
-                </HStack>
-              </HStack>
-
-              <SimpleGrid columns={modo === 'separar' && quantidadeTrechos > 1 ? 2 : 1} gap={2.5}>
-                <Input
-                  size="sm"
-                  type="datetime-local"
-                  borderRadius="lg"
-                  value={dataCaptura}
-                  onChange={(evento) => setDataCaptura(evento.target.value)}
-                />
-                {modo === 'separar' && quantidadeTrechos > 1 && (
-                  <Field.Root>
-                    <Input
-                      size="sm"
-                      type="number"
-                      min={0}
-                      max={1440}
-                      borderRadius="lg"
-                      placeholder="Minutos entre clipes"
-                      value={intervaloMinutos}
-                      onChange={(evento) => setIntervaloMinutos(Number(evento.target.value) || 0)}
-                    />
-                    <Field.HelperText fontSize="11px">
-                      +{intervaloMinutos} min entre cada clipe
-                    </Field.HelperText>
-                  </Field.Root>
-                )}
-              </SimpleGrid>
-            </VStack>
-
-            {podeCategorizar && (
+            <SimpleGrid columns={2} gap={3}>
               <VStack gap={1.5} align="stretch">
                 <Text fontSize="xs" color="fg.muted" fontWeight="medium">
-                  Categoria e destino
+                  Resolução
                 </Text>
-                <VStack
-                  gap={0.5}
-                  align="stretch"
-                  maxH="200px"
-                  overflowY="auto"
-                  borderWidth="1px"
-                  borderColor="border.subtle"
-                  borderRadius="xl"
-                  p={1}
-                >
-                  <OpcaoCategoriaDestino
-                    nome="Sem categoria"
-                    descricao="Salva na biblioteca para categorizar depois."
-                    selecionada={categoriaId === VALOR_SEM_CATEGORIA}
-                    onSelecionar={() => setCategoriaId(VALOR_SEM_CATEGORIA)}
-                  />
-                  {categoriasOrdenadas.map((categoria) => (
-                    <OpcaoCategoriaDestino
-                      key={categoria.uuid}
-                      nome={categoria.nome}
-                      temAlbumGoogleFotos={
-                        podeGoogleFotos && Boolean(categoria.googlePhotosAlbumId)
-                      }
-                      selecionada={categoriaId === categoria.uuid}
-                      onSelecionar={() => setCategoriaId(categoria.uuid)}
-                    />
+                <SimpleGrid columns={2} gap={1.5}>
+                  {OPCOES_RESOLUCAO_SAIDA_VIDEO.map((opcao) => (
+                    <Button
+                      key={opcao.valor}
+                      size="xs"
+                      variant={resolucaoSaida === opcao.valor ? 'solid' : 'outline'}
+                      colorPalette={resolucaoSaida === opcao.valor ? 'brand' : undefined}
+                      borderRadius="lg"
+                      onClick={() => setResolucaoSaida(opcao.valor)}
+                    >
+                      {opcao.rotulo}
+                    </Button>
                   ))}
-                </VStack>
+                </SimpleGrid>
               </VStack>
+
+              <VStack gap={1.5} align="stretch">
+                <Text fontSize="xs" color="fg.muted" fontWeight="medium">
+                  Compressão
+                </Text>
+                <SimpleGrid columns={3} gap={1.5}>
+                  {OPCOES_QUALIDADE_SAIDA_VIDEO.map((opcao) => (
+                    <Button
+                      key={opcao.valor}
+                      size="xs"
+                      variant={qualidadeSaida === opcao.valor ? 'solid' : 'outline'}
+                      colorPalette={qualidadeSaida === opcao.valor ? 'brand' : undefined}
+                      borderRadius="lg"
+                      title={opcao.detalhe}
+                      onClick={() => setQualidadeSaida(opcao.valor)}
+                    >
+                      {opcao.rotulo}
+                    </Button>
+                  ))}
+                </SimpleGrid>
+              </VStack>
+            </SimpleGrid>
+
+            {destinoEfetivo === 'salvar_biblioteca' && (
+              <>
+                <VStack gap={2} align="stretch">
+                  <HStack justify="space-between" align="center" flexWrap="wrap" gap={2}>
+                    <HStack gap={1.5}>
+                      <CalendarClock size={14} />
+                      <Text fontSize="xs" fontWeight="medium" color="fg.muted">
+                        {podeGoogleFotos
+                          ? 'Data e horário (Google Fotos / Galeria)'
+                          : 'Data e horário do vídeo'}
+                      </Text>
+                    </HStack>
+                    <HStack gap={1}>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        borderRadius="lg"
+                        onClick={() => aplicarAtalhoData(0)}
+                      >
+                        Agora
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        borderRadius="lg"
+                        onClick={() => aplicarAtalhoData(-1, '12:00')}
+                      >
+                        Ontem
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        borderRadius="lg"
+                        onClick={() => setDataCaptura(origem.dataSugeridaIso)}
+                      >
+                        Original
+                      </Button>
+                    </HStack>
+                  </HStack>
+
+                  <SimpleGrid
+                    columns={modo === 'separar' && quantidadeTrechos > 1 ? 2 : 1}
+                    gap={2.5}
+                  >
+                    <Input
+                      size="sm"
+                      type="datetime-local"
+                      borderRadius="lg"
+                      value={dataCaptura}
+                      onChange={(evento) => setDataCaptura(evento.target.value)}
+                    />
+                    {modo === 'separar' && quantidadeTrechos > 1 && (
+                      <Field.Root>
+                        <Input
+                          size="sm"
+                          type="number"
+                          min={0}
+                          max={1440}
+                          borderRadius="lg"
+                          placeholder="Minutos entre clipes"
+                          value={intervaloMinutos}
+                          onChange={(evento) =>
+                            setIntervaloMinutos(Number(evento.target.value) || 0)
+                          }
+                        />
+                        <Field.HelperText fontSize="11px">
+                          +{intervaloMinutos} min entre cada clipe
+                        </Field.HelperText>
+                      </Field.Root>
+                    )}
+                  </SimpleGrid>
+                </VStack>
+
+                <VStack gap={1.5} align="stretch">
+                  <Text fontSize="xs" color="fg.muted" fontWeight="medium">
+                    Categoria e destino
+                  </Text>
+                  <VStack
+                    gap={0.5}
+                    align="stretch"
+                    maxH="180px"
+                    overflowY="auto"
+                    borderWidth="1px"
+                    borderColor="border.subtle"
+                    borderRadius="xl"
+                    p={1}
+                  >
+                    <OpcaoCategoriaDestino
+                      nome="Sem categoria"
+                      descricao="Salva na biblioteca para categorizar depois."
+                      selecionada={categoriaId === VALOR_SEM_CATEGORIA}
+                      onSelecionar={() => setCategoriaId(VALOR_SEM_CATEGORIA)}
+                    />
+                    {categoriasOrdenadas.map((categoria) => (
+                      <OpcaoCategoriaDestino
+                        key={categoria.uuid}
+                        nome={categoria.nome}
+                        temAlbumGoogleFotos={
+                          podeGoogleFotos && Boolean(categoria.googlePhotosAlbumId)
+                        }
+                        selecionada={categoriaId === categoria.uuid}
+                        onSelecionar={() => setCategoriaId(categoria.uuid)}
+                      />
+                    ))}
+                  </VStack>
+                </VStack>
+              </>
             )}
 
             <HStack
@@ -553,14 +745,18 @@ function ConteudoModalExportarVideo({
               >
                 {enviandoExportacao ? (
                   <Spinner size="xs" />
+                ) : destinoEfetivo === 'apenas_baixar' ? (
+                  <Download size={14} />
                 ) : (
                   enviaAoGoogleFotos && <Images size={14} />
                 )}
                 {upload.status === 'enviando'
                   ? `Enviando (${porcentagemUploadExata.toFixed(1)}%)...`
-                  : enviaAoGoogleFotos
-                    ? 'Exportar e enviar ao Google Fotos'
-                    : 'Exportar e salvar'}
+                  : destinoEfetivo === 'apenas_baixar'
+                    ? 'Renderizar para baixar'
+                    : enviaAoGoogleFotos
+                      ? 'Exportar e enviar ao Google Fotos'
+                      : 'Exportar e salvar'}
               </Button>
             </HStack>
           </VStack>

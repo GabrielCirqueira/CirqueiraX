@@ -102,7 +102,7 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
         foreach ($trechos as $trecho) {
             $duracaoTotal += $trecho->duracaoSegundos();
         }
-        $duracaoEsperada = max(0.1, $duracaoTotal / max(0.5, $ajustes->velocidade));
+        $duracaoEsperada = max(0.1, $duracaoTotal / max(0.25, $ajustes->velocidade));
         $grafo = $this->montadorFiltro->montarFilterComplexUnido($trechos, $ajustes, $incluirAudio, $duracaoEsperada);
 
         $comando = [
@@ -128,7 +128,7 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
 
         $comando = [
             ...$comando,
-            ...$this->argumentosSaidaComuns($dataCaptura),
+            ...$this->argumentosSaidaComuns($dataCaptura, $ajustes->qualidadeSaida),
             $caminhoDestino,
         ];
 
@@ -146,7 +146,7 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
     ): void {
         $incluirAudio = $temAudioOrigem && !$ajustes->mudo && $ajustes->volume > 0;
         $duracaoTrecho = max(0.1, $trecho->duracaoSegundos());
-        $duracaoEsperada = max(0.1, $duracaoTrecho / max(0.5, $ajustes->velocidade));
+        $duracaoEsperada = max(0.1, $duracaoTrecho / max(0.25, $ajustes->velocidade));
 
         $comando = [
             'ffmpeg', '-y', '-v', 'error', '-nostats',
@@ -178,22 +178,45 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
 
         $comando = [
             ...$comando,
-            ...$this->argumentosSaidaComuns($dataCaptura),
+            ...$this->argumentosSaidaComuns($dataCaptura, $ajustes->qualidadeSaida),
             $caminhoDestino,
         ];
 
         $this->executarFfmpeg($comando, $caminhoDestino, $duracaoEsperada, $aoProgredir);
     }
 
+    public function gerarMiniatura(string $caminhoVideo, string $caminhoDestinoJpg): bool
+    {
+        foreach (['0.5', '0'] as $instante) {
+            $process = new Process([
+                'ffmpeg', '-y', '-v', 'error',
+                '-ss', $instante,
+                '-i', $caminhoVideo,
+                '-frames:v', '1',
+                '-vf', 'scale=480:-2',
+                '-q:v', '4',
+                $caminhoDestinoJpg,
+            ]);
+            $process->setTimeout(self::TIMEOUT_INSPECAO_SEGUNDOS);
+            $process->run();
+            if ($process->isSuccessful() && is_file($caminhoDestinoJpg) && filesize($caminhoDestinoJpg) > 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * @return list<string>
      */
-    private function argumentosSaidaComuns(?DateTimeImmutable $dataCaptura): array
+    private function argumentosSaidaComuns(?DateTimeImmutable $dataCaptura, string $qualidadeSaida): array
     {
+        $crf = $this->montadorFiltro->crfParaQualidade($qualidadeSaida);
         $args = [
             '-c:v', 'libx264',
             '-preset', self::PRESET_X264,
-            '-crf', self::CRF_X264,
+            '-crf', $crf,
             '-pix_fmt', 'yuv420p',
             '-threads', self::THREADS_FFMPEG,
             '-movflags', '+faststart',

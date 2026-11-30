@@ -12,6 +12,7 @@ final class SessaoEditorVideo
     /**
      * @param list<int> $partesRecebidas
      * @param list<string> $midiasGeradasUuids
+     * @param list<array<string, mixed>> $arquivosGerados
      */
     public function __construct(
         public readonly string $id,
@@ -36,6 +37,8 @@ final class SessaoEditorVideo
         public int $totalClipes = 0,
         public ?ExportarEdicaoVideoDTO $especificacaoExportacao = null,
         public array $midiasGeradasUuids = [],
+        public ?string $projetoUuid = null,
+        public array $arquivosGerados = [],
         public ?string $erro = null,
     ) {
     }
@@ -85,6 +88,10 @@ final class SessaoEditorVideo
         $this->clipeAtual = 0;
         $this->totalClipes = $especificacao->modo->isUnir() ? 1 : count($especificacao->trechos);
         $this->midiasGeradasUuids = [];
+        $this->arquivosGerados = [];
+        if (null !== $especificacao->projetoUuid) {
+            $this->projetoUuid = $especificacao->projetoUuid;
+        }
         $this->erro = null;
     }
 
@@ -98,14 +105,22 @@ final class SessaoEditorVideo
 
     /**
      * @param list<string> $midiasUuids
+     * @param list<array<string, mixed>> $arquivosGerados
      */
-    public function concluirExportacao(array $midiasUuids): void
+    public function concluirExportacao(array $midiasUuids, ?string $projetoUuid = null, array $arquivosGerados = []): void
     {
         $this->status = StatusEdicaoVideo::Concluido;
         $this->progresso = 100;
         $this->etapa = 'Concluído';
         $this->midiasGeradasUuids = $midiasUuids;
+        $this->projetoUuid = $projetoUuid ?? $this->projetoUuid;
+        $this->arquivosGerados = $arquivosGerados;
         $this->erro = null;
+    }
+
+    public function vincularProjeto(string $projetoUuid): void
+    {
+        $this->projetoUuid = $projetoUuid;
     }
 
     public function registrarErro(string $mensagem): void
@@ -143,6 +158,8 @@ final class SessaoEditorVideo
             'totalClipes' => $this->totalClipes,
             'especificacaoExportacao' => $this->especificacaoExportacao?->paraArray(),
             'midiasGeradasUuids' => $this->midiasGeradasUuids,
+            'projetoUuid' => $this->projetoUuid,
+            'arquivosGerados' => $this->arquivosGerados,
             'erro' => $this->erro,
         ];
     }
@@ -154,6 +171,7 @@ final class SessaoEditorVideo
     {
         $partes = is_array($dados['partesRecebidas'] ?? null) ? array_values(array_map('intval', $dados['partesRecebidas'])) : [];
         $midias = is_array($dados['midiasGeradasUuids'] ?? null) ? array_values(array_map('strval', $dados['midiasGeradasUuids'])) : [];
+        $arquivos = is_array($dados['arquivosGerados'] ?? null) ? array_values(array_filter($dados['arquivosGerados'], 'is_array')) : [];
         $especificacao = is_array($dados['especificacaoExportacao'] ?? null) ? ExportarEdicaoVideoDTO::deArray($dados['especificacaoExportacao']) : null;
 
         return new self(
@@ -179,6 +197,8 @@ final class SessaoEditorVideo
             totalClipes: (int) ($dados['totalClipes'] ?? 0),
             especificacaoExportacao: $especificacao,
             midiasGeradasUuids: $midias,
+            projetoUuid: is_string($dados['projetoUuid'] ?? null) ? $dados['projetoUuid'] : null,
+            arquivosGerados: $arquivos,
             erro: is_string($dados['erro'] ?? null) ? $dados['erro'] : null,
         );
     }

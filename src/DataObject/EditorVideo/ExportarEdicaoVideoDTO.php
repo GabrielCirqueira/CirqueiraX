@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DataObject\EditorVideo;
 
 use App\Domain\EditorVideo\RegrasEditorVideo;
+use App\Enum\DestinoExportacaoVideo;
 use App\Enum\ModoExportacaoVideo;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -23,6 +24,8 @@ final readonly class ExportarEdicaoVideoDTO
         public array $trechos,
         #[Assert\Valid]
         public AjustesEdicaoVideoDTO $ajustes,
+        public DestinoExportacaoVideo $destino = DestinoExportacaoVideo::ApenasBaixar,
+        public ?string $projetoUuid = null,
         public ?string $categoriaId = null,
         #[Assert\Length(max: 40)]
         public ?string $dataCaptura = null,
@@ -38,6 +41,8 @@ final readonly class ExportarEdicaoVideoDTO
     {
         return [
             'modo' => $this->modo->value,
+            'destino' => $this->destino->value,
+            'projetoUuid' => $this->projetoUuid,
             'nomeBase' => $this->nomeBase,
             'trechos' => array_map(static fn (TrechoEdicaoVideoDTO $trecho): array => $trecho->paraArray(), $this->trechos),
             'ajustes' => $this->ajustes->paraArray(),
@@ -67,6 +72,8 @@ final readonly class ExportarEdicaoVideoDTO
             nomeBase: (string) ($dados['nomeBase'] ?? 'video_editado'),
             trechos: $trechos,
             ajustes: AjustesEdicaoVideoDTO::deArray($ajustesBrutos),
+            destino: DestinoExportacaoVideo::tryFrom((string) ($dados['destino'] ?? '')) ?? DestinoExportacaoVideo::ApenasBaixar,
+            projetoUuid: is_string($dados['projetoUuid'] ?? null) && '' !== trim($dados['projetoUuid']) ? $dados['projetoUuid'] : null,
             categoriaId: is_string($dados['categoriaId'] ?? null) && '' !== trim($dados['categoriaId']) ? $dados['categoriaId'] : null,
             dataCaptura: is_string($dados['dataCaptura'] ?? null) && '' !== trim($dados['dataCaptura']) ? $dados['dataCaptura'] : null,
             intervaloMinutosClipes: (int) ($dados['intervaloMinutosClipes'] ?? 1),

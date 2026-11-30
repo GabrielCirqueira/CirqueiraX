@@ -2,9 +2,17 @@ import type { MediaItem } from '@/features/downloads-video/types'
 
 export type ModoExportacaoVideo = 'unir' | 'separar'
 
-export type AbaFerramentaVideo = 'cor' | 'cortes' | 'quadro' | 'audio'
+export type DestinoExportacaoVideo = 'apenas_baixar' | 'salvar_biblioteca'
+
+export type AbaFerramentaVideo = 'cor' | 'cortes' | 'quadro' | 'audio' | 'texto'
 
 export type ProporcaoVideo = 'original' | '16:9' | '9:16' | '1:1' | '4:5'
+
+export type PosicaoTextoVideo = 'topo' | 'centro' | 'rodape'
+
+export type ResolucaoSaidaVideo = 'original' | '1080p' | '720p' | '480p'
+
+export type QualidadeSaidaVideo = 'alta' | 'equilibrada' | 'leve'
 
 export type StatusSessaoEditorVideo =
   | 'recebendo'
@@ -16,7 +24,7 @@ export type StatusSessaoEditorVideo =
 
 export type RotacaoVideo = 0 | 90 | 180 | 270
 
-export type VelocidadeVideo = 0.5 | 0.75 | 1 | 1.25 | 1.5 | 2
+export type VelocidadeVideo = 0.25 | 0.5 | 0.75 | 1 | 1.25 | 1.5 | 2 | 3 | 4
 
 export interface AjustesVideo {
   brilho: number
@@ -25,11 +33,13 @@ export interface AjustesVideo {
   exposicao: number
   matiz: number
   nitidez: number
+  desfoque: number
   vinheta: number
   pretoEBranco: boolean
   sepia: boolean
   proporcao: ProporcaoVideo
   rotacao: RotacaoVideo
+  zoom: number
   espelharHorizontal: boolean
   espelharVertical: boolean
   volume: number
@@ -37,6 +47,13 @@ export interface AjustesVideo {
   velocidade: VelocidadeVideo
   fadeInSegundos: number
   fadeOutSegundos: number
+  textoSobreposicao: string
+  posicaoTexto: PosicaoTextoVideo
+  tamanhoTexto: number
+  corTexto: string
+  fundoTexto: boolean
+  resolucaoSaida: ResolucaoSaidaVideo
+  qualidadeSaida: QualidadeSaidaVideo
 }
 
 export interface TrechoVideo {
@@ -59,6 +76,53 @@ export interface PresetCorVideo {
   ajustes: Partial<AjustesVideo>
 }
 
+export interface ArquivoSaidaProjetoVideo {
+  indice: number
+  nomeArquivo: string
+  tamanhoBytes: number
+  duracaoSegundos: number
+  mediaItemUuid: string | null
+}
+
+export interface ConfiguracaoProjetoVideo {
+  modo?: ModoExportacaoVideo
+  destino?: DestinoExportacaoVideo
+  nomeBase?: string
+  categoriaId?: string | null
+  dataCaptura?: string | null
+  intervaloMinutosClipes?: number
+  trechos?: Array<{
+    inicioSegundos: number
+    fimSegundos: number
+    nomeArquivo?: string | null
+    dataCaptura?: string | null
+  }>
+  ajustes?: Partial<AjustesVideo>
+}
+
+export interface ProjetoEditorVideoResumo {
+  uuid: string
+  titulo: string
+  modo: ModoExportacaoVideo
+  destino: DestinoExportacaoVideo
+  mediaItemOrigemUuid: string | null
+  temMiniatura: boolean
+  duracaoOriginalSegundos: number
+  duracaoFinalSegundos: number
+  largura: number
+  altura: number
+  temAudio: boolean
+  tamanhoOrigemBytes: number
+  totalTrechos: number
+  arquivosSaida: ArquivoSaidaProjetoVideo[]
+  criadoEm: string
+  atualizadoEm: string
+}
+
+export interface ProjetoEditorVideoDetalhe extends ProjetoEditorVideoResumo {
+  configuracao: ConfiguracaoProjetoVideo
+}
+
 export interface SessaoEditorVideoServidor {
   id: string
   nome: string
@@ -68,6 +132,7 @@ export interface SessaoEditorVideoServidor {
   totalPartes: number
   partesRecebidas: number[]
   mediaItemOrigemUuid: string | null
+  projetoUuid: string | null
   duracaoSegundos: number | null
   largura: number | null
   altura: number | null
@@ -78,26 +143,31 @@ export interface SessaoEditorVideoServidor {
   clipeAtual: number
   totalClipes: number
   midiasGeradas: MediaItem[]
+  arquivosGerados: ArquivoSaidaProjetoVideo[]
   erro: string | null
 }
 
 export interface OrigemVideoEditor {
-  tipo: 'arquivo' | 'midia'
+  tipo: 'arquivo' | 'midia' | 'projeto'
   nome: string
   tamanhoBytes: number
   tipoMime: string
   urlPreview: string
   arquivoLocal: File | null
   mediaItemOrigem: MediaItem | null
+  projetoUuid: string | null
   dataSugeridaIso: string
 }
 
 export interface DadosExportacaoVideo {
   modo: ModoExportacaoVideo
+  destino: DestinoExportacaoVideo
   nomeBase: string
   categoriaId: string | null
   dataCaptura: string
   intervaloMinutosClipes: number
+  resolucaoSaida: ResolucaoSaidaVideo
+  qualidadeSaida: QualidadeSaidaVideo
 }
 
 export interface ProgressoUploadVideo {

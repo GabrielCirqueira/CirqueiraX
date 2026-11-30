@@ -13,8 +13,11 @@ final class RegrasEditorVideo
     public const int MAXIMO_TRECHOS = 30;
     public const float DURACAO_MINIMA_TRECHO_SEGUNDOS = 0.2;
     public const array ROTACOES_PERMITIDAS = [0, 90, 180, 270];
-    public const array VELOCIDADES_PERMITIDAS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+    public const array VELOCIDADES_PERMITIDAS = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0];
     public const array PROPORCOES_PERMITIDAS = ['original', '16:9', '9:16', '1:1', '4:5'];
+    public const array POSICOES_TEXTO_PERMITIDAS = ['topo', 'centro', 'rodape'];
+    public const array RESOLUCOES_SAIDA_PERMITIDAS = ['original', '1080p', '720p', '480p'];
+    public const array QUALIDADES_SAIDA_PERMITIDAS = ['alta', 'equilibrada', 'leve'];
 
     public const array MIMES_VIDEO_PERMITIDOS = [
         'video/mp4',

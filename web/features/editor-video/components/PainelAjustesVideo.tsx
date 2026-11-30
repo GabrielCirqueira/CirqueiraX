@@ -15,6 +15,8 @@ import {
   VStack,
 } from '@chakra-ui/react'
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
   Copy,
   FlipHorizontal,
@@ -25,18 +27,16 @@ import {
   RotateCw,
   Sparkles,
   Trash2,
+  X,
 } from 'lucide-react'
 import { memo, useState } from 'react'
-import type {
-  AbaFerramentaVideo,
-  AjustesVideo,
-  ModoExportacaoVideo,
-  TrechoVideo,
-  VelocidadeVideo,
-} from '../types'
+import type { AbaFerramentaVideo, AjustesVideo, ModoExportacaoVideo, TrechoVideo } from '../types'
 import {
+  CORES_TEXTO_VIDEO,
+  OPCOES_POSICAO_TEXTO_VIDEO,
   OPCOES_PROPORCAO_VIDEO,
   PRESETS_COR_VIDEO,
+  VELOCIDADES_VIDEO,
   montarCssFilterVideo,
   presetAtivoAtual,
 } from '../utils/filtrosVideo'
@@ -74,17 +74,17 @@ export interface PainelAjustesVideoProps {
   ) => void
   onAdicionarTrecho: () => void
   onDuplicarTrecho: (trechoId: string) => void
+  onMoverTrecho: (trechoId: string, direcao: -1 | 1) => void
   onRemoverTrecho: (trechoId: string) => void
   onRemoverSelecionados: () => void
 }
 
-const VELOCIDADES: VelocidadeVideo[] = [0.5, 0.75, 1, 1.25, 1.5, 2]
-
 const TITULOS_ABA: Record<AbaFerramentaVideo, string> = {
   cor: 'Cor & Filtros',
   cortes: 'Cortes & Trechos',
-  quadro: 'Enquadramento & Giro',
+  quadro: 'Enquadramento & Zoom',
   audio: 'Áudio, Velocidade & Fade',
+  texto: 'Texto & Legenda',
 }
 
 export const PainelAjustesVideo = memo(function PainelAjustesVideo({
@@ -108,6 +108,7 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
   onAtualizarDadosTrecho,
   onAdicionarTrecho,
   onDuplicarTrecho,
+  onMoverTrecho,
   onRemoverTrecho,
   onRemoverSelecionados,
 }: PainelAjustesVideoProps) {
@@ -294,6 +295,16 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 onChange={(valor) => onAtualizarAjuste('nitidez', valor)}
               />
               <ControleSlider
+                rotulo="Desfoque"
+                valor={ajustes.desfoque}
+                min={0}
+                max={100}
+                padrao={0}
+                sufixo="%"
+                onIniciarArraste={onRegistrarHistorico}
+                onChange={(valor) => onAtualizarAjuste('desfoque', valor)}
+              />
+              <ControleSlider
                 rotulo="Vinheta"
                 valor={ajustes.vinheta}
                 min={0}
@@ -449,6 +460,22 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 </Button>
               </SimpleGrid>
             </VStack>
+
+            <VStack gap={3} align="stretch" pt={2} borderTopWidth="1px" borderColor="border.subtle">
+              <Text fontSize="xs" fontWeight="semibold" color="fg">
+                Zoom centralizado
+              </Text>
+              <ControleSlider
+                rotulo="Aproximação"
+                valor={ajustes.zoom}
+                min={100}
+                max={200}
+                padrao={100}
+                sufixo="%"
+                onIniciarArraste={onRegistrarHistorico}
+                onChange={(valor) => onAtualizarAjuste('zoom', valor)}
+              />
+            </VStack>
           </VStack>
         )}
 
@@ -501,7 +528,7 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 Velocidade
               </Text>
               <SimpleGrid columns={3} gap={1.5}>
-                {VELOCIDADES.map((vel) => (
+                {VELOCIDADES_VIDEO.map((vel) => (
                   <Button
                     key={vel}
                     size="xs"
@@ -599,9 +626,116 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 }}
                 onAtualizarDados={(alteracao) => onAtualizarDadosTrecho(trecho.id, alteracao)}
                 onDuplicar={() => onDuplicarTrecho(trecho.id)}
+                podeSubir={indice > 0}
+                podeDescer={indice < trechos.length - 1}
+                onSubir={() => onMoverTrecho(trecho.id, -1)}
+                onDescer={() => onMoverTrecho(trecho.id, 1)}
                 onRemover={() => onRemoverTrecho(trecho.id)}
               />
             ))}
+          </VStack>
+        )}
+
+        {abaAtiva === 'texto' && (
+          <VStack gap={5} align="stretch">
+            <Field.Root>
+              <HStack justify="space-between" w="full" mb={1}>
+                <Field.Label fontSize="xs" color="fg.muted" mb={0}>
+                  Texto ou marca d'água
+                </Field.Label>
+                {ajustes.textoSobreposicao.length > 0 && (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    h="20px"
+                    px={1.5}
+                    onClick={() => onAtualizarAjuste('textoSobreposicao', '', true)}
+                  >
+                    <X size={11} />
+                    Limpar
+                  </Button>
+                )}
+              </HStack>
+              <Input
+                size="sm"
+                borderRadius="lg"
+                maxLength={120}
+                placeholder="Digite uma legenda ou @usuario..."
+                value={ajustes.textoSobreposicao}
+                onChange={(evento) => onAtualizarAjuste('textoSobreposicao', evento.target.value)}
+              />
+            </Field.Root>
+
+            <VStack gap={2} align="stretch">
+              <Text fontSize="xs" fontWeight="semibold" color="fg">
+                Posição no vídeo
+              </Text>
+              <SimpleGrid columns={3} gap={1.5}>
+                {OPCOES_POSICAO_TEXTO_VIDEO.map((opcao) => (
+                  <Button
+                    key={opcao.valor}
+                    size="xs"
+                    variant={ajustes.posicaoTexto === opcao.valor ? 'solid' : 'outline'}
+                    colorPalette={ajustes.posicaoTexto === opcao.valor ? 'brand' : undefined}
+                    borderRadius="lg"
+                    onClick={() => onAtualizarAjuste('posicaoTexto', opcao.valor, true)}
+                  >
+                    {opcao.rotulo}
+                  </Button>
+                ))}
+              </SimpleGrid>
+            </VStack>
+
+            <ControleSlider
+              rotulo="Tamanho da fonte"
+              valor={ajustes.tamanhoTexto}
+              min={18}
+              max={72}
+              padrao={36}
+              sufixo="px"
+              onIniciarArraste={onRegistrarHistorico}
+              onChange={(valor) => onAtualizarAjuste('tamanhoTexto', valor)}
+            />
+
+            <VStack gap={2} align="stretch">
+              <Text fontSize="xs" fontWeight="semibold" color="fg">
+                Cor do texto
+              </Text>
+              <SimpleGrid columns={6} gap={2}>
+                {CORES_TEXTO_VIDEO.map((cor) => {
+                  const ativa = ajustes.corTexto.toUpperCase() === cor.hex
+                  return (
+                    <Box
+                      key={cor.hex}
+                      as="button"
+                      h="28px"
+                      borderRadius="lg"
+                      borderWidth="2px"
+                      borderColor={ativa ? 'cirqueira.brand.400' : 'border.subtle'}
+                      cursor="pointer"
+                      title={cor.rotulo}
+                      style={{ backgroundColor: cor.hex }}
+                      onClick={() => onAtualizarAjuste('corTexto', cor.hex, true)}
+                    />
+                  )
+                })}
+              </SimpleGrid>
+            </VStack>
+
+            <Switch.Root
+              size="sm"
+              checked={ajustes.fundoTexto}
+              colorPalette="brand"
+              onCheckedChange={(detalhe) => onAtualizarAjuste('fundoTexto', detalhe.checked, true)}
+            >
+              <Switch.HiddenInput />
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+              <Switch.Label fontSize="xs" color="fg.muted">
+                Fundo escuro atrás do texto
+              </Switch.Label>
+            </Switch.Root>
           </VStack>
         )}
       </Box>
@@ -762,6 +896,10 @@ interface CardTrechoEditavelProps {
   onAlterarLimite: (campo: 'inicioSegundos' | 'fimSegundos', valor: number) => void
   onAtualizarDados: (alteracao: Partial<Pick<TrechoVideo, 'nomeArquivo' | 'dataCaptura'>>) => void
   onDuplicar: () => void
+  podeSubir: boolean
+  podeDescer: boolean
+  onSubir: () => void
+  onDescer: () => void
   onRemover: () => void
 }
 
@@ -779,6 +917,10 @@ function CardTrechoEditavel({
   onAlterarLimite,
   onAtualizarDados,
   onDuplicar,
+  podeSubir,
+  podeDescer,
+  onSubir,
+  onDescer,
   onRemover,
 }: CardTrechoEditavelProps) {
   const [inicioTexto, setInicioTexto] = useState<string | null>(null)
@@ -848,6 +990,36 @@ function CardTrechoEditavel({
           </HStack>
 
           <HStack gap={0.5}>
+            {podeSubir && (
+              <IconButton
+                aria-label="Mover trecho para cima"
+                size="xs"
+                variant="ghost"
+                borderRadius="lg"
+                title="Mover para cima"
+                onClick={(evento) => {
+                  evento.stopPropagation()
+                  onSubir()
+                }}
+              >
+                <ArrowUp size={12} />
+              </IconButton>
+            )}
+            {podeDescer && (
+              <IconButton
+                aria-label="Mover trecho para baixo"
+                size="xs"
+                variant="ghost"
+                borderRadius="lg"
+                title="Mover para baixo"
+                onClick={(evento) => {
+                  evento.stopPropagation()
+                  onDescer()
+                }}
+              >
+                <ArrowDown size={12} />
+              </IconButton>
+            )}
             <IconButton
               aria-label="Reproduzir trecho"
               size="xs"

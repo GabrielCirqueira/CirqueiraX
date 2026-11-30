@@ -82,4 +82,19 @@ final class EditorVideoException extends DomainException
     {
         return new self('Ocorreu uma falha ao renderizar o vídeo editado no servidor.', 500);
     }
+
+    public static function projetoNaoEncontrado(): self
+    {
+        return new self('Projeto de edição de vídeo não encontrado.', 404);
+    }
+
+    public static function arquivoSaidaNaoEncontrado(): self
+    {
+        return new self('Arquivo de vídeo exportado não encontrado no servidor.', 404);
+    }
+
+    public static function videoOrigemIndisponivel(): self
+    {
+        return new self('O vídeo original deste projeto não está mais disponível no servidor.', 404);
+    }
 }

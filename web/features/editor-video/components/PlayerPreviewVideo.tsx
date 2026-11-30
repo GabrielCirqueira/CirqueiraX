@@ -15,6 +15,7 @@ import {
 import { type RefObject, memo, useRef } from 'react'
 import type { AjustesVideo, RelogioVideoControlador, VelocidadeVideo } from '../types'
 import {
+  VELOCIDADES_VIDEO,
   montarCssFilterVideo,
   montarCssTransformVideo,
   obterAspectoCssProporcao,
@@ -39,7 +40,6 @@ export interface PlayerPreviewVideoProps {
   onCapturarFrame: () => void
 }
 
-const VELOCIDADES: VelocidadeVideo[] = [0.5, 0.75, 1, 1.25, 1.5, 2]
 const FUNDO_PALCO =
   'radial-gradient(circle, rgba(255, 255, 255, 0.06) 1px, transparent 1px) 0 0 / 20px 20px'
 
@@ -79,8 +79,8 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
   const opacidadeVinheta = comparandoOriginal ? 0 : (ajustes.vinheta / 100) * 0.78
 
   function proximaVelocidade() {
-    const indiceAtual = VELOCIDADES.indexOf(ajustes.velocidade)
-    const proximo = VELOCIDADES[(indiceAtual + 1) % VELOCIDADES.length] ?? 1
+    const indiceAtual = VELOCIDADES_VIDEO.indexOf(ajustes.velocidade)
+    const proximo = VELOCIDADES_VIDEO[(indiceAtual + 1) % VELOCIDADES_VIDEO.length] ?? 1
     onAlterarVelocidade(proximo)
   }
 
@@ -197,6 +197,42 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
                 background: `radial-gradient(circle, rgba(0,0,0,0) 44%, rgba(0,0,0,${opacidadeVinheta.toFixed(2)}) 100%)`,
               }}
             />
+          )}
+
+          {!comparandoOriginal && ajustes.textoSobreposicao.trim().length > 0 && (
+            <Flex
+              position="absolute"
+              inset={0}
+              px={5}
+              py={5}
+              pointerEvents="none"
+              justify="center"
+              align={
+                ajustes.posicaoTexto === 'topo'
+                  ? 'flex-start'
+                  : ajustes.posicaoTexto === 'centro'
+                    ? 'center'
+                    : 'flex-end'
+              }
+            >
+              <Text
+                px={ajustes.fundoTexto ? 3.5 : 1}
+                py={ajustes.fundoTexto ? 1.5 : 0.5}
+                borderRadius="md"
+                fontWeight="bold"
+                textAlign="center"
+                maxW="90%"
+                wordBreak="break-word"
+                style={{
+                  fontSize: `${Math.max(12, Math.round(ajustes.tamanhoTexto * 0.52))}px`,
+                  color: ajustes.corTexto,
+                  backgroundColor: ajustes.fundoTexto ? 'rgba(0, 0, 0, 0.58)' : 'transparent',
+                  textShadow: '0 2px 6px rgba(0, 0, 0, 0.75)',
+                }}
+              >
+                {ajustes.textoSobreposicao}
+              </Text>
+            </Flex>
           )}
         </Box>
       </Center>

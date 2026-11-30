@@ -70,6 +70,27 @@ final readonly class ArmazemSessoesEditorVideoClient implements ArmazemEditorVid
         return $sessao;
     }
 
+    public function criarDeProjeto(Usuario $usuario, string $projetoUuid, ?string $mediaItemOrigemUuid, string $caminhoOrigem, string $nome, int $tamanhoBytes, string $tipoMime): SessaoEditorVideo
+    {
+        $sessao = new SessaoEditorVideo(
+            id: bin2hex(random_bytes(16)),
+            usuarioId: (int) $usuario->getId(),
+            nome: $nome,
+            tamanhoBytes: $tamanhoBytes,
+            tipoMime: $tipoMime,
+            criadaEm: time(),
+            mediaItemOrigemUuid: $mediaItemOrigemUuid,
+            caminhoOrigemExterno: $caminhoOrigem,
+            status: StatusEdicaoVideo::Pronto,
+            projetoUuid: $projetoUuid,
+        );
+
+        $this->garantirDiretorio($this->pastaDaSessao($sessao->usuarioId, $sessao->id));
+        $this->salvar($sessao);
+
+        return $sessao;
+    }
+
     public function buscar(Usuario $usuario, string $id): SessaoEditorVideo
     {
         return $this->buscarPorDono((int) $usuario->getId(), $id);

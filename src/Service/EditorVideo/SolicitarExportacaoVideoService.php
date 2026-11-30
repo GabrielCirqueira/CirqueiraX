@@ -37,7 +37,7 @@ final readonly class SolicitarExportacaoVideoService
         }
 
         $this->validarTrechos($sessao, $dto);
-        if (null !== $dto->categoriaId) {
+        if ($dto->destino->isSalvarBiblioteca() && null !== $dto->categoriaId) {
             $this->categoriaService->buscarDoUsuario($dto->categoriaId, $usuario);
         }
 

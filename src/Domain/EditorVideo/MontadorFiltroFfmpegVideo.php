@@ -18,6 +18,7 @@ final class MontadorFiltroFfmpegVideo
     private const float GAMA_MINIMA = 0.5;
     private const float GAMA_MAXIMA = 2.0;
     private const float NITIDEZ_MAXIMA = 1.5;
+    private const float DESFOQUE_MAXIMO = 8.0;
     private const float ANGULO_VINHETA_MAXIMO = 1.25;
     private const int VOLUME_PADRAO = 100;
     private const float VELOCIDADE_PADRAO = 1.0;
@@ -29,6 +30,26 @@ final class MontadorFiltroFfmpegVideo
         '1:1' => [1, 1],
         '4:5' => [4, 5],
     ];
+    private const array MAPA_RESOLUCOES = [
+        '1080p' => 1080,
+        '720p' => 720,
+        '480p' => 480,
+    ];
+    private const array MAPA_CRF_QUALIDADE = [
+        'alta' => '18',
+        'equilibrada' => '21',
+        'leve' => '26',
+    ];
+
+    public function __construct(
+        private readonly string $projectDir = '',
+    ) {
+    }
+
+    public function crfParaQualidade(string $qualidade): string
+    {
+        return self::MAPA_CRF_QUALIDADE[$qualidade] ?? '21';
+    }
 
     /**
      * @return list<string>
@@ -55,6 +76,11 @@ final class MontadorFiltroFfmpegVideo
             $filtros[] = sprintf('unsharp=5:5:%.3f:5:5:0.0', $forca);
         }
 
+        if ($ajustes->desfoque > 0) {
+            $raio = max(1, (int) round(($ajustes->desfoque / self::DIVISOR_PORCENTAGEM) * self::DESFOQUE_MAXIMO));
+            $filtros[] = sprintf('boxblur=%d:1', $raio);
+        }
+
         if ($ajustes->vinheta > 0) {
             $angulo = round(($ajustes->vinheta / self::DIVISOR_PORCENTAGEM) * self::ANGULO_VINHETA_MAXIMO, 3);
             $filtros[] = sprintf('vignette=angle=%.3f', $angulo);
@@ -65,6 +91,21 @@ final class MontadorFiltroFfmpegVideo
         $filtroCrop = $this->montarFiltroProporcao($ajustes->proporcao);
         if (null !== $filtroCrop) {
             $filtros[] = $filtroCrop;
+        }
+
+        if ($ajustes->zoom > 100) {
+            $fator = round($ajustes->zoom / self::DIVISOR_PORCENTAGEM, 4);
+            $filtros[] = sprintf('crop=w=iw/%.4f:h=ih/%.4f', $fator, $fator);
+        }
+
+        $filtroResolucao = $this->montarFiltroResolucao($ajustes->resolucaoSaida);
+        if (null !== $filtroResolucao) {
+            $filtros[] = $filtroResolucao;
+        }
+
+        $filtroTexto = $this->montarFiltroTexto($ajustes);
+        if (null !== $filtroTexto) {
+            $filtros[] = $filtroTexto;
         }
 
         if (abs($ajustes->velocidade - self::VELOCIDADE_PADRAO) > 0.001) {
@@ -89,7 +130,7 @@ final class MontadorFiltroFfmpegVideo
         }
 
         if (abs($ajustes->velocidade - self::VELOCIDADE_PADRAO) > 0.001) {
-            $filtros[] = sprintf('atempo=%.4f', $ajustes->velocidade);
+            $filtros = [...$filtros, ...$this->montarFiltrosAtempo($ajustes->velocidade)];
         }
 
         return [...$filtros, ...$this->montarFiltrosFade('afade', $ajustes, $duracaoSaidaSegundos)];
@@ -168,6 +209,29 @@ final class MontadorFiltroFfmpegVideo
         ];
     }
 
+    /**
+     * @return list<string>
+     */
+    private function montarFiltrosAtempo(float $velocidade): array
+    {
+        $filtros = [];
+        $restante = max(0.25, min(4.0, $velocidade));
+
+        while ($restante > 2.001) {
+            $filtros[] = 'atempo=2.0000';
+            $restante /= 2.0;
+        }
+        while ($restante < 0.499) {
+            $filtros[] = 'atempo=0.5000';
+            $restante /= 0.5;
+        }
+        if (abs($restante - 1.0) > 0.001) {
+            $filtros[] = sprintf('atempo=%.4f', $restante);
+        }
+
+        return $filtros;
+    }
+
     private function montarFiltroEq(AjustesEdicaoVideoDTO $ajustes): ?string
     {
         $parametros = [];
@@ -217,6 +281,81 @@ final class MontadorFiltroFfmpegVideo
             $altura,
             $largura,
         );
+    }
+
+    private function montarFiltroResolucao(string $resolucao): ?string
+    {
+        if (!isset(self::MAPA_RESOLUCOES[$resolucao])) {
+            return null;
+        }
+
+        $alturaMaxima = self::MAPA_RESOLUCOES[$resolucao];
+
+        return sprintf("scale=-2:'min(ih,%d)'", $alturaMaxima);
+    }
+
+    private function montarFiltroTexto(AjustesEdicaoVideoDTO $ajustes): ?string
+    {
+        $texto = trim($ajustes->textoSobreposicao);
+        if ('' === $texto) {
+            return null;
+        }
+
+        $caminhoFonte = $this->resolverCaminhoFonte();
+        if (null === $caminhoFonte) {
+            return null;
+        }
+
+        $textoEscapado = str_replace(
+            ['\\', ':', "'", '%', ',', ';'],
+            ['\\\\', '\\:', "\\'", '\\%', '\\,', '\\;'],
+            $texto,
+        );
+        $fonteEscapada = str_replace(['\\', ':'], ['\\\\', '\\:'], $caminhoFonte);
+        $corHex = ltrim($ajustes->corTexto, '#');
+
+        $expressaoY = match ($ajustes->posicaoTexto) {
+            'topo' => 'h*0.08',
+            'centro' => '(h-text_h)/2',
+            default => 'h-text_h-(h*0.08)',
+        };
+
+        $parametros = [
+            sprintf("fontfile='%s'", $fonteEscapada),
+            sprintf("text='%s'", $textoEscapado),
+            sprintf('fontsize=%d', max(18, min(72, $ajustes->tamanhoTexto))),
+            sprintf('fontcolor=0x%s', $corHex),
+            'x=(w-text_w)/2',
+            sprintf('y=%s', $expressaoY),
+            'shadowcolor=black@0.65',
+            'shadowx=2',
+            'shadowy=2',
+        ];
+
+        if ($ajustes->fundoTexto) {
+            $parametros[] = 'box=1';
+            $parametros[] = 'boxcolor=black@0.55';
+            $parametros[] = 'boxborderw=14';
+        }
+
+        return 'drawtext='.implode(':', $parametros);
+    }
+
+    private function resolverCaminhoFonte(): ?string
+    {
+        $candidatos = [
+            rtrim($this->projectDir, '/').'/public/build/pdfjs/standard_fonts/LiberationSans-Bold.ttf',
+            rtrim($this->projectDir, '/').'/node_modules/pdfjs-dist/standard_fonts/LiberationSans-Bold.ttf',
+            '/usr/share/fonts/ttf-dejavu/DejaVuSans-Bold.ttf',
+        ];
+
+        foreach ($candidatos as $caminho) {
+            if (is_file($caminho)) {
+                return $caminho;
+            }
+        }
+
+        return null;
     }
 
     /**

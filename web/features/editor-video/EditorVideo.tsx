@@ -195,6 +195,10 @@ const EditorVideoView = memo(function EditorVideoView() {
             setUltimaMidiaInicialUuid(midia.uuid)
             void editor.abrirMidiaExistente(midia)
           }}
+          onSelecionarProjeto={(projeto) => {
+            setUltimaMidiaInicialUuid(null)
+            void editor.abrirProjetoExistente(projeto)
+          }}
         />
       ) : (
         <>
@@ -208,10 +212,13 @@ const EditorVideoView = memo(function EditorVideoView() {
             podeRefazer={editor.podeRefazer}
             upload={editor.upload}
             sessaoAtiva={editor.sessaoAtiva}
+            projetoAtualUuid={editor.projetoAtualUuid}
+            salvandoProjeto={editor.salvandoProjeto}
             comparandoOriginal={editor.comparandoOriginal}
             onDesfazer={editor.desfazer}
             onRefazer={editor.refazer}
             onIniciarPreEnvio={editor.iniciarPreEnvio}
+            onSalvarProjeto={() => void editor.salvarProjetoAtual()}
             onCapturarFrame={editor.capturarFrameAtual}
             onAlternarComparacao={editor.setComparandoOriginal}
             onTrocarVideo={aoTrocarVideo}
@@ -301,6 +308,7 @@ const EditorVideoView = memo(function EditorVideoView() {
               onAtualizarDadosTrecho={editor.atualizarDadosTrecho}
               onAdicionarTrecho={editor.adicionarTrecho}
               onDuplicarTrecho={editor.duplicarTrecho}
+              onMoverTrecho={editor.moverTrecho}
               onRemoverTrecho={editor.removerTrecho}
               onRemoverSelecionados={editor.removerTrechosSelecionados}
             />
@@ -310,6 +318,8 @@ const EditorVideoView = memo(function EditorVideoView() {
             aberto={modalExportarAberto}
             origem={editor.origem}
             modo={editor.modo}
+            ajustes={editor.ajustes}
+            preferenciasExportacao={editor.preferenciasExportacao}
             quantidadeTrechos={editor.trechos.length}
             duracaoFinalSegundos={editor.duracaoFinalSegundos}
             categorias={categorias}
@@ -329,6 +339,10 @@ const EditorVideoView = memo(function EditorVideoView() {
         onSelecionar={(midia) => {
           setUltimaMidiaInicialUuid(midia.uuid)
           void editor.abrirMidiaExistente(midia)
+        }}
+        onSelecionarProjeto={(projeto) => {
+          setUltimaMidiaInicialUuid(null)
+          void editor.abrirProjetoExistente(projeto)
         }}
       />
     </Flex>
