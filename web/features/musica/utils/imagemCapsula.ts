@@ -15,6 +15,7 @@ import {
 } from './desenhoCapsula'
 import { DESENHOS_MODELOS } from './modelosImagemCapsula'
 import {
+  type ConteudoImagemCapsula,
   type FormatoArquivoImagemCapsula,
   type OpcoesImagemCapsula,
   TITULO_PADRAO_IMAGEM_CAPSULA,
@@ -26,10 +27,16 @@ import {
 
 export const QUANTIDADE_CAPAS_IMAGEM_CAPSULA = 10
 export const QUANTIDADE_FOTOS_IMAGEM_CAPSULA = 10
+export const ESCALA_PREVIA_IMAGEM_CAPSULA = 0.5
 
 export interface ImagensCapsula {
   musicas: (string | null)[]
   artistas: (string | null)[]
+}
+
+export interface ImagensCarregadasCapsula {
+  capasMusicas: (HTMLImageElement | null)[]
+  fotosArtistas: (HTMLImageElement | null)[]
 }
 
 export interface ImagemCapsulaGerada {
@@ -37,33 +44,35 @@ export interface ImagemCapsulaGerada {
   url: string
 }
 
-function lerComoDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolver, rejeitar) => {
-    const leitor = new FileReader()
-    leitor.onload = () => resolver(String(leitor.result))
-    leitor.onerror = () => rejeitar(new Error('Falha ao ler a imagem'))
-    leitor.readAsDataURL(blob)
-  })
-}
-
-export async function gerarImagemCapsula(
-  capsula: CapsulaMensal,
-  imagens: ImagensCapsula,
-  opcoes: OpcoesImagemCapsula
-): Promise<ImagemCapsulaGerada> {
+export async function carregarImagensCapsula(
+  imagens: ImagensCapsula
+): Promise<ImagensCarregadasCapsula> {
   await document.fonts.ready
-  const formato = buscarFormatoImagemCapsula(opcoes.formato)
-  const canvas = document.createElement('canvas')
-  canvas.width = formato.largura * opcoes.qualidade
-  canvas.height = formato.altura * opcoes.qualidade
-  const contexto = canvas.getContext('2d')
-  if (!contexto) throw new Error('Canvas indisponível')
-  contexto.scale(opcoes.qualidade, opcoes.qualidade)
-
   const [capasMusicas, fotosArtistas] = await Promise.all([
     Promise.all(imagens.musicas.map(carregarImagemCapsula)),
     Promise.all(imagens.artistas.map(carregarImagemCapsula)),
   ])
+  return { capasMusicas, fotosArtistas }
+}
+
+export function desenharCapsulaEmCanvas(
+  canvas: HTMLCanvasElement,
+  capsula: CapsulaMensal,
+  imagensCarregadas: ImagensCarregadasCapsula,
+  opcoes: OpcoesImagemCapsula,
+  escala: number = opcoes.qualidade
+) {
+  const formato = buscarFormatoImagemCapsula(opcoes.formato)
+  const larguraAlvo = Math.round(formato.largura * escala)
+  const alturaAlvo = Math.round(formato.altura * escala)
+  if (canvas.width !== larguraAlvo) canvas.width = larguraAlvo
+  if (canvas.height !== alturaAlvo) canvas.height = alturaAlvo
+  const contexto = canvas.getContext('2d')
+  if (!contexto) throw new Error('Canvas indisponível')
+
+  contexto.setTransform(escala, 0, 0, escala, 0, 0)
+  contexto.clearRect(0, 0, formato.largura, formato.altura)
+
   const prancheta: Prancheta = {
     contexto,
     largura: formato.largura,
@@ -92,45 +101,40 @@ export async function gerarImagemCapsula(
   }
   const capaFundo =
     opcoes.conteudo === 'artistas'
-      ? (fotosArtistas[0] ?? capasMusicas[0] ?? null)
-      : (capasMusicas[0] ?? null)
+      ? (imagensCarregadas.fotosArtistas[0] ?? imagensCarregadas.capasMusicas[0] ?? null)
+      : (imagensCarregadas.capasMusicas[0] ?? null)
   pintarFundo(prancheta, capaFundo)
   DESENHOS_MODELOS[opcoes.modelo](prancheta, {
     capsula,
     fonte: opcoes.fonte,
-    capasMusicas,
-    fotosArtistas,
+    capasMusicas: imagensCarregadas.capasMusicas,
+    fotosArtistas: imagensCarregadas.fotosArtistas,
   })
   aplicarGranulado(prancheta)
   desenharRodape(prancheta, opcoes.fonte)
-
-  const blob = await canvasParaBlob(canvas, 'png')
-  return { blob, url: await lerComoDataUrl(blob) }
 }
 
-export async function converterImagemParaFormato(
-  origem: ImagemCapsulaGerada,
-  formatoArquivo: FormatoArquivoImagemCapsula
-): Promise<ImagemCapsulaGerada> {
-  if (formatoArquivo === 'png') return origem
-  const imagem = await new Promise<HTMLImageElement>((resolver, rejeitar) => {
-    const elemento = new Image()
-    elemento.onload = () => resolver(elemento)
-    elemento.onerror = () => rejeitar(new Error('Falha ao converter a imagem'))
-    elemento.src = origem.url
-  })
+export async function exportarBlobImagemCapsula(
+  capsula: CapsulaMensal,
+  imagensCarregadas: ImagensCarregadasCapsula,
+  opcoes: OpcoesImagemCapsula,
+  formatoArquivo: FormatoArquivoImagemCapsula = opcoes.formatoArquivo
+): Promise<Blob> {
   const canvas = document.createElement('canvas')
-  canvas.width = imagem.naturalWidth
-  canvas.height = imagem.naturalHeight
-  const contexto = canvas.getContext('2d')
-  if (!contexto) throw new Error('Canvas indisponível')
-  if (formatoArquivo === 'jpeg') {
-    contexto.fillStyle = '#0D0D0D'
-    contexto.fillRect(0, 0, canvas.width, canvas.height)
-  }
-  contexto.drawImage(imagem, 0, 0)
-  const blob = await canvasParaBlob(canvas, formatoArquivo, formatoArquivo === 'jpeg' ? 0.93 : 0.9)
-  return { blob, url: await lerComoDataUrl(blob) }
+  desenharCapsulaEmCanvas(canvas, capsula, imagensCarregadas, opcoes, opcoes.qualidade)
+  const qualidade = formatoArquivo === 'jpeg' ? 0.93 : 0.9
+  return canvasParaBlob(canvas, formatoArquivo, qualidade)
+}
+
+export function baixarBlobImagem(blob: Blob, nomeArquivo: string) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = nomeArquivo
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export async function compartilharImagem(
@@ -251,23 +255,19 @@ export function formatarTempoResumoCapsula(minutos: number, opcoes: OpcoesImagem
   return formatarTempoCapsula(minutos, opcoes.formatoTempo)
 }
 
-export function baixarImagem(url: string, nomeArquivo: string) {
-  const link = document.createElement('a')
-  link.href = url
-  link.download = nomeArquivo
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-}
-
-export function chavesImagensFaltantesCapsula(capsula: CapsulaMensal | undefined): string[] {
+export function chavesImagensFaltantesCapsula(
+  capsula: CapsulaMensal | undefined,
+  conteudo: ConteudoImagemCapsula = 'ambos'
+): string[] {
   if (!capsula) return []
+  const qtdMusicas = conteudo === 'artistas' ? 3 : QUANTIDADE_CAPAS_IMAGEM_CAPSULA
+  const qtdArtistas = conteudo === 'artistas' ? QUANTIDADE_FOTOS_IMAGEM_CAPSULA : 3
   const musicas = capsula.topMusicas
-    .slice(0, QUANTIDADE_CAPAS_IMAGEM_CAPSULA)
+    .slice(0, qtdMusicas)
     .filter((musica) => !musica.imagemUrl)
     .map((musica) => gerarChaveFaixa(musica.codigoFaixa, musica.artistaPrincipal, musica.nomeFaixa))
   const artistas = capsula.topArtistas
-    .slice(0, QUANTIDADE_FOTOS_IMAGEM_CAPSULA)
+    .slice(0, qtdArtistas)
     .filter((artista) => !artista.imagemUrl)
     .map((artista) => gerarChaveArtista(artista.codigoArtista, artista.nomeArtista))
   return [...musicas, ...artistas]
@@ -275,11 +275,14 @@ export function chavesImagensFaltantesCapsula(capsula: CapsulaMensal | undefined
 
 export function montarImagensCapsula(
   capsula: CapsulaMensal,
-  mapa: Record<string, { imagemUrl?: string | null }> | undefined
+  mapa: Record<string, { imagemUrl?: string | null }> | undefined,
+  conteudo: ConteudoImagemCapsula = 'ambos'
 ): ImagensCapsula {
+  const qtdMusicas = conteudo === 'artistas' ? 3 : QUANTIDADE_CAPAS_IMAGEM_CAPSULA
+  const qtdArtistas = conteudo === 'artistas' ? QUANTIDADE_FOTOS_IMAGEM_CAPSULA : 3
   return {
     musicas: capsula.topMusicas
-      .slice(0, QUANTIDADE_CAPAS_IMAGEM_CAPSULA)
+      .slice(0, qtdMusicas)
       .map(
         (musica) =>
           musica.imagemUrl ||
@@ -288,7 +291,7 @@ export function montarImagensCapsula(
           null
       ),
     artistas: capsula.topArtistas
-      .slice(0, QUANTIDADE_FOTOS_IMAGEM_CAPSULA)
+      .slice(0, qtdArtistas)
       .map(
         (artista) =>
           artista.imagemUrl ||

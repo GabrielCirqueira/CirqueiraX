@@ -7,7 +7,6 @@ import {
   Dialog,
   Grid,
   HStack,
-  Image,
   Input,
   Menu,
   Portal,
@@ -38,16 +37,18 @@ import {
   Type,
   X,
 } from 'lucide-react'
-import { type ReactNode, memo, useDeferredValue, useState } from 'react'
+import { type ReactNode, memo, useCallback, useDeferredValue, useRef, useState } from 'react'
 import { useCapsulasMusica, useFonteMusica, usePreviaImagemCapsula } from '../hooks'
-import type { FonteMusica } from '../types'
+import type { CapsulaMensal, FonteMusica } from '../types'
 import {
   type ConteudoImagemCapsula,
   type CoresPersonalizadasCapsula,
+  ESCALA_PREVIA_IMAGEM_CAPSULA,
   FONTES_IMAGEM_CAPSULA,
   FORMATOS_IMAGEM_CAPSULA,
   type FormatoArquivoImagemCapsula,
   type FormatoTempoImagemCapsula,
+  type ImagensCarregadasCapsula,
   type LimiteItensImagemCapsula,
   MODELOS_IMAGEM_CAPSULA,
   OPCOES_CANTOS_IMAGEM_CAPSULA,
@@ -64,12 +65,13 @@ import {
   TEMAS_IMAGEM_CAPSULA,
   abrirCompartilhamentoWhatsapp,
   atribuicaoFonteMusica,
-  baixarImagem,
+  baixarBlobImagem,
   buscarFormatoImagemCapsula,
   buscarInfoFormatoArquivoCapsula,
   compartilharImagem,
-  converterImagemParaFormato,
   copiarImagemParaAreaTransferencia,
+  desenharCapsulaEmCanvas,
+  exportarBlobImagemCapsula,
   montarTemaPersonalizado,
   montarTextoResumoCapsula,
   nomeArquivoImagemCapsula,
@@ -81,6 +83,7 @@ type AbaPersonalizacaoCapsula = 'filtros' | 'visual' | 'formato'
 
 const LARGURA_DESKTOP = '(min-width: 768px)'
 const CHAVE_PREFERENCIAS = 'cirqueirax:musica:imagem-capsula'
+const ATRASO_SALVAR_PREFERENCIAS_MS = 250
 const NOMES_CORES: { chave: keyof CoresPersonalizadasCapsula; rotulo: string }[] = [
   { chave: 'fundo', rotulo: 'Fundo' },
   { chave: 'fundoDois', rotulo: 'Fundo 2' },
@@ -100,6 +103,8 @@ const ABAS_PERSONALIZACAO: {
   { id: 'visual', rotulo: 'Visual', icone: Palette },
   { id: 'formato', rotulo: 'Tamanho', icone: Type },
 ]
+
+let temporizadorSalvarPreferencias: number | null = null
 
 function ehConteudoValido(valor: unknown): valor is ConteudoImagemCapsula {
   return valor === 'ambos' || valor === 'musicas' || valor === 'artistas'
@@ -177,12 +182,18 @@ function carregarPreferencias(fonte: FonteMusica): OpcoesImagemCapsula {
 }
 
 function salvarPreferencias(opcoes: OpcoesImagemCapsula) {
-  try {
-    const { fonte: _fonte, ...resto } = opcoes
-    window.localStorage.setItem(CHAVE_PREFERENCIAS, JSON.stringify(resto))
-  } catch {
-    return
+  if (temporizadorSalvarPreferencias !== null) {
+    window.clearTimeout(temporizadorSalvarPreferencias)
   }
+  temporizadorSalvarPreferencias = window.setTimeout(() => {
+    temporizadorSalvarPreferencias = null
+    try {
+      const { fonte: _fonte, ...resto } = opcoes
+      window.localStorage.setItem(CHAVE_PREFERENCIAS, JSON.stringify(resto))
+    } catch {
+      return
+    }
+  }, ATRASO_SALVAR_PREFERENCIAS_MS)
 }
 
 export interface BotaoImagemCapsulaProps {
@@ -221,6 +232,64 @@ export const BotaoImagemCapsula = memo(function BotaoImagemCapsula({
   )
 })
 
+interface PreviaCanvasCapsulaProps {
+  capsula: CapsulaMensal
+  imagensCarregadas: ImagensCarregadasCapsula
+  opcoes: OpcoesImagemCapsula
+  largura: number
+  altura: number
+  carregando: boolean
+}
+
+const PreviaCanvasCapsula = memo(function PreviaCanvasCapsula({
+  capsula,
+  imagensCarregadas,
+  opcoes,
+  largura,
+  altura,
+  carregando,
+}: PreviaCanvasCapsulaProps) {
+  const framePendenteRef = useRef<number | null>(null)
+
+  const atribuirCanvas = useCallback(
+    (elemento: Element | null) => {
+      if (framePendenteRef.current !== null) {
+        window.cancelAnimationFrame(framePendenteRef.current)
+        framePendenteRef.current = null
+      }
+      if (!(elemento instanceof HTMLCanvasElement)) return
+      framePendenteRef.current = window.requestAnimationFrame(() => {
+        framePendenteRef.current = null
+        desenharCapsulaEmCanvas(
+          elemento,
+          capsula,
+          imagensCarregadas,
+          opcoes,
+          ESCALA_PREVIA_IMAGEM_CAPSULA
+        )
+      })
+    },
+    [capsula, imagensCarregadas, opcoes]
+  )
+
+  return (
+    <Box
+      as="canvas"
+      ref={atribuirCanvas}
+      aria-label="Prévia da Cápsula Sonora"
+      maxW="full"
+      maxH={{ base: '50dvh', md: '62vh' }}
+      w="auto"
+      h="auto"
+      style={{ aspectRatio: `${largura} / ${altura}` }}
+      borderRadius="6px"
+      opacity={carregando ? 0.5 : 1}
+      transition="opacity 0.15s ease"
+      display="block"
+    />
+  )
+})
+
 interface ModalImagemCapsulaProps {
   ano: number
   mes: number
@@ -237,19 +306,21 @@ function ModalImagemCapsula({
   const [opcoes, setOpcoes] = useState<OpcoesImagemCapsula>(() => carregarPreferencias(fonte))
   const [abaAtiva, setAbaAtiva] = useState<AbaPersonalizacaoCapsula>('filtros')
   const [imagemCopiada, setImagemCopiada] = useState(false)
-  const opcoesAdiadas = useDeferredValue(opcoes)
+  const opcoesPrevia = useDeferredValue(opcoes)
   const isDesktop = useMediaQuery(LARGURA_DESKTOP)
   const { ano, mes } = periodo
-  const { capsula, previa, gerando, erro, semDados } = usePreviaImagemCapsula(
+  const { capsula, imagensCarregadas, carregando, erro, semDados } = usePreviaImagemCapsula(
     ano,
     mes,
-    opcoesAdiadas,
+    opcoesPrevia.fonte,
+    opcoesPrevia.conteudo,
     true
   )
   const formato = buscarFormatoImagemCapsula(opcoes.formato)
   const infoArquivo = buscarInfoFormatoArquivoCapsula(opcoes.formatoArquivo)
   const temaPersonalizado = montarTemaPersonalizado(opcoes.cores)
   const suportaCompartilhamentoNativo = podeCompartilharArquivoNativo()
+  const prontoParaExportar = Boolean(capsula && imagensCarregadas) && !carregando
 
   function alterar(parcial: Partial<OpcoesImagemCapsula>) {
     setOpcoes((anteriores) => {
@@ -271,10 +342,15 @@ function ModalImagemCapsula({
 
   const baixar = useMutation({
     mutationFn: async (formatoEscolhido: FormatoArquivoImagemCapsula) => {
-      if (!previa) return
-      const convertida = await converterImagemParaFormato(previa, formatoEscolhido)
+      if (!capsula || !imagensCarregadas) return
+      const blob = await exportarBlobImagemCapsula(
+        capsula,
+        imagensCarregadas,
+        opcoes,
+        formatoEscolhido
+      )
       const arquivo = nomeArquivoImagemCapsula(ano, mes, opcoes, formatoEscolhido)
-      baixarImagem(convertida.url, arquivo)
+      baixarBlobImagem(blob, arquivo)
       return buscarInfoFormatoArquivoCapsula(formatoEscolhido).nome
     },
     onSuccess: (nomeFormato) => {
@@ -294,8 +370,9 @@ function ModalImagemCapsula({
 
   const copiarImagem = useMutation({
     mutationFn: async () => {
-      if (!previa) return false
-      return copiarImagemParaAreaTransferencia(previa.blob)
+      if (!capsula || !imagensCarregadas) return false
+      const blob = await exportarBlobImagemCapsula(capsula, imagensCarregadas, opcoes, 'png')
+      return copiarImagemParaAreaTransferencia(blob)
     },
     onSuccess: (copiou) => {
       if (!copiou) {
@@ -324,11 +401,16 @@ function ModalImagemCapsula({
 
   const compartilharNativo = useMutation({
     mutationFn: async () => {
-      if (!previa) return false
-      const convertida = await converterImagemParaFormato(previa, opcoes.formatoArquivo)
+      if (!capsula || !imagensCarregadas) return false
+      const blob = await exportarBlobImagemCapsula(
+        capsula,
+        imagensCarregadas,
+        opcoes,
+        opcoes.formatoArquivo
+      )
       const arquivo = nomeArquivoImagemCapsula(ano, mes, opcoes, opcoes.formatoArquivo)
-      const texto = capsula ? montarTextoResumoCapsula(capsula, opcoes) : undefined
-      return compartilharImagem(convertida.blob, arquivo, opcoes.formatoArquivo, texto)
+      const texto = montarTextoResumoCapsula(capsula, opcoes)
+      return compartilharImagem(blob, arquivo, opcoes.formatoArquivo, texto)
     },
     onSuccess: (compartilhou) => {
       if (!compartilhou) {
@@ -339,21 +421,25 @@ function ModalImagemCapsula({
 
   const compartilharWhatsapp = useMutation({
     mutationFn: async () => {
-      if (!previa) return
-      const texto = capsula ? montarTextoResumoCapsula(capsula, opcoes) : 'Minha Cápsula Sonora'
+      if (!capsula || !imagensCarregadas) return
+      const texto = montarTextoResumoCapsula(capsula, opcoes)
       const formatoEnvio: FormatoArquivoImagemCapsula =
         opcoes.formatoArquivo === 'webp' ? 'jpeg' : opcoes.formatoArquivo
-      const convertida = await converterImagemParaFormato(previa, formatoEnvio)
+      const blob = await exportarBlobImagemCapsula(capsula, imagensCarregadas, opcoes, formatoEnvio)
       const arquivo = nomeArquivoImagemCapsula(ano, mes, opcoes, formatoEnvio)
       try {
-        const nativo = await compartilharImagem(convertida.blob, arquivo, formatoEnvio, texto)
+        const nativo = await compartilharImagem(blob, arquivo, formatoEnvio, texto)
         if (nativo) return 'nativo'
       } catch {
         return 'cancelado'
       }
-      const copiou = await copiarImagemParaAreaTransferencia(previa.blob).catch(() => false)
+      const blobPng =
+        formatoEnvio === 'png'
+          ? blob
+          : await exportarBlobImagemCapsula(capsula, imagensCarregadas, opcoes, 'png')
+      const copiou = await copiarImagemParaAreaTransferencia(blobPng).catch(() => false)
       if (!copiou) {
-        baixarImagem(convertida.url, arquivo)
+        baixarBlobImagem(blob, arquivo)
       }
       abrirCompartilhamentoWhatsapp(texto)
       return copiou ? 'copiado' : 'baixado'
@@ -377,17 +463,17 @@ function ModalImagemCapsula({
 
   const compartilharInstagram = useMutation({
     mutationFn: async () => {
-      if (!previa) return
-      const texto = capsula ? montarTextoResumoCapsula(capsula, opcoes) : 'Minha Cápsula Sonora'
-      const convertida = await converterImagemParaFormato(previa, 'jpeg')
+      if (!capsula || !imagensCarregadas) return
+      const texto = montarTextoResumoCapsula(capsula, opcoes)
+      const blob = await exportarBlobImagemCapsula(capsula, imagensCarregadas, opcoes, 'jpeg')
       const arquivo = nomeArquivoImagemCapsula(ano, mes, opcoes, 'jpeg')
       try {
-        const nativo = await compartilharImagem(convertida.blob, arquivo, 'jpeg', texto)
+        const nativo = await compartilharImagem(blob, arquivo, 'jpeg', texto)
         if (nativo) return 'nativo'
       } catch {
         return 'cancelado'
       }
-      baixarImagem(convertida.url, arquivo)
+      baixarBlobImagem(blob, arquivo)
       await navigator.clipboard?.writeText(texto).catch(() => undefined)
       return 'pronto'
     },
@@ -429,7 +515,7 @@ function ModalImagemCapsula({
       size={isDesktop ? 'xl' : 'full'}
     >
       <Portal>
-        <Dialog.Backdrop bg="blackAlpha.800" backdropFilter="blur(4px)" />
+        <Dialog.Backdrop bg="blackAlpha.800" />
         <Dialog.Positioner p={{ base: 0, md: 4 }}>
           <Dialog.Content
             data-theme="dark"
@@ -482,21 +568,19 @@ function ModalImagemCapsula({
                     p={3}
                     minH={{ base: '300px', md: '460px' }}
                   >
-                    {previa ? (
-                      <Image
-                        src={previa.url}
-                        alt="Prévia da Cápsula Sonora"
-                        maxW="full"
-                        maxH={{ base: '50dvh', md: '62vh' }}
-                        aspectRatio={`${formato.largura} / ${formato.altura}`}
-                        borderRadius="6px"
-                        opacity={gerando ? 0.5 : 1}
-                        transition="opacity 0.2s ease"
+                    {capsula && imagensCarregadas ? (
+                      <PreviaCanvasCapsula
+                        capsula={capsula}
+                        imagensCarregadas={imagensCarregadas}
+                        opcoes={opcoesPrevia}
+                        largura={formato.largura}
+                        altura={formato.altura}
+                        carregando={carregando}
                       />
                     ) : (
                       <MensagemPrevia erro={erro} />
                     )}
-                    {gerando && (
+                    {carregando && (
                       <Center position="absolute" inset={0}>
                         <Spinner color="cirqueira.musica.verde" />
                       </Center>
@@ -549,7 +633,7 @@ function ModalImagemCapsula({
                         color: 'cirqueira.musica.textoPrincipal',
                         bg: 'cirqueira.musica.cartaoElevado',
                       }}
-                      disabled={!previa || gerando}
+                      disabled={!prontoParaExportar}
                       loading={copiarImagem.isPending}
                       onClick={() => copiarImagem.mutate()}
                     >
@@ -567,7 +651,7 @@ function ModalImagemCapsula({
                       borderColor="cirqueira.musica.cartaoElevado"
                       color="cirqueira.musica.textoPrincipal"
                       _hover={{ bg: 'cirqueira.musica.cartaoElevado' }}
-                      disabled={!previa || gerando}
+                      disabled={!prontoParaExportar}
                       loading={baixar.isPending}
                       onClick={() => baixar.mutate(opcoes.formatoArquivo)}
                     >
@@ -583,7 +667,7 @@ function ModalImagemCapsula({
                           bg="cirqueira.musica.verde"
                           color="cirqueira.musica.fundo"
                           _hover={{ opacity: 0.92 }}
-                          disabled={!previa || gerando}
+                          disabled={!prontoParaExportar}
                           loading={
                             compartilharNativo.isPending ||
                             compartilharWhatsapp.isPending ||
@@ -1111,7 +1195,11 @@ interface SeletorMesImagemProps {
   onEscolher: (ano: number, mes: number) => void
 }
 
-function SeletorMesImagem({ ano, mes, onEscolher }: SeletorMesImagemProps) {
+const SeletorMesImagem = memo(function SeletorMesImagem({
+  ano,
+  mes,
+  onEscolher,
+}: SeletorMesImagemProps) {
   const capsulas = useCapsulasMusica()
   const meses = capsulas.data ?? []
   const indice = meses.findIndex((item) => item.ano === ano && item.mes === mes)
@@ -1223,7 +1311,7 @@ function SeletorMesImagem({ ano, mes, onEscolher }: SeletorMesImagemProps) {
       </Button>
     </HStack>
   )
-}
+})
 
 function OpcoesCurtas<T extends string | number>({
   opcoes,
@@ -1264,7 +1352,7 @@ function OpcoesCurtas<T extends string | number>({
   )
 }
 
-function Interruptor({
+const Interruptor = memo(function Interruptor({
   rotulo,
   ligado,
   aoAlternar,
@@ -1282,7 +1370,7 @@ function Interruptor({
       </Switch.Label>
     </Switch.Root>
   )
-}
+})
 
 function MensagemPrevia({ erro }: { erro: boolean }) {
   return (
@@ -1316,7 +1404,12 @@ interface OpcaoDescritaProps {
   aoEscolher: () => void
 }
 
-function OpcaoDescrita({ titulo, descricao, ativo, aoEscolher }: OpcaoDescritaProps) {
+const OpcaoDescrita = memo(function OpcaoDescrita({
+  titulo,
+  descricao,
+  ativo,
+  aoEscolher,
+}: OpcaoDescritaProps) {
   return (
     <VStack
       as="button"
@@ -1342,4 +1435,4 @@ function OpcaoDescrita({ titulo, descricao, ativo, aoEscolher }: OpcaoDescritaPr
       </Text>
     </VStack>
   )
-}
+})

@@ -21,10 +21,16 @@ const COR_ICONE_YOUTUBE = '#FF0033'
 const COR_SIMBOLO_ICONE = '#FFFFFF'
 const COR_ARCOS_SPOTIFY = '#121212'
 const ASSINATURA = 'CirqueiraX'
-const DESFOQUE_FUNDO_CAPA = 'blur(48px) saturate(1.2)'
+const DESFOQUE_FUNDO_REDUZIDO = 'blur(6px) saturate(1.2)'
+const LADO_FUNDO_DESFOCADO = 140
 const OPACIDADE_VEU_CAPA = 0.62
 const TAMANHO_GRAO = 160
 const OPACIDADE_GRAO = 18
+const LIMITE_CACHE_IMAGENS = 120
+
+const cacheImagensCapsula = new Map<string, Promise<HTMLImageElement | null>>()
+const cacheCapasDesfocadas = new WeakMap<HTMLImageElement, HTMLCanvasElement>()
+let canvasGraoCache: HTMLCanvasElement | null = null
 
 export interface EstiloPrancheta {
   cantos: CantosImagemCapsula
@@ -73,13 +79,26 @@ export interface EstiloTexto {
 
 export function carregarImagemCapsula(url: string | null): Promise<HTMLImageElement | null> {
   if (!url) return Promise.resolve(null)
-  return new Promise((resolver) => {
+  const urlFinal = urlCapaExibicao(url) ?? url
+  const existente = cacheImagensCapsula.get(urlFinal)
+  if (existente) return existente
+  if (cacheImagensCapsula.size >= LIMITE_CACHE_IMAGENS) {
+    const primeiraChave = cacheImagensCapsula.keys().next().value
+    if (primeiraChave) cacheImagensCapsula.delete(primeiraChave)
+  }
+  const promessa = new Promise<HTMLImageElement | null>((resolver) => {
     const imagem = new Image()
     imagem.crossOrigin = 'anonymous'
+    imagem.decoding = 'async'
     imagem.onload = () => resolver(imagem)
-    imagem.onerror = () => resolver(null)
-    imagem.src = urlCapaExibicao(url) ?? url
+    imagem.onerror = () => {
+      cacheImagensCapsula.delete(urlFinal)
+      resolver(null)
+    }
+    imagem.src = urlFinal
   })
+  cacheImagensCapsula.set(urlFinal, promessa)
+  return promessa
 }
 
 function pintarGradiente(prancheta: Prancheta, alfa: number) {
@@ -95,20 +114,28 @@ function pintarGradiente(prancheta: Prancheta, alfa: number) {
   contexto.restore()
 }
 
+function obterCapaDesfocada(capa: HTMLImageElement): HTMLCanvasElement {
+  const existente = cacheCapasDesfocadas.get(capa)
+  if (existente) return existente
+  const mini = document.createElement('canvas')
+  mini.width = LADO_FUNDO_DESFOCADO
+  mini.height = LADO_FUNDO_DESFOCADO
+  const ctx = mini.getContext('2d')
+  if (ctx) {
+    ctx.filter = DESFOQUE_FUNDO_REDUZIDO
+    ctx.drawImage(capa, -12, -12, LADO_FUNDO_DESFOCADO + 24, LADO_FUNDO_DESFOCADO + 24)
+  }
+  cacheCapasDesfocadas.set(capa, mini)
+  return mini
+}
+
 function pintarCapaDesfocada(prancheta: Prancheta, capa: HTMLImageElement) {
   const { contexto, largura, altura } = prancheta
-  const escala = Math.max(largura / capa.naturalWidth, altura / capa.naturalHeight) * 1.25
-  const larguraCapa = capa.naturalWidth * escala
-  const alturaCapa = capa.naturalHeight * escala
+  const desfocada = obterCapaDesfocada(capa)
+  const lado = Math.max(largura, altura) * 1.15
   contexto.save()
-  contexto.filter = DESFOQUE_FUNDO_CAPA
-  contexto.drawImage(
-    capa,
-    (largura - larguraCapa) / 2,
-    (altura - alturaCapa) / 2,
-    larguraCapa,
-    alturaCapa
-  )
+  contexto.imageSmoothingEnabled = true
+  contexto.drawImage(desfocada, (largura - lado) / 2, (altura - lado) / 2, lado, lado)
   contexto.restore()
   pintarGradiente(prancheta, OPACIDADE_VEU_CAPA)
 }
@@ -133,21 +160,26 @@ export function pintarFundo(prancheta: Prancheta, capa: HTMLImageElement | null 
 
 function limitarTexto(contexto: CanvasRenderingContext2D, texto: string, larguraMaxima: number) {
   if (contexto.measureText(texto).width <= larguraMaxima) return texto
-  let resultado = texto
-  while (resultado.length > 1 && contexto.measureText(`${resultado}…`).width > larguraMaxima) {
-    resultado = resultado.slice(0, -1)
+  let inicio = 1
+  let fim = texto.length
+  while (inicio < fim) {
+    const meio = Math.ceil((inicio + fim) / 2)
+    if (contexto.measureText(`${texto.slice(0, meio)}…`).width <= larguraMaxima) {
+      inicio = meio
+    } else {
+      fim = meio - 1
+    }
   }
-  return `${resultado.trimEnd()}…`
+  return `${texto.slice(0, inicio).trimEnd()}…`
 }
 
-export function aplicarGranulado(prancheta: Prancheta) {
-  if (!prancheta.estilo.granulado) return
-  const { contexto, largura, altura } = prancheta
+function obterCanvasGrao(): HTMLCanvasElement | null {
+  if (canvasGraoCache) return canvasGraoCache
   const grao = document.createElement('canvas')
   grao.width = TAMANHO_GRAO
   grao.height = TAMANHO_GRAO
   const contextoGrao = grao.getContext('2d')
-  if (!contextoGrao) return
+  if (!contextoGrao) return null
   const pixels = contextoGrao.createImageData(TAMANHO_GRAO, TAMANHO_GRAO)
   for (let indice = 0; indice < pixels.data.length; indice += 4) {
     const valor = Math.random() * 255
@@ -157,6 +189,15 @@ export function aplicarGranulado(prancheta: Prancheta) {
     pixels.data[indice + 3] = OPACIDADE_GRAO
   }
   contextoGrao.putImageData(pixels, 0, 0)
+  canvasGraoCache = grao
+  return grao
+}
+
+export function aplicarGranulado(prancheta: Prancheta) {
+  if (!prancheta.estilo.granulado) return
+  const { contexto, largura, altura } = prancheta
+  const grao = obterCanvasGrao()
+  if (!grao) return
   const padrao = contexto.createPattern(grao, 'repeat')
   if (!padrao) return
   contexto.save()
