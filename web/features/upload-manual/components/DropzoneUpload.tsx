@@ -15,6 +15,7 @@ export interface DropzoneUploadProps {
   categorias: Array<{ uuid: string; nome: string }>
   categoriaPadraoId: string | null
   temItensNaFila: boolean
+  podeCategorizar?: boolean
   onSetCategoriaPadraoId: (id: string | null) => void
   onAplicarCategoriaParaSemCategoria: (categoriaId: string) => void
   onAdicionarArquivos: (files: FileList | File[]) => void
@@ -27,6 +28,7 @@ export const DropzoneUpload = memo(function DropzoneUpload({
   categorias,
   categoriaPadraoId,
   temItensNaFila,
+  podeCategorizar = true,
   onSetCategoriaPadraoId,
   onAplicarCategoriaParaSemCategoria,
   onAdicionarArquivos,
@@ -178,47 +180,49 @@ export const DropzoneUpload = memo(function DropzoneUpload({
           </Badge>
         </HStack>
 
-        <HStack
-          gap={2.5}
-          flexWrap="wrap"
-          justify="center"
-          p={2.5}
-          px={4}
-          borderRadius="8px"
-          bg="bg.muted"
-          borderWidth="1px"
-          borderColor="border.subtle"
-        >
-          <Box color="cirqueira.brand.400" display="inline-flex">
-            <FolderPlus size={16} />
-          </Box>
-          <Text as="span" fontSize="xs" fontWeight="semibold" color="fg.subtle">
-            Categoria dos novos arquivos:
-          </Text>
-          <NativeSelect.Root size="sm" w={{ base: '190px', sm: '230px' }}>
-            <NativeSelect.Field
-              value={categoriaPadraoId ?? ''}
-              onChange={(e) => {
-                const novoId = e.target.value || null
-                onSetCategoriaPadraoId(novoId)
-                if (novoId && temItensNaFila) onAplicarCategoriaParaSemCategoria(novoId)
-              }}
-              bg="bg.panel"
-              borderColor="border.subtle"
-              borderRadius="8px"
-              fontSize="xs"
-              h={7}
-            >
-              <option value="">Nenhuma (decidir depois)</option>
-              {categorias.map((cat) => (
-                <option key={cat.uuid} value={cat.uuid}>
-                  {cat.nome}
-                </option>
-              ))}
-            </NativeSelect.Field>
-            <NativeSelect.Indicator />
-          </NativeSelect.Root>
-        </HStack>
+        {podeCategorizar && (
+          <HStack
+            gap={2.5}
+            flexWrap="wrap"
+            justify="center"
+            p={2.5}
+            px={4}
+            borderRadius="8px"
+            bg="bg.muted"
+            borderWidth="1px"
+            borderColor="border.subtle"
+          >
+            <Box color="cirqueira.brand.400" display="inline-flex">
+              <FolderPlus size={16} />
+            </Box>
+            <Text as="span" fontSize="xs" fontWeight="semibold" color="fg.subtle">
+              Categoria dos novos arquivos:
+            </Text>
+            <NativeSelect.Root size="sm" w={{ base: '190px', sm: '230px' }}>
+              <NativeSelect.Field
+                value={categoriaPadraoId ?? ''}
+                onChange={(e) => {
+                  const novoId = e.target.value || null
+                  onSetCategoriaPadraoId(novoId)
+                  if (novoId && temItensNaFila) onAplicarCategoriaParaSemCategoria(novoId)
+                }}
+                bg="bg.panel"
+                borderColor="border.subtle"
+                borderRadius="8px"
+                fontSize="xs"
+                h={7}
+              >
+                <option value="">Nenhuma (decidir depois)</option>
+                {categorias.map((cat) => (
+                  <option key={cat.uuid} value={cat.uuid}>
+                    {cat.nome}
+                  </option>
+                ))}
+              </NativeSelect.Field>
+              <NativeSelect.Indicator />
+            </NativeSelect.Root>
+          </HStack>
+        )}
       </Card.Body>
     </Card.Root>
   )

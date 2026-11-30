@@ -300,35 +300,36 @@ export const CardVideo = memo(function CardVideo({
 
             <Flex align="center" justify="space-between" gap={2}>
               <HStack gap={1.5} minW={0}>
-                {item.categoria?.nome ? (
-                  <Badge
-                    size="xs"
-                    variant="subtle"
-                    colorPalette="brand"
-                    cursor="pointer"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onCategorizar?.(item)
-                    }}
-                  >
-                    <Text as="span" maxW="24" truncate>
-                      {item.categoria.nome}
-                    </Text>
-                  </Badge>
-                ) : (
-                  <Badge
-                    size="xs"
-                    variant="outline"
-                    colorPalette="amber"
-                    cursor="pointer"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onCategorizar?.(item)
-                    }}
-                  >
-                    Sem cat.
-                  </Badge>
-                )}
+                {onCategorizar &&
+                  (item.categoria?.nome ? (
+                    <Badge
+                      size="xs"
+                      variant="subtle"
+                      colorPalette="brand"
+                      cursor="pointer"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onCategorizar(item)
+                      }}
+                    >
+                      <Text as="span" maxW="24" truncate>
+                        {item.categoria.nome}
+                      </Text>
+                    </Badge>
+                  ) : (
+                    <Badge
+                      size="xs"
+                      variant="outline"
+                      colorPalette="amber"
+                      cursor="pointer"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onCategorizar(item)
+                      }}
+                    >
+                      Sem cat.
+                    </Badge>
+                  ))}
 
                 <HStack
                   gap={1}
@@ -533,35 +534,36 @@ export const CardVideo = memo(function CardVideo({
 
           <Flex align="center" justify="space-between" gap={2} flexWrap="wrap">
             <HStack gap={1.5} flexWrap="wrap">
-              {item.categoria?.nome ? (
-                <Badge
-                  size="xs"
-                  variant="subtle"
-                  colorPalette="brand"
-                  cursor="pointer"
-                  onClick={() => onCategorizar?.(item)}
-                >
-                  <HStack gap={1}>
-                    <Folder size={10} />
-                    <Text as="span" maxW="24" truncate>
-                      {item.categoria.nome}
-                    </Text>
-                  </HStack>
-                </Badge>
-              ) : (
-                <Badge
-                  size="xs"
-                  variant="outline"
-                  colorPalette="amber"
-                  cursor="pointer"
-                  onClick={() => onCategorizar?.(item)}
-                >
-                  <HStack gap={1}>
-                    <FolderPlus size={10} />
-                    <Text as="span">Sem cat.</Text>
-                  </HStack>
-                </Badge>
-              )}
+              {onCategorizar &&
+                (item.categoria?.nome ? (
+                  <Badge
+                    size="xs"
+                    variant="subtle"
+                    colorPalette="brand"
+                    cursor="pointer"
+                    onClick={() => onCategorizar(item)}
+                  >
+                    <HStack gap={1}>
+                      <Folder size={10} />
+                      <Text as="span" maxW="24" truncate>
+                        {item.categoria.nome}
+                      </Text>
+                    </HStack>
+                  </Badge>
+                ) : (
+                  <Badge
+                    size="xs"
+                    variant="outline"
+                    colorPalette="amber"
+                    cursor="pointer"
+                    onClick={() => onCategorizar(item)}
+                  >
+                    <HStack gap={1}>
+                      <FolderPlus size={10} />
+                      <Text as="span">Sem cat.</Text>
+                    </HStack>
+                  </Badge>
+                ))}
 
               <HStack
                 gap={1.5}
@@ -968,47 +970,49 @@ export const CardVideo = memo(function CardVideo({
         </Flex>
 
         <Flex align="center" justify="space-between" gap={2} fontSize="11px" color="fg.subtle">
-          <Box flexShrink={0}>
-            {item.categoria?.nome ? (
-              <Badge
-                size="xs"
-                variant="subtle"
-                colorPalette="brand"
-                cursor={onCategorizar ? 'pointer' : 'default'}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onCategorizar?.(item)
-                }}
-                _hover={onCategorizar ? { opacity: 0.8 } : undefined}
-                title="Clique para alterar a categoria"
-              >
-                <HStack gap={1} alignItems="center">
-                  <Folder size={11} />
-                  <Text as="span" maxW="28" truncate>
-                    {item.categoria?.nome}
-                  </Text>
-                </HStack>
-              </Badge>
-            ) : (
-              <Badge
-                size="xs"
-                variant="outline"
-                colorPalette="amber"
-                cursor={onCategorizar ? 'pointer' : 'default'}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onCategorizar?.(item)
-                }}
-                _hover={onCategorizar ? { bg: 'cirqueira.amber.500/10' } : undefined}
-                title="Clique para definir uma categoria"
-              >
-                <HStack gap={1} alignItems="center">
-                  <FolderPlus size={11} />
-                  <Text as="span">Sem categoria</Text>
-                </HStack>
-              </Badge>
-            )}
-          </Box>
+          {onCategorizar && (
+            <Box flexShrink={0}>
+              {item.categoria?.nome ? (
+                <Badge
+                  size="xs"
+                  variant="subtle"
+                  colorPalette="brand"
+                  cursor="pointer"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onCategorizar(item)
+                  }}
+                  _hover={{ opacity: 0.8 }}
+                  title="Clique para alterar a categoria"
+                >
+                  <HStack gap={1} alignItems="center">
+                    <Folder size={11} />
+                    <Text as="span" maxW="28" truncate>
+                      {item.categoria?.nome}
+                    </Text>
+                  </HStack>
+                </Badge>
+              ) : (
+                <Badge
+                  size="xs"
+                  variant="outline"
+                  colorPalette="amber"
+                  cursor="pointer"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onCategorizar(item)
+                  }}
+                  _hover={{ bg: 'cirqueira.amber.500/10' }}
+                  title="Clique para definir uma categoria"
+                >
+                  <HStack gap={1} alignItems="center">
+                    <FolderPlus size={11} />
+                    <Text as="span">Sem categoria</Text>
+                  </HStack>
+                </Badge>
+              )}
+            </Box>
+          )}
 
           <HStack gap={1} color="fg.muted" fontSize="10px">
             <Clock size={11} />

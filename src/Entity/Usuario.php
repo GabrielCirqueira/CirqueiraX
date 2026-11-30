@@ -201,6 +201,12 @@ class Usuario implements UserInterface, PasswordAuthenticatedUserInterface
         return in_array($funcionalidade->value, $this->permissoes(), true);
     }
 
+    public function isPodeCategorizarMidias(): bool
+    {
+        return $this->possuiPermissao(FuncionalidadeSistema::CentralMidias)
+            || $this->possuiPermissao(FuncionalidadeSistema::GoogleFotos);
+    }
+
     public function promoverAdministrador(): static
     {
         $roles = $this->roles;

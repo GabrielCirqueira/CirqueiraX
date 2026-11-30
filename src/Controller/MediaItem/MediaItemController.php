@@ -17,6 +17,7 @@ use App\DataObject\UploadManualDTO;
 use App\Entity\Usuario;
 use App\Enum\FuncionalidadeSistema;
 use App\Enum\OrigemMedia;
+use App\Exception\Usuario\UsuarioException;
 use App\Repository\MediaItemRepository;
 use App\Security\Attribute\RequerPermissao;
 use App\Serializer\MediaItemSerializer;
@@ -111,6 +112,9 @@ final class MediaItemController extends DefaultController
     #[Route('/lote/categorizar', name: 'categorizar_lote', methods: ['POST'])]
     public function categorizarLote(#[MapRequestPayload] CategorizarLoteDTO $dto, #[CurrentUser] Usuario $usuario): Response
     {
+        if (!$usuario->isPodeCategorizarMidias()) {
+            throw UsuarioException::permissaoNegada('Categorização de Mídias');
+        }
         $this->mediaItemService->garantirQuePertencemAoUsuario($dto->uuids(), $usuario);
         $this->categoriaService->buscarDoUsuario($dto->categoriaId(), $usuario);
         $itens = $this->classificarMediaItemService->classificarEmLote($dto);
@@ -121,6 +125,9 @@ final class MediaItemController extends DefaultController
     #[Route('/lote/remover-categoria', name: 'remover_categoria_lote', methods: ['POST'])]
     public function removerCategoriaLote(#[MapRequestPayload] RemoverCategoriaLoteDTO $dto, #[CurrentUser] Usuario $usuario): Response
     {
+        if (!$usuario->isPodeCategorizarMidias()) {
+            throw UsuarioException::permissaoNegada('Categorização de Mídias');
+        }
         $this->mediaItemService->garantirQuePertencemAoUsuario($dto->uuids(), $usuario);
         $itens = $this->removerCategoriaMediaItemService->removerEmLote($dto);
 
@@ -204,6 +211,9 @@ final class MediaItemController extends DefaultController
     #[Route('/{uuid}/categoria', name: 'classificar_categoria', methods: ['PATCH'])]
     public function classificarCategoria(string $uuid, #[MapRequestPayload] ClassificarManualDTO $dto, #[CurrentUser] Usuario $usuario): Response
     {
+        if (!$usuario->isPodeCategorizarMidias()) {
+            throw UsuarioException::permissaoNegada('Categorização de Mídias');
+        }
         $this->mediaItemService->buscarDoUsuario($uuid, $usuario);
         $mediaItem = $this->classificarMediaItemService->classificarManualmente($uuid, $dto);
 

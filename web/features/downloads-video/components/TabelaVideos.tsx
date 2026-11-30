@@ -290,7 +290,7 @@ export const TabelaVideos = memo(function TabelaVideos({
             <Text as="span">
               {itens.length} {itens.length === 1 ? 'vídeo nesta página' : 'vídeos nesta página'}
             </Text>
-            {semCategoriaNaPagina.length > 0 && (
+            {onCategorizar && semCategoriaNaPagina.length > 0 && (
               <Badge size="xs" variant="subtle" colorPalette="amber">
                 {semCategoriaNaPagina.length} sem categoria
               </Badge>
@@ -339,9 +339,11 @@ export const TabelaVideos = memo(function TabelaVideos({
                 <Box as="th" p={3.5} fontSize="xs" fontWeight="bold" color="fg.subtle">
                   Canal / Uploader
                 </Box>
-                <Box as="th" p={3.5} fontSize="xs" fontWeight="bold" color="fg.subtle">
-                  Categoria
-                </Box>
+                {onCategorizar && (
+                  <Box as="th" p={3.5} fontSize="xs" fontWeight="bold" color="fg.subtle">
+                    Categoria
+                  </Box>
+                )}
                 <Box as="th" p={3.5} fontSize="xs" fontWeight="bold" color="fg.subtle">
                   Data & Hora
                 </Box>
@@ -535,22 +537,24 @@ export const TabelaVideos = memo(function TabelaVideos({
                       </HStack>
                     </Box>
 
-                    <Box as="td" p={3.5} verticalAlign="middle">
-                      {item.categoria?.nome ? (
-                        <Badge size="xs" variant="subtle" colorPalette="brand">
-                          <HStack gap={1} alignItems="center">
-                            <Folder size={11} />
-                            <Text as="span" maxW="110px" truncate>
-                              {item.categoria.nome}
-                            </Text>
-                          </HStack>
-                        </Badge>
-                      ) : (
-                        <Text as="span" fontSize="xs" fontStyle="italic" color="fg.subtle">
-                          Sem categoria
-                        </Text>
-                      )}
-                    </Box>
+                    {onCategorizar && (
+                      <Box as="td" p={3.5} verticalAlign="middle">
+                        {item.categoria?.nome ? (
+                          <Badge size="xs" variant="subtle" colorPalette="brand">
+                            <HStack gap={1} alignItems="center">
+                              <Folder size={11} />
+                              <Text as="span" maxW="110px" truncate>
+                                {item.categoria.nome}
+                              </Text>
+                            </HStack>
+                          </Badge>
+                        ) : (
+                          <Text as="span" fontSize="xs" fontStyle="italic" color="fg.subtle">
+                            Sem categoria
+                          </Text>
+                        )}
+                      </Box>
+                    )}
 
                     <Box as="td" p={3.5} verticalAlign="middle">
                       <Box

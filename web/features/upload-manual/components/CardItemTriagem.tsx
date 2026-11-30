@@ -41,6 +41,7 @@ import {
 export interface CardItemTriagemProps {
   item: MediaItem
   categorias: Array<{ uuid: string; nome: string }>
+  podeCategorizar?: boolean
   selecionado: boolean
   onToggleSelect: (uuid: string) => void
   onClassificar: (uuid: string, categoriaId: string) => void
@@ -53,6 +54,7 @@ export interface CardItemTriagemProps {
 export const CardItemTriagem = memo(function CardItemTriagem({
   item,
   categorias,
+  podeCategorizar = true,
   selecionado,
   onToggleSelect,
   onClassificar,
@@ -242,36 +244,39 @@ export const CardItemTriagem = memo(function CardItemTriagem({
               <FolderPlus size={12} />
               <Text as="span">Categoria:</Text>
             </HStack>
-            {item.categoria ? (
-              <Badge size="xs" variant="subtle" colorPalette="brand">
-                {item.categoria.nome}
-              </Badge>
-            ) : (
-              <Badge size="xs" variant="subtle" colorPalette="amber">
-                Sem Categoria
-              </Badge>
-            )}
+            {podeCategorizar &&
+              (item.categoria ? (
+                <Badge size="xs" variant="subtle" colorPalette="brand">
+                  {item.categoria.nome}
+                </Badge>
+              ) : (
+                <Badge size="xs" variant="subtle" colorPalette="amber">
+                  Sem Categoria
+                </Badge>
+              ))}
           </HStack>
 
-          <NativeSelect.Root size="xs" w="full">
-            <NativeSelect.Field
-              value={item.categoriaId ?? ''}
-              onChange={(e) => onClassificar(item.uuid, e.target.value)}
-              bg="bg.muted"
-              borderColor="border.subtle"
-              borderRadius="8px"
-              fontSize="11px"
-              h={7}
-            >
-              <option value="">Atribuir categoria...</option>
-              {categorias.map((cat) => (
-                <option key={cat.uuid} value={cat.uuid}>
-                  {cat.nome}
-                </option>
-              ))}
-            </NativeSelect.Field>
-            <NativeSelect.Indicator />
-          </NativeSelect.Root>
+          {podeCategorizar && (
+            <NativeSelect.Root size="xs" w="full">
+              <NativeSelect.Field
+                value={item.categoriaId ?? ''}
+                onChange={(e) => onClassificar(item.uuid, e.target.value)}
+                bg="bg.muted"
+                borderColor="border.subtle"
+                borderRadius="8px"
+                fontSize="11px"
+                h={7}
+              >
+                <option value="">Atribuir categoria...</option>
+                {categorias.map((cat) => (
+                  <option key={cat.uuid} value={cat.uuid}>
+                    {cat.nome}
+                  </option>
+                ))}
+              </NativeSelect.Field>
+              <NativeSelect.Indicator />
+            </NativeSelect.Root>
+          )}
         </VStack>
       </Card.Body>
 

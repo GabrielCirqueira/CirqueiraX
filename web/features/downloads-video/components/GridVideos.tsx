@@ -291,7 +291,7 @@ export const GridVideos = memo(function GridVideos({
             <Text as="span">
               {itens.length} {itens.length === 1 ? 'vídeo nesta página' : 'vídeos nesta página'}
             </Text>
-            {semCategoriaNaPagina.length > 0 && (
+            {onCategorizar && semCategoriaNaPagina.length > 0 && (
               <Badge size="xs" variant="subtle" colorPalette="amber">
                 {semCategoriaNaPagina.length} sem categoria
               </Badge>

@@ -1,5 +1,8 @@
 import { addToast } from '@/shared/components/ui/toaster'
-import { usuarioPossuiPermissao } from '@/shared/utils/funcionalidadesSistema'
+import {
+  usuarioPodeCategorizar,
+  usuarioPossuiPermissao,
+} from '@/shared/utils/funcionalidadesSistema'
 import { useAuthStore } from '@/stores'
 import {
   Badge,
@@ -65,6 +68,7 @@ export const CampoNovoLink = memo(function CampoNovoLink({
 }: CampoNovoLinkProps) {
   const usuario = useAuthStore((s) => s.usuario)
   const podeGoogleFotos = usuarioPossuiPermissao(usuario, 'google_fotos')
+  const podeCategorizar = usuarioPodeCategorizar(usuario)
   // Modo: 'unico' (input rápido) ou 'lote' (textarea para vários links)
   const [modo, setModo] = useState<'unico' | 'lote'>('unico')
 
@@ -431,62 +435,65 @@ export const CampoNovoLink = memo(function CampoNovoLink({
                       </Badge>
                     )}
 
-                    {categoriaSelecionada ? (
-                      <Badge
-                        variant="subtle"
-                        colorPalette={
-                          podeGoogleFotos && categoriaSelecionada.googlePhotosAlbumId
-                            ? 'teal'
-                            : 'purple'
-                        }
-                        fontSize="xs"
-                        fontWeight="medium"
-                        px={2.5}
-                        py={1}
-                      >
-                        <HStack gap={1.5} alignItems="center">
-                          {podeGoogleFotos && categoriaSelecionada.googlePhotosAlbumId ? (
-                            <Cloud size={13} />
-                          ) : (
-                            <Folder size={13} />
-                          )}
-                          <Text as="span">Destino: {categoriaSelecionada.nome}</Text>
-                        </HStack>
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline" colorPalette="gray" fontSize="xs" px={2} py={1}>
-                        Sem categoria definida
-                      </Badge>
-                    )}
+                    {podeCategorizar &&
+                      (categoriaSelecionada ? (
+                        <Badge
+                          variant="subtle"
+                          colorPalette={
+                            podeGoogleFotos && categoriaSelecionada.googlePhotosAlbumId
+                              ? 'teal'
+                              : 'purple'
+                          }
+                          fontSize="xs"
+                          fontWeight="medium"
+                          px={2.5}
+                          py={1}
+                        >
+                          <HStack gap={1.5} alignItems="center">
+                            {podeGoogleFotos && categoriaSelecionada.googlePhotosAlbumId ? (
+                              <Cloud size={13} />
+                            ) : (
+                              <Folder size={13} />
+                            )}
+                            <Text as="span">Destino: {categoriaSelecionada.nome}</Text>
+                          </HStack>
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" colorPalette="gray" fontSize="xs" px={2} py={1}>
+                          Sem categoria definida
+                        </Badge>
+                      ))}
                   </HStack>
 
                   <HStack gap={2.5} w={{ base: 'full', md: 'auto' }} justify="flex-end">
-                    <Box w={{ base: 'full', sm: '56' }}>
-                      <NativeSelect.Root size="sm" w="full" disabled={carregandoCategorias}>
-                        <NativeSelect.Field
-                          value={categoriaId}
-                          onChange={(e) => setCategoriaId(e.target.value)}
-                          bg="bg.muted"
-                          borderColor="border.subtle"
-                          borderRadius="8px"
-                          fontSize="xs"
-                          h={9}
-                        >
-                          <option value="">Classificar depois</option>
-                          {categorias.map((cat) => (
-                            <option key={cat.uuid} value={cat.uuid}>
-                              {cat.nome}
-                              {podeGoogleFotos
-                                ? cat.googlePhotosAlbumId
-                                  ? ' ☁️ (Google Fotos)'
-                                  : ' 📁 (Local)'
-                                : ''}
-                            </option>
-                          ))}
-                        </NativeSelect.Field>
-                        <NativeSelect.Indicator />
-                      </NativeSelect.Root>
-                    </Box>
+                    {podeCategorizar && (
+                      <Box w={{ base: 'full', sm: '56' }}>
+                        <NativeSelect.Root size="sm" w="full" disabled={carregandoCategorias}>
+                          <NativeSelect.Field
+                            value={categoriaId}
+                            onChange={(e) => setCategoriaId(e.target.value)}
+                            bg="bg.muted"
+                            borderColor="border.subtle"
+                            borderRadius="8px"
+                            fontSize="xs"
+                            h={9}
+                          >
+                            <option value="">Classificar depois</option>
+                            {categorias.map((cat) => (
+                              <option key={cat.uuid} value={cat.uuid}>
+                                {cat.nome}
+                                {podeGoogleFotos
+                                  ? cat.googlePhotosAlbumId
+                                    ? ' ☁️ (Google Fotos)'
+                                    : ' 📁 (Local)'
+                                  : ''}
+                              </option>
+                            ))}
+                          </NativeSelect.Field>
+                          <NativeSelect.Indicator />
+                        </NativeSelect.Root>
+                      </Box>
+                    )}
 
                     <Button
                       type="submit"
@@ -589,32 +596,34 @@ Exemplo:
                 </HStack>
 
                 <HStack gap={2.5} justify="flex-end">
-                  <Box w={{ base: 'full', sm: '52' }}>
-                    <NativeSelect.Root size="sm" w="full" disabled={carregandoCategorias}>
-                      <NativeSelect.Field
-                        value={categoriaId}
-                        onChange={(e) => setCategoriaId(e.target.value)}
-                        bg="bg.muted"
-                        borderColor="border.subtle"
-                        borderRadius="8px"
-                        fontSize="xs"
-                        h={9}
-                      >
-                        <option value="">Classificar depois</option>
-                        {categorias.map((cat) => (
-                          <option key={cat.uuid} value={cat.uuid}>
-                            {cat.nome}
-                            {podeGoogleFotos
-                              ? cat.googlePhotosAlbumId
-                                ? ' ☁️ (Google Fotos)'
-                                : ' 📁 (Local)'
-                              : ''}
-                          </option>
-                        ))}
-                      </NativeSelect.Field>
-                      <NativeSelect.Indicator />
-                    </NativeSelect.Root>
-                  </Box>
+                  {podeCategorizar && (
+                    <Box w={{ base: 'full', sm: '52' }}>
+                      <NativeSelect.Root size="sm" w="full" disabled={carregandoCategorias}>
+                        <NativeSelect.Field
+                          value={categoriaId}
+                          onChange={(e) => setCategoriaId(e.target.value)}
+                          bg="bg.muted"
+                          borderColor="border.subtle"
+                          borderRadius="8px"
+                          fontSize="xs"
+                          h={9}
+                        >
+                          <option value="">Classificar depois</option>
+                          {categorias.map((cat) => (
+                            <option key={cat.uuid} value={cat.uuid}>
+                              {cat.nome}
+                              {podeGoogleFotos
+                                ? cat.googlePhotosAlbumId
+                                  ? ' ☁️ (Google Fotos)'
+                                  : ' 📁 (Local)'
+                                : ''}
+                            </option>
+                          ))}
+                        </NativeSelect.Field>
+                        <NativeSelect.Indicator />
+                      </NativeSelect.Root>
+                    </Box>
+                  )}
 
                   <Button
                     type="submit"

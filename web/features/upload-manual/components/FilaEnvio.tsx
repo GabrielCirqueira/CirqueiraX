@@ -60,6 +60,7 @@ export interface FilaEnvioProps {
   resumo: ResumoEnvioFila
   estaProcessando: boolean
   categorias: Array<{ uuid: string; nome: string }>
+  podeCategorizar?: boolean
   onEnviarTodos: () => void
   onEnviarItens: (ids: string[]) => void
   onParar: () => void
@@ -78,6 +79,7 @@ export const FilaEnvio = memo(function FilaEnvio({
   resumo,
   estaProcessando,
   categorias,
+  podeCategorizar = true,
   onEnviarTodos,
   onEnviarItens,
   onParar,
@@ -200,7 +202,7 @@ export const FilaEnvio = memo(function FilaEnvio({
               <Badge colorPalette="brand" size="sm">
                 {fila.length} arquivo(s) · {formatarTamanhoBytes(resumo.bytesTotais)}
               </Badge>
-              {contagem.semCategoria > 0 && (
+              {podeCategorizar && contagem.semCategoria > 0 && (
                 <Badge colorPalette="amber" variant="subtle" size="sm">
                   {contagem.semCategoria} sem categoria
                 </Badge>
@@ -383,42 +385,46 @@ export const FilaEnvio = memo(function FilaEnvio({
           </HStack>
 
           <Flex gap={2} flexWrap="wrap" align="center">
-            <HStack gap={1.5} fontSize="xs" fontWeight="bold" color="cirqueira.brand.400">
-              <FolderPlus size={14} />
-              <Text as="span">Para {descricaoAlvo}:</Text>
-            </HStack>
-            <NativeSelect.Root size="xs" w="44">
-              <NativeSelect.Field
-                value={categoriaLote}
-                onChange={(e) => setCategoriaLote(e.target.value)}
-                bg="bg.panel"
-                borderRadius="8px"
-                fontSize="11px"
-                h={7}
-              >
-                <option value="">Escolher categoria...</option>
-                <option value="__nenhuma">Sem categoria</option>
-                {categorias.map((cat) => (
-                  <option key={cat.uuid} value={cat.uuid}>
-                    {cat.nome}
-                  </option>
-                ))}
-              </NativeSelect.Field>
-              <NativeSelect.Indicator />
-            </NativeSelect.Root>
-            <Button
-              size="xs"
-              colorPalette="brand"
-              borderRadius="full"
-              h={7}
-              disabled={!categoriaLote || alvoAcao.length === 0}
-              onClick={() => {
-                aplicarCategoriaNoAlvo(categoriaLote === '__nenhuma' ? null : categoriaLote)
-                setCategoriaLote('')
-              }}
-            >
-              Aplicar categoria
-            </Button>
+            {podeCategorizar && (
+              <>
+                <HStack gap={1.5} fontSize="xs" fontWeight="bold" color="cirqueira.brand.400">
+                  <FolderPlus size={14} />
+                  <Text as="span">Para {descricaoAlvo}:</Text>
+                </HStack>
+                <NativeSelect.Root size="xs" w="44">
+                  <NativeSelect.Field
+                    value={categoriaLote}
+                    onChange={(e) => setCategoriaLote(e.target.value)}
+                    bg="bg.panel"
+                    borderRadius="8px"
+                    fontSize="11px"
+                    h={7}
+                  >
+                    <option value="">Escolher categoria...</option>
+                    <option value="__nenhuma">Sem categoria</option>
+                    {categorias.map((cat) => (
+                      <option key={cat.uuid} value={cat.uuid}>
+                        {cat.nome}
+                      </option>
+                    ))}
+                  </NativeSelect.Field>
+                  <NativeSelect.Indicator />
+                </NativeSelect.Root>
+                <Button
+                  size="xs"
+                  colorPalette="brand"
+                  borderRadius="full"
+                  h={7}
+                  disabled={!categoriaLote || alvoAcao.length === 0}
+                  onClick={() => {
+                    aplicarCategoriaNoAlvo(categoriaLote === '__nenhuma' ? null : categoriaLote)
+                    setCategoriaLote('')
+                  }}
+                >
+                  Aplicar categoria
+                </Button>
+              </>
+            )}
             <Button
               size="xs"
               variant="subtle"
@@ -482,7 +488,7 @@ export const FilaEnvio = memo(function FilaEnvio({
             )}
           </Flex>
 
-          {categorias.length > 0 && (
+          {podeCategorizar && categorias.length > 0 && (
             <HStack gap={1.5} flexWrap="wrap">
               <Text as="span" fontSize="11px" color="fg.subtle">
                 Atalho:
@@ -519,6 +525,7 @@ export const FilaEnvio = memo(function FilaEnvio({
               item={item}
               selecionado={selecionados.has(item.id)}
               categorias={categorias}
+              podeCategorizar={podeCategorizar}
               onAlternarSelecao={alternarSelecao}
               onMudarCategoria={onAtualizarCategoriaItem}
               onMudarData={(id, data) => onDefinirDatas({ [id]: data })}

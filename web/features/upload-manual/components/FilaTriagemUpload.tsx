@@ -37,6 +37,7 @@ export interface FilaTriagemUploadProps {
   itens: MediaItem[]
   carregando: boolean
   categorias: Array<{ uuid: string; nome: string }>
+  podeCategorizar?: boolean
   selecionados: string[]
   onToggleSelect: (uuid: string) => void
   onToggleSelectAll: () => void
@@ -62,6 +63,7 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
   itens,
   carregando,
   categorias,
+  podeCategorizar = true,
   selecionados,
   onToggleSelect,
   onToggleSelectAll,
@@ -127,7 +129,7 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
         return
       }
 
-      if (selecionados.length > 0 && /^[1-9]$/.test(e.key)) {
+      if (podeCategorizar && selecionados.length > 0 && /^[1-9]$/.test(e.key)) {
         const index = Number(e.key) - 1
         const categoriaAlvo = categorias[index]
         if (categoriaAlvo) {
@@ -139,7 +141,7 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selecionados, categorias, onCategorizarEmLote, onToggleSelectAll])
+  }, [podeCategorizar, selecionados, categorias, onCategorizarEmLote, onToggleSelectAll])
 
   const handleConfirmarCategorizarLote = () => {
     if (!categoriaLoteId) return
@@ -148,12 +150,17 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
     setCategoriaLoteId('')
   }
 
-  const abasFiltro = [
-    { value: 'todos', label: 'Todas' },
-    { value: 'sem_categoria', label: 'Sem Categoria' },
-    { value: 'classificado', label: 'Classificadas' },
-    { value: 'erro', label: 'Com Erro' },
-  ]
+  const abasFiltro = podeCategorizar
+    ? [
+        { value: 'todos', label: 'Todas' },
+        { value: 'sem_categoria', label: 'Sem Categoria' },
+        { value: 'classificado', label: 'Classificadas' },
+        { value: 'erro', label: 'Com Erro' },
+      ]
+    : [
+        { value: 'todos', label: 'Todas' },
+        { value: 'erro', label: 'Com Erro' },
+      ]
 
   return (
     <VStack w="full" gap={5}>
@@ -189,26 +196,28 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
         </HStack>
 
         <HStack gap={2} flexWrap="wrap" justify={{ base: 'stretch', md: 'flex-end' }}>
-          <NativeSelect.Root size="sm" w={{ base: 'full', sm: '180px' }}>
-            <NativeSelect.Field
-              value={filtroCategoria}
-              onChange={(e) => setFiltroCategoria(e.target.value)}
-              bg="bg.muted"
-              borderColor="border.subtle"
-              borderRadius="8px"
-              fontSize="xs"
-              h={8}
-            >
-              <option value="">Todas as Categorias</option>
-              <option value="sem_categoria">Apenas Sem Categoria</option>
-              {categorias.map((cat) => (
-                <option key={cat.uuid} value={cat.uuid}>
-                  {cat.nome}
-                </option>
-              ))}
-            </NativeSelect.Field>
-            <NativeSelect.Indicator />
-          </NativeSelect.Root>
+          {podeCategorizar && (
+            <NativeSelect.Root size="sm" w={{ base: 'full', sm: '180px' }}>
+              <NativeSelect.Field
+                value={filtroCategoria}
+                onChange={(e) => setFiltroCategoria(e.target.value)}
+                bg="bg.muted"
+                borderColor="border.subtle"
+                borderRadius="8px"
+                fontSize="xs"
+                h={8}
+              >
+                <option value="">Todas as Categorias</option>
+                <option value="sem_categoria">Apenas Sem Categoria</option>
+                {categorias.map((cat) => (
+                  <option key={cat.uuid} value={cat.uuid}>
+                    {cat.nome}
+                  </option>
+                ))}
+              </NativeSelect.Field>
+              <NativeSelect.Indicator />
+            </NativeSelect.Root>
+          )}
 
           <NativeSelect.Root size="sm" w={{ base: 'full', sm: '130px' }}>
             <NativeSelect.Field
@@ -447,6 +456,7 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
               key={item.uuid}
               item={item}
               categorias={categorias}
+              podeCategorizar={podeCategorizar}
               selecionado={selecionados.includes(item.uuid)}
               onToggleSelect={onToggleSelect}
               onClassificar={onClassificarIndividual}
@@ -458,10 +468,10 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
           ))}
         </Grid>
       ) : (
-        /* Visualização em Tabela Compacta */
         <TabelaTriagemUpload
           itens={itensFiltrados}
           categorias={categorias}
+          podeCategorizar={podeCategorizar}
           selecionados={selecionados}
           onToggleSelect={onToggleSelect}
           onToggleSelectAll={onToggleSelectAll}
@@ -489,6 +499,7 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
         aberto={Boolean(itemVisualizar)}
         item={itemVisualizar}
         categorias={categorias}
+        podeCategorizar={podeCategorizar}
         onFechar={() => setItemVisualizar(null)}
         onClassificar={onClassificarIndividual}
         onForcarGoogleFotos={onForcarGoogleFotos}
@@ -528,60 +539,64 @@ export const FilaTriagemUpload = memo(function FilaTriagemUpload({
                 </Text>
               </HStack>
 
-              <HStack gap={1.5} flexWrap="wrap" justify="center">
-                <Text
-                  as="span"
-                  fontSize="11px"
-                  color="fg.subtle"
-                  fontWeight="medium"
-                  display={{ base: 'none', lg: 'inline' }}
-                >
-                  Atribuir:
-                </Text>
-                {categorias.slice(0, 4).map((cat, idx) => (
-                  <Button
-                    key={cat.uuid}
-                    size="xs"
-                    variant="subtle"
-                    colorPalette="brand"
-                    onClick={() => onCategorizarEmLote(cat.uuid)}
-                    borderRadius="full"
-                    fontWeight="bold"
-                    h={7}
-                    px={2}
-                    title={`Atalho rápido: Pressione a tecla [${idx + 1}]`}
+              {podeCategorizar && (
+                <HStack gap={1.5} flexWrap="wrap" justify="center">
+                  <Text
+                    as="span"
+                    fontSize="11px"
+                    color="fg.subtle"
+                    fontWeight="medium"
+                    display={{ base: 'none', lg: 'inline' }}
                   >
-                    <HStack gap={1}>
-                      <Badge
-                        size="xs"
-                        variant="solid"
-                        colorPalette="brand"
-                        px={1}
-                        py={0}
-                        fontSize="9px"
-                        lineHeight="normal"
-                      >
-                        {idx + 1}
-                      </Badge>
-                      <Text as="span">{cat.nome}</Text>
-                    </HStack>
-                  </Button>
-                ))}
-              </HStack>
+                    Atribuir:
+                  </Text>
+                  {categorias.slice(0, 4).map((cat, idx) => (
+                    <Button
+                      key={cat.uuid}
+                      size="xs"
+                      variant="subtle"
+                      colorPalette="brand"
+                      onClick={() => onCategorizarEmLote(cat.uuid)}
+                      borderRadius="full"
+                      fontWeight="bold"
+                      h={7}
+                      px={2}
+                      title={`Atalho rápido: Pressione a tecla [${idx + 1}]`}
+                    >
+                      <HStack gap={1}>
+                        <Badge
+                          size="xs"
+                          variant="solid"
+                          colorPalette="brand"
+                          px={1}
+                          py={0}
+                          fontSize="9px"
+                          lineHeight="normal"
+                        >
+                          {idx + 1}
+                        </Badge>
+                        <Text as="span">{cat.nome}</Text>
+                      </HStack>
+                    </Button>
+                  ))}
+                </HStack>
+              )}
 
               <HStack gap={2} justify={{ base: 'flex-end', md: 'flex-start' }}>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setModalCategorizarAberto(true)}
-                  fontWeight="semibold"
-                  borderRadius="8px"
-                  h={8}
-                  fontSize="xs"
-                >
-                  <FolderPlus size={13} style={{ marginRight: '5px' }} />
-                  <Text as="span">Mais...</Text>
-                </Button>
+                {podeCategorizar && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setModalCategorizarAberto(true)}
+                    fontWeight="semibold"
+                    borderRadius="8px"
+                    h={8}
+                    fontSize="xs"
+                  >
+                    <FolderPlus size={13} style={{ marginRight: '5px' }} />
+                    <Text as="span">Mais...</Text>
+                  </Button>
+                )}
 
                 {onDistribuirHorarios && (
                   <Button

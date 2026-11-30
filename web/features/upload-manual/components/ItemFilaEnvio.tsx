@@ -43,6 +43,7 @@ interface ItemFilaEnvioProps {
   item: ArquivoFilaUpload
   selecionado: boolean
   categorias: Array<{ uuid: string; nome: string }>
+  podeCategorizar?: boolean
   onAlternarSelecao: (id: string, comShift?: boolean) => void
   onMudarCategoria: (id: string, categoriaId: string | null) => void
   onMudarData: (id: string, data: string) => void
@@ -207,6 +208,7 @@ export const ItemFilaEnvio = memo(function ItemFilaEnvio({
   item,
   selecionado,
   categorias,
+  podeCategorizar = true,
   onAlternarSelecao,
   onMudarCategoria,
   onMudarData,
@@ -308,25 +310,27 @@ export const ItemFilaEnvio = memo(function ItemFilaEnvio({
         </HStack>
 
         <HStack gap={2} flexShrink={0} justify="flex-end" flexWrap="wrap">
-          <NativeSelect.Root size="xs" w="36" disabled={!podeEnviar(item)}>
-            <NativeSelect.Field
-              value={item.categoriaId ?? ''}
-              onChange={(e) => onMudarCategoria(item.id, e.target.value || null)}
-              bg="bg.muted"
-              borderColor="border.subtle"
-              borderRadius="8px"
-              fontSize="11px"
-              h="28px"
-            >
-              <option value="">Sem categoria</option>
-              {categorias.map((cat) => (
-                <option key={cat.uuid} value={cat.uuid}>
-                  {cat.nome}
-                </option>
-              ))}
-            </NativeSelect.Field>
-            <NativeSelect.Indicator />
-          </NativeSelect.Root>
+          {podeCategorizar && (
+            <NativeSelect.Root size="xs" w="36" disabled={!podeEnviar(item)}>
+              <NativeSelect.Field
+                value={item.categoriaId ?? ''}
+                onChange={(e) => onMudarCategoria(item.id, e.target.value || null)}
+                bg="bg.muted"
+                borderColor="border.subtle"
+                borderRadius="8px"
+                fontSize="11px"
+                h="28px"
+              >
+                <option value="">Sem categoria</option>
+                {categorias.map((cat) => (
+                  <option key={cat.uuid} value={cat.uuid}>
+                    {cat.nome}
+                  </option>
+                ))}
+              </NativeSelect.Field>
+              <NativeSelect.Indicator />
+            </NativeSelect.Root>
+          )}
 
           <SeloStatus item={item} />
 

@@ -32,6 +32,13 @@ final class ResolverPermissaoPorRotaService
         ['prefixo' => '/api/v1/upload-manual', 'funcionalidades' => [FuncionalidadeSistema::UploadManual]],
         ['prefixo' => '/api/v1/google-fotos', 'funcionalidades' => [FuncionalidadeSistema::GoogleFotos]],
         [
+            'prefixo' => '/api/v1/categorias',
+            'funcionalidades' => [
+                FuncionalidadeSistema::CentralMidias,
+                FuncionalidadeSistema::GoogleFotos,
+            ],
+        ],
+        [
             'prefixo' => '/api/v1/media-itens',
             'funcionalidades' => [
                 FuncionalidadeSistema::CentralMidias,
@@ -61,7 +68,6 @@ final class ResolverPermissaoPorRotaService
         '/api/v1/youtube-music/extensao',
         '/api/v1/notificacoes',
         '/api/v1/sync',
-        '/api/v1/categorias',
     ];
 
     public function usuarioTemAcesso(Usuario $usuario, string $caminho): bool

@@ -1,5 +1,8 @@
 import type { CategoriaOpcao } from '@/features/downloads-video/types'
-import { usuarioPossuiPermissao } from '@/shared/utils/funcionalidadesSistema'
+import {
+  usuarioPodeCategorizar,
+  usuarioPossuiPermissao,
+} from '@/shared/utils/funcionalidadesSistema'
 import { useAuthStore } from '@/stores'
 import {
   Badge,
@@ -104,6 +107,7 @@ function FormularioSalvarEdicao({
 }: FormularioSalvarEdicaoProps) {
   const usuario = useAuthStore((s) => s.usuario)
   const podeGoogleFotos = usuarioPossuiPermissao(usuario, 'google_fotos')
+  const podeCategorizar = usuarioPodeCategorizar(usuario)
   const [tituloProjeto, setTituloProjeto] = useState(tituloSugerido)
   const [salvarNoHistorico, setSalvarNoHistorico] = useState(true)
   const [salvarComoNovoProjeto, setSalvarComoNovoProjeto] = useState(false)
@@ -113,14 +117,18 @@ function FormularioSalvarEdicao({
   const categoriasOrdenadas = ordenarCategoriasParaEdicao(categorias)
   const categoriaEscolhida = categorias.find((categoria) => categoria.uuid === categoriaId)
   const enviaAoGoogleFotos =
-    enviarParaCentralMidias && podeGoogleFotos && Boolean(categoriaEscolhida?.googlePhotosAlbumId)
-  const podeConfirmar = (salvarNoHistorico || enviarParaCentralMidias) && !salvando
+    podeCategorizar &&
+    enviarParaCentralMidias &&
+    podeGoogleFotos &&
+    Boolean(categoriaEscolhida?.googlePhotosAlbumId)
+  const enviarMidiaAtivo = podeCategorizar && enviarParaCentralMidias
+  const podeConfirmar = (salvarNoHistorico || enviarMidiaAtivo) && !salvando
 
   function rotuloBotao(): string {
     if (enviaAoGoogleFotos) {
       return salvarNoHistorico ? 'Salvar e enviar ao Google Fotos' : 'Enviar ao Google Fotos'
     }
-    if (salvarNoHistorico && enviarParaCentralMidias) {
+    if (salvarNoHistorico && enviarMidiaAtivo) {
       return 'Salvar projeto e mídia'
     }
     if (salvarNoHistorico) {
@@ -138,8 +146,8 @@ function FormularioSalvarEdicao({
       nomeArquivo: tituloFinal || nomeSugerido,
       salvarNoHistorico,
       salvarComoNovoProjeto,
-      enviarParaCentralMidias,
-      categoriaId: categoriaId || null,
+      enviarParaCentralMidias: enviarMidiaAtivo,
+      categoriaId: podeCategorizar ? categoriaId || null : null,
     })
   }
 
@@ -218,81 +226,83 @@ function FormularioSalvarEdicao({
             )}
           </VStack>
 
-          <VStack
-            gap={3}
-            align="stretch"
-            p={3}
-            borderRadius="xl"
-            borderWidth="1px"
-            borderColor={enviarParaCentralMidias ? 'cirqueira.brand.500/40' : 'border.subtle'}
-            bg={enviarParaCentralMidias ? 'cirqueira.brand.500/5' : 'transparent'}
-          >
-            <Switch.Root
-              size="sm"
-              colorPalette="brand"
-              checked={enviarParaCentralMidias}
-              onCheckedChange={({ checked }) => setEnviarParaCentralMidias(checked)}
+          {podeCategorizar && (
+            <VStack
+              gap={3}
+              align="stretch"
+              p={3}
+              borderRadius="xl"
+              borderWidth="1px"
+              borderColor={enviarParaCentralMidias ? 'cirqueira.brand.500/40' : 'border.subtle'}
+              bg={enviarParaCentralMidias ? 'cirqueira.brand.500/5' : 'transparent'}
             >
-              <Switch.HiddenInput />
-              <Switch.Control />
-              <VStack gap={0} align="start">
-                <HStack gap={1.5}>
-                  <Images size={14} />
-                  <Switch.Label fontSize="sm" fontWeight="medium" color="fg">
-                    {podeGoogleFotos
-                      ? 'Exportar para Central de Mídias / Google Fotos'
-                      : 'Exportar imagem final para Central de Mídias'}
-                  </Switch.Label>
-                </HStack>
-                <Text fontSize="xs" color="fg.subtle">
-                  Salva a imagem final achatada em PNG na galeria do CirqueiraX.
-                </Text>
-              </VStack>
-            </Switch.Root>
-
-            {enviarParaCentralMidias && (
-              <VStack gap={1.5} align="stretch">
-                <Text fontSize="xs" color="fg.muted" fontWeight="medium">
-                  Categoria
-                </Text>
-                <VStack
-                  gap={0.5}
-                  align="stretch"
-                  maxH="200px"
-                  overflowY="auto"
-                  borderWidth="1px"
-                  borderColor="border.subtle"
-                  borderRadius="lg"
-                  bg="bg.panel"
-                  p={1}
-                >
-                  <OpcaoCategoria
-                    nome="Sem categoria"
-                    descricao="Só salva. Você categoriza depois."
-                    selecionada={categoriaId === VALOR_SEM_CATEGORIA}
-                    onSelecionar={() => setCategoriaId(VALOR_SEM_CATEGORIA)}
-                  />
-                  {categoriasOrdenadas.map((categoria) => (
-                    <OpcaoCategoria
-                      key={categoria.uuid}
-                      nome={categoria.nome}
-                      temAlbumGoogleFotos={
-                        podeGoogleFotos && Boolean(categoria.googlePhotosAlbumId)
-                      }
-                      selecionada={categoriaId === categoria.uuid}
-                      onSelecionar={() => setCategoriaId(categoria.uuid)}
-                    />
-                  ))}
-                </VStack>
-                {mantemDataOriginal && (
-                  <HStack gap={2} fontSize="xs" color="fg.subtle">
-                    <CalendarClock size={14} />
-                    <Text>A cópia exportada mantém a data e a hora da imagem original.</Text>
+              <Switch.Root
+                size="sm"
+                colorPalette="brand"
+                checked={enviarParaCentralMidias}
+                onCheckedChange={({ checked }) => setEnviarParaCentralMidias(checked)}
+              >
+                <Switch.HiddenInput />
+                <Switch.Control />
+                <VStack gap={0} align="start">
+                  <HStack gap={1.5}>
+                    <Images size={14} />
+                    <Switch.Label fontSize="sm" fontWeight="medium" color="fg">
+                      {podeGoogleFotos
+                        ? 'Exportar para Central de Mídias / Google Fotos'
+                        : 'Exportar imagem final para Central de Mídias'}
+                    </Switch.Label>
                   </HStack>
-                )}
-              </VStack>
-            )}
-          </VStack>
+                  <Text fontSize="xs" color="fg.subtle">
+                    Salva a imagem final achatada em PNG na galeria do CirqueiraX.
+                  </Text>
+                </VStack>
+              </Switch.Root>
+
+              {enviarParaCentralMidias && (
+                <VStack gap={1.5} align="stretch">
+                  <Text fontSize="xs" color="fg.muted" fontWeight="medium">
+                    Categoria
+                  </Text>
+                  <VStack
+                    gap={0.5}
+                    align="stretch"
+                    maxH="200px"
+                    overflowY="auto"
+                    borderWidth="1px"
+                    borderColor="border.subtle"
+                    borderRadius="lg"
+                    bg="bg.panel"
+                    p={1}
+                  >
+                    <OpcaoCategoria
+                      nome="Sem categoria"
+                      descricao="Só salva. Você categoriza depois."
+                      selecionada={categoriaId === VALOR_SEM_CATEGORIA}
+                      onSelecionar={() => setCategoriaId(VALOR_SEM_CATEGORIA)}
+                    />
+                    {categoriasOrdenadas.map((categoria) => (
+                      <OpcaoCategoria
+                        key={categoria.uuid}
+                        nome={categoria.nome}
+                        temAlbumGoogleFotos={
+                          podeGoogleFotos && Boolean(categoria.googlePhotosAlbumId)
+                        }
+                        selecionada={categoriaId === categoria.uuid}
+                        onSelecionar={() => setCategoriaId(categoria.uuid)}
+                      />
+                    ))}
+                  </VStack>
+                  {mantemDataOriginal && (
+                    <HStack gap={2} fontSize="xs" color="fg.subtle">
+                      <CalendarClock size={14} />
+                      <Text>A cópia exportada mantém a data e a hora da imagem original.</Text>
+                    </HStack>
+                  )}
+                </VStack>
+              )}
+            </VStack>
+          )}
 
           <HStack
             justify="flex-end"

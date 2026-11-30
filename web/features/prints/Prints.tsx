@@ -1,3 +1,6 @@
+import { useSEO } from '@/shared/hooks'
+import { usuarioPodeCategorizar } from '@/shared/utils/funcionalidadesSistema'
+import { useAuthStore } from '@/stores'
 import {
   Badge,
   Box,
@@ -31,7 +34,6 @@ import { GridPrints } from './components/GridPrints'
 import { ModalCategorizarPrint } from './components/ModalCategorizarPrint'
 import { ModalVisualizarPrint } from './components/ModalVisualizarPrint'
 import { TabelaPrints } from './components/TabelaPrints'
-import { useSEO } from '@/shared/hooks'
 import {
   useApagarLotePrints,
   useApagarPrint,
@@ -45,9 +47,13 @@ import type { FiltrosPrints, MediaItem } from './types'
 export default function Prints() {
   useSEO({
     title: 'Galeria de Prints',
-    description: 'Gestão e sincronização rápida de capturas de tela e prints de dispositivos sincronizados.',
+    description:
+      'Gestão e sincronização rápida de capturas de tela e prints de dispositivos sincronizados.',
     keywords: 'prints, screenshots, capturas de tela, cirqueirax',
   })
+
+  const usuario = useAuthStore((s) => s.usuario)
+  const podeCategorizar = usuarioPodeCategorizar(usuario)
 
   const [pagina, setPagina] = useState(1)
   const [busca, setBusca] = useState('')
@@ -245,29 +251,31 @@ export default function Prints() {
               </Box>
             </Box>
 
-            <Box w={{ base: 'full', sm: '44' }}>
-              <NativeSelect.Root size="sm" w="full">
-                <NativeSelect.Field
-                  value={categoriaFiltro}
-                  onChange={(e) => {
-                    setCategoriaFiltro(e.target.value)
-                    setPagina(1)
-                  }}
-                  bg="bg.muted"
-                  borderColor="border.subtle"
-                  borderRadius="8px"
-                  fontSize="xs"
-                >
-                  <option value="">Todas as categorias</option>
-                  {categorias.map((cat) => (
-                    <option key={cat.uuid} value={cat.uuid}>
-                      {cat.nome}
-                    </option>
-                  ))}
-                </NativeSelect.Field>
-                <NativeSelect.Indicator />
-              </NativeSelect.Root>
-            </Box>
+            {podeCategorizar && (
+              <Box w={{ base: 'full', sm: '44' }}>
+                <NativeSelect.Root size="sm" w="full">
+                  <NativeSelect.Field
+                    value={categoriaFiltro}
+                    onChange={(e) => {
+                      setCategoriaFiltro(e.target.value)
+                      setPagina(1)
+                    }}
+                    bg="bg.muted"
+                    borderColor="border.subtle"
+                    borderRadius="8px"
+                    fontSize="xs"
+                  >
+                    <option value="">Todas as categorias</option>
+                    {categorias.map((cat) => (
+                      <option key={cat.uuid} value={cat.uuid}>
+                        {cat.nome}
+                      </option>
+                    ))}
+                  </NativeSelect.Field>
+                  <NativeSelect.Indicator />
+                </NativeSelect.Root>
+              </Box>
+            )}
 
             {filtrosAtivos && (
               <Button size="xs" variant="ghost" onClick={handleLimparFiltros} borderRadius="full">
@@ -323,18 +331,20 @@ export default function Prints() {
             </HStack>
 
             <HStack gap={2}>
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={() => {
-                  setItemCategorizarAlvo(null)
-                  setModalCategorizarAberto(true)
-                }}
-                borderRadius="full"
-              >
-                <FolderPlus size={13} />
-                <Text as="span">Categorizar</Text>
-              </Button>
+              {podeCategorizar && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  onClick={() => {
+                    setItemCategorizarAlvo(null)
+                    setModalCategorizarAberto(true)
+                  }}
+                  borderRadius="full"
+                >
+                  <FolderPlus size={13} />
+                  <Text as="span">Categorizar</Text>
+                </Button>
+              )}
 
               <Button
                 size="xs"
@@ -361,10 +371,14 @@ export default function Prints() {
               selecionados={selecionados}
               onToggleSelect={handleToggleSelect}
               onVisualizar={(it) => setItemVisualizar(it)}
-              onCategorizar={(it) => {
-                setItemCategorizarAlvo(it)
-                setModalCategorizarAberto(true)
-              }}
+              onCategorizar={
+                podeCategorizar
+                  ? (it) => {
+                      setItemCategorizarAlvo(it)
+                      setModalCategorizarAberto(true)
+                    }
+                  : undefined
+              }
               onApagar={(uuid) => {
                 setItemApagarAlvo(uuid)
                 setModalConfirmarApagar(true)
@@ -378,10 +392,14 @@ export default function Prints() {
               onToggleSelect={handleToggleSelect}
               onToggleSelectAll={handleToggleSelectAll}
               onVisualizar={(it) => setItemVisualizar(it)}
-              onCategorizar={(it) => {
-                setItemCategorizarAlvo(it)
-                setModalCategorizarAberto(true)
-              }}
+              onCategorizar={
+                podeCategorizar
+                  ? (it) => {
+                      setItemCategorizarAlvo(it)
+                      setModalCategorizarAberto(true)
+                    }
+                  : undefined
+              }
               onApagar={(uuid) => {
                 setItemApagarAlvo(uuid)
                 setModalConfirmarApagar(true)
@@ -427,10 +445,14 @@ export default function Prints() {
         item={itemVisualizar}
         aberto={Boolean(itemVisualizar)}
         onFechar={() => setItemVisualizar(null)}
-        onCategorizar={(it) => {
-          setItemCategorizarAlvo(it)
-          setModalCategorizarAberto(true)
-        }}
+        onCategorizar={
+          podeCategorizar
+            ? (it) => {
+                setItemCategorizarAlvo(it)
+                setModalCategorizarAberto(true)
+              }
+            : undefined
+        }
       />
 
       <ModalCategorizarPrint
@@ -456,42 +478,42 @@ export default function Prints() {
         <Portal>
           <Dialog.Backdrop bg="rgba(0, 0, 0, 0.75)" />
           <Dialog.Positioner>
-          <Dialog.Content
-            borderRadius="8px"
-            bg="bg.panel"
-            borderWidth="1px"
-            borderColor="border.subtle"
-          >
-            <Dialog.Header p={4}>
-              <Dialog.Title fontSize="md" fontWeight="bold">
-                Excluir {itemApagarAlvo ? 'Print' : `${selecionados.length} Prints`}?
-              </Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body p={4}>
-              <Text fontSize="sm" color="fg.subtle">
-                Esta ação removerá permanentemente os prints selecionados do servidor e do banco de
-                dados.
-              </Text>
-            </Dialog.Body>
-            <Dialog.Footer p={4}>
-              <HStack gap={2} justify="flex-end">
-                <Button size="sm" variant="ghost" onClick={() => setModalConfirmarApagar(false)}>
-                  Cancelar
-                </Button>
-                <Button
-                  size="sm"
-                  colorPalette="red"
-                  onClick={handleConfirmarApagar}
-                  disabled={pendenteApagarLote}
-                >
-                  Excluir Definitivamente
-                </Button>
-              </HStack>
-            </Dialog.Footer>
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
+            <Dialog.Content
+              borderRadius="8px"
+              bg="bg.panel"
+              borderWidth="1px"
+              borderColor="border.subtle"
+            >
+              <Dialog.Header p={4}>
+                <Dialog.Title fontSize="md" fontWeight="bold">
+                  Excluir {itemApagarAlvo ? 'Print' : `${selecionados.length} Prints`}?
+                </Dialog.Title>
+              </Dialog.Header>
+              <Dialog.Body p={4}>
+                <Text fontSize="sm" color="fg.subtle">
+                  Esta ação removerá permanentemente os prints selecionados do servidor e do banco
+                  de dados.
+                </Text>
+              </Dialog.Body>
+              <Dialog.Footer p={4}>
+                <HStack gap={2} justify="flex-end">
+                  <Button size="sm" variant="ghost" onClick={() => setModalConfirmarApagar(false)}>
+                    Cancelar
+                  </Button>
+                  <Button
+                    size="sm"
+                    colorPalette="red"
+                    onClick={handleConfirmarApagar}
+                    disabled={pendenteApagarLote}
+                  >
+                    Excluir Definitivamente
+                  </Button>
+                </HStack>
+              </Dialog.Footer>
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Portal>
+      </Dialog.Root>
     </Box>
   )
 }

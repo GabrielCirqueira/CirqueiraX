@@ -146,9 +146,18 @@ export const TabelaPrints = memo(function TabelaPrints({
             <Box as="th" p={3.5} fontSize="xs" fontWeight="bold" color="fg.subtle" textAlign="left">
               Data & Hora
             </Box>
-            <Box as="th" p={3.5} fontSize="xs" fontWeight="bold" color="fg.subtle" textAlign="left">
-              Categoria
-            </Box>
+            {onCategorizar && (
+              <Box
+                as="th"
+                p={3.5}
+                fontSize="xs"
+                fontWeight="bold"
+                color="fg.subtle"
+                textAlign="left"
+              >
+                Categoria
+              </Box>
+            )}
             <Box
               as="th"
               p={3.5}
@@ -286,22 +295,24 @@ export const TabelaPrints = memo(function TabelaPrints({
                   </VStack>
                 </Box>
 
-                <Box as="td" p={3.5} verticalAlign="middle">
-                  {item.categoria?.nome ? (
-                    <Badge size="xs" variant="subtle" colorPalette="brand">
-                      <HStack gap={1}>
-                        <Folder size={11} />
-                        <Text as="span" maxW="28" truncate>
-                          {item.categoria.nome}
-                        </Text>
-                      </HStack>
-                    </Badge>
-                  ) : (
-                    <Badge size="xs" variant="subtle" colorPalette="gray">
-                      Print Pessoal
-                    </Badge>
-                  )}
-                </Box>
+                {onCategorizar && (
+                  <Box as="td" p={3.5} verticalAlign="middle">
+                    {item.categoria?.nome ? (
+                      <Badge size="xs" variant="subtle" colorPalette="brand">
+                        <HStack gap={1}>
+                          <Folder size={11} />
+                          <Text as="span" maxW="28" truncate>
+                            {item.categoria.nome}
+                          </Text>
+                        </HStack>
+                      </Badge>
+                    ) : (
+                      <Badge size="xs" variant="subtle" colorPalette="gray">
+                        Print Pessoal
+                      </Badge>
+                    )}
+                  </Box>
+                )}
 
                 <Box as="td" p={3.5} verticalAlign="middle" textAlign="right">
                   <HStack gap={1} justify="flex-end">

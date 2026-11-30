@@ -1,4 +1,6 @@
 import { addToast } from '@/shared/components/ui/toaster'
+import { usuarioPodeCategorizar } from '@/shared/utils/funcionalidadesSistema'
+import { useAuthStore } from '@/stores'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   apagarLotePrints,
@@ -17,9 +19,13 @@ export const PRINTS_QUERY_KEYS = {
 }
 
 export function useCategorias() {
+  const usuario = useAuthStore((s) => s.usuario)
+  const podeCategorizar = usuarioPodeCategorizar(usuario)
+
   return useQuery({
     queryKey: PRINTS_QUERY_KEYS.categorias,
     queryFn: () => listarCategorias(),
+    enabled: podeCategorizar,
     staleTime: 1000 * 60 * 5,
   })
 }
@@ -31,7 +37,9 @@ export function usePrints(filtros: FiltrosPrints = {}) {
     staleTime: 1000 * 30,
     refetchInterval: (query) => {
       const temItensProcessando = query.state.data?.data?.some((item) =>
-        ['recebido', 'classificado', 'distribuido_local', 'enviando_google_fotos'].includes(item.status)
+        ['recebido', 'classificado', 'distribuido_local', 'enviando_google_fotos'].includes(
+          item.status
+        )
       )
       return temItensProcessando ? 5000 : false
     },

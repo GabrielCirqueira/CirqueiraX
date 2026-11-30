@@ -16,8 +16,8 @@ export interface BarraAcoesEmLoteProps {
   selecionados: string[]
   onLimparSelecao: () => void
   onDistribuirHorariosLote?: () => void
-  onCategorizarLote: () => void
-  onRemoverCategoriaLote: () => void
+  onCategorizarLote?: () => void
+  onRemoverCategoriaLote?: () => void
   onRebaixarLote: () => void
   onApagarLote: () => void
   onBaixarZip?: () => void
@@ -125,46 +125,50 @@ export const BarraAcoesEmLote = memo(function BarraAcoesEmLote({
               </Button>
             )}
 
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={processando}
-              onClick={onCategorizarLote}
-              borderRadius="full"
-              whiteSpace="nowrap"
-              flexShrink={0}
-            >
-              {processando ? (
-                <Loader2
-                  size={14}
-                  style={{ animation: 'spin 1s linear infinite', marginRight: '6px' }}
-                />
-              ) : (
-                <Box as="span" color="cirqueira.purple.500" display="inline-flex" mr={1.5}>
-                  <FolderPlus size={14} color="currentColor" />
-                </Box>
-              )}
-              <Text as="span" whiteSpace="nowrap">
-                Categorizar
-              </Text>
-            </Button>
+            {onCategorizarLote && (
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={processando}
+                onClick={onCategorizarLote}
+                borderRadius="full"
+                whiteSpace="nowrap"
+                flexShrink={0}
+              >
+                {processando ? (
+                  <Loader2
+                    size={14}
+                    style={{ animation: 'spin 1s linear infinite', marginRight: '6px' }}
+                  />
+                ) : (
+                  <Box as="span" color="cirqueira.purple.500" display="inline-flex" mr={1.5}>
+                    <FolderPlus size={14} color="currentColor" />
+                  </Box>
+                )}
+                <Text as="span" whiteSpace="nowrap">
+                  Categorizar
+                </Text>
+              </Button>
+            )}
 
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={processando}
-              onClick={onRemoverCategoriaLote}
-              borderRadius="full"
-              whiteSpace="nowrap"
-              flexShrink={0}
-            >
-              <Box as="span" color="cirqueira.amber.500" display="inline-flex" mr={1.5}>
-                <FolderMinus size={14} color="currentColor" />
-              </Box>
-              <Text as="span" whiteSpace="nowrap">
-                Remover categoria
-              </Text>
-            </Button>
+            {onRemoverCategoriaLote && (
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={processando}
+                onClick={onRemoverCategoriaLote}
+                borderRadius="full"
+                whiteSpace="nowrap"
+                flexShrink={0}
+              >
+                <Box as="span" color="cirqueira.amber.500" display="inline-flex" mr={1.5}>
+                  <FolderMinus size={14} color="currentColor" />
+                </Box>
+                <Text as="span" whiteSpace="nowrap">
+                  Remover categoria
+                </Text>
+              </Button>
+            )}
 
             <Button
               size="sm"

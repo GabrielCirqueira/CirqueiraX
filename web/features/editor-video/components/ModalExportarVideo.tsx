@@ -1,6 +1,9 @@
 import type { CategoriaOpcao } from '@/features/downloads-video/types'
 import { ordenarCategoriasParaEdicao } from '@/features/editor-imagem/utils/categoriasEdicao'
-import { usuarioPossuiPermissao } from '@/shared/utils/funcionalidadesSistema'
+import {
+  usuarioPodeCategorizar,
+  usuarioPossuiPermissao,
+} from '@/shared/utils/funcionalidadesSistema'
 import { useAuthStore } from '@/stores'
 import {
   Badge,
@@ -134,6 +137,8 @@ function ConteudoModalExportarVideo({
   const navigate = useNavigate()
   const usuario = useAuthStore((s) => s.usuario)
   const podeGoogleFotos = usuarioPossuiPermissao(usuario, 'google_fotos')
+  const podeCentralMidias = usuarioPossuiPermissao(usuario, 'central_midias')
+  const podeCategorizar = usuarioPodeCategorizar(usuario)
 
   const [nomeBase, setNomeBase] = useState(() => sugerirNomeBaseVideo(origem.nome))
   const [dataCaptura, setDataCaptura] = useState(() => origem.dataSugeridaIso)
@@ -142,7 +147,8 @@ function ConteudoModalExportarVideo({
 
   const categoriasOrdenadas = ordenarCategoriasParaEdicao(categorias)
   const categoriaEscolhida = categorias.find((item) => item.uuid === categoriaId)
-  const enviaAoGoogleFotos = podeGoogleFotos && Boolean(categoriaEscolhida?.googlePhotosAlbumId)
+  const enviaAoGoogleFotos =
+    podeCategorizar && podeGoogleFotos && Boolean(categoriaEscolhida?.googlePhotosAlbumId)
 
   const renderizando = sessaoAtiva?.status === 'na_fila' || sessaoAtiva?.status === 'renderizando'
   const concluido = sessaoAtiva?.status === 'concluido' && sessaoAtiva.midiasGeradas.length > 0
@@ -170,7 +176,7 @@ function ConteudoModalExportarVideo({
     onExportar({
       modo,
       nomeBase: nomeBase.trim() || sugerirNomeBaseVideo(origem.nome),
-      categoriaId: categoriaId || null,
+      categoriaId: podeCategorizar ? categoriaId || null : null,
       dataCaptura,
       intervaloMinutosClipes: Math.max(0, Math.min(1440, intervaloMinutos)),
     })
@@ -209,7 +215,9 @@ function ConteudoModalExportarVideo({
                     : `${sessaoAtiva.midiasGeradas.length} clipes salvos na sua biblioteca!`}
                 </Text>
                 <Text fontSize="xs" color="fg.muted">
-                  Formato MP4 (H.264 + AAC), pronto para WhatsApp, celular e Google Fotos.
+                  {podeGoogleFotos
+                    ? 'Formato MP4 (H.264 + AAC), pronto para WhatsApp, celular e Google Fotos.'
+                    : 'Formato MP4 (H.264 + AAC), pronto para WhatsApp e celular.'}
                 </Text>
               </VStack>
             </HStack>
@@ -266,18 +274,20 @@ function ConteudoModalExportarVideo({
               borderTopWidth="1px"
               borderColor="border.subtle"
             >
-              <Button
-                size="sm"
-                variant="outline"
-                borderRadius="lg"
-                onClick={() => {
-                  onFechar()
-                  navigate('/central-midias')
-                }}
-              >
-                <ExternalLink size={14} />
-                Ver na Central de Mídias
-              </Button>
+              {podeCentralMidias && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  borderRadius="lg"
+                  onClick={() => {
+                    onFechar()
+                    navigate('/central-midias')
+                  }}
+                >
+                  <ExternalLink size={14} />
+                  Ver na Central de Mídias
+                </Button>
+              )}
               <Button size="sm" colorPalette="brand" borderRadius="lg" onClick={onFechar}>
                 Continuar editando
               </Button>
@@ -427,7 +437,9 @@ function ConteudoModalExportarVideo({
                 <HStack gap={1.5}>
                   <CalendarClock size={14} />
                   <Text fontSize="xs" fontWeight="medium" color="fg.muted">
-                    Data e horário (Google Fotos / Galeria)
+                    {podeGoogleFotos
+                      ? 'Data e horário (Google Fotos / Galeria)'
+                      : 'Data e horário do vídeo'}
                   </Text>
                 </HStack>
                 <HStack gap={1}>
@@ -486,37 +498,41 @@ function ConteudoModalExportarVideo({
               </SimpleGrid>
             </VStack>
 
-            <VStack gap={1.5} align="stretch">
-              <Text fontSize="xs" color="fg.muted" fontWeight="medium">
-                Categoria e destino
-              </Text>
-              <VStack
-                gap={0.5}
-                align="stretch"
-                maxH="200px"
-                overflowY="auto"
-                borderWidth="1px"
-                borderColor="border.subtle"
-                borderRadius="xl"
-                p={1}
-              >
-                <OpcaoCategoriaDestino
-                  nome="Sem categoria"
-                  descricao="Salva na biblioteca para categorizar depois."
-                  selecionada={categoriaId === VALOR_SEM_CATEGORIA}
-                  onSelecionar={() => setCategoriaId(VALOR_SEM_CATEGORIA)}
-                />
-                {categoriasOrdenadas.map((categoria) => (
+            {podeCategorizar && (
+              <VStack gap={1.5} align="stretch">
+                <Text fontSize="xs" color="fg.muted" fontWeight="medium">
+                  Categoria e destino
+                </Text>
+                <VStack
+                  gap={0.5}
+                  align="stretch"
+                  maxH="200px"
+                  overflowY="auto"
+                  borderWidth="1px"
+                  borderColor="border.subtle"
+                  borderRadius="xl"
+                  p={1}
+                >
                   <OpcaoCategoriaDestino
-                    key={categoria.uuid}
-                    nome={categoria.nome}
-                    temAlbumGoogleFotos={podeGoogleFotos && Boolean(categoria.googlePhotosAlbumId)}
-                    selecionada={categoriaId === categoria.uuid}
-                    onSelecionar={() => setCategoriaId(categoria.uuid)}
+                    nome="Sem categoria"
+                    descricao="Salva na biblioteca para categorizar depois."
+                    selecionada={categoriaId === VALOR_SEM_CATEGORIA}
+                    onSelecionar={() => setCategoriaId(VALOR_SEM_CATEGORIA)}
                   />
-                ))}
+                  {categoriasOrdenadas.map((categoria) => (
+                    <OpcaoCategoriaDestino
+                      key={categoria.uuid}
+                      nome={categoria.nome}
+                      temAlbumGoogleFotos={
+                        podeGoogleFotos && Boolean(categoria.googlePhotosAlbumId)
+                      }
+                      selecionada={categoriaId === categoria.uuid}
+                      onSelecionar={() => setCategoriaId(categoria.uuid)}
+                    />
+                  ))}
+                </VStack>
               </VStack>
-            </VStack>
+            )}
 
             <HStack
               justify="flex-end"

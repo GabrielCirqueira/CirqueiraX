@@ -42,6 +42,7 @@ export interface ModalVisualizarMidiaManualProps {
   aberto: boolean
   onFechar: () => void
   categorias: Array<{ uuid: string; nome: string }>
+  podeCategorizar?: boolean
   onClassificar: (uuid: string, categoriaId: string) => void
   onForcarGoogleFotos?: (item: MediaItem) => void
 }
@@ -51,6 +52,7 @@ export const ModalVisualizarMidiaManual = memo(function ModalVisualizarMidiaManu
   aberto,
   onFechar,
   categorias,
+  podeCategorizar = true,
   onClassificar,
   onForcarGoogleFotos,
 }: ModalVisualizarMidiaManualProps) {
@@ -194,30 +196,32 @@ export const ModalVisualizarMidiaManual = memo(function ModalVisualizarMidiaManu
                   </Badge>
                 )}
 
-                <HStack gap={2} align="center">
-                  <Text as="span" fontSize="xs" color="fg.subtle" fontWeight="medium">
-                    Categoria:
-                  </Text>
-                  <NativeSelect.Root size="sm" w="44">
-                    <NativeSelect.Field
-                      value={item.categoriaId ?? ''}
-                      onChange={(e) => onClassificar(item.uuid, e.target.value)}
-                      bg="bg.muted"
-                      borderColor="border.subtle"
-                      borderRadius="8px"
-                      fontSize="xs"
-                      h={7}
-                    >
-                      <option value="">Sem Categoria</option>
-                      {categorias.map((cat) => (
-                        <option key={cat.uuid} value={cat.uuid}>
-                          {cat.nome}
-                        </option>
-                      ))}
-                    </NativeSelect.Field>
-                    <NativeSelect.Indicator />
-                  </NativeSelect.Root>
-                </HStack>
+                {podeCategorizar && (
+                  <HStack gap={2} align="center">
+                    <Text as="span" fontSize="xs" color="fg.subtle" fontWeight="medium">
+                      Categoria:
+                    </Text>
+                    <NativeSelect.Root size="sm" w="44">
+                      <NativeSelect.Field
+                        value={item.categoriaId ?? ''}
+                        onChange={(e) => onClassificar(item.uuid, e.target.value)}
+                        bg="bg.muted"
+                        borderColor="border.subtle"
+                        borderRadius="8px"
+                        fontSize="xs"
+                        h={7}
+                      >
+                        <option value="">Sem Categoria</option>
+                        {categorias.map((cat) => (
+                          <option key={cat.uuid} value={cat.uuid}>
+                            {cat.nome}
+                          </option>
+                        ))}
+                      </NativeSelect.Field>
+                      <NativeSelect.Indicator />
+                    </NativeSelect.Root>
+                  </HStack>
+                )}
               </HStack>
 
               <HStack gap={2} justify={{ base: 'flex-end', sm: 'flex-start' }}>

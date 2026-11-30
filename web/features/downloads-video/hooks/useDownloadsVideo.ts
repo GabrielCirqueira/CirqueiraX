@@ -1,5 +1,8 @@
 import { addToast, toaster } from '@/shared/components/ui/toaster'
-import { usuarioPossuiPermissao } from '@/shared/utils/funcionalidadesSistema'
+import {
+  usuarioPodeCategorizar,
+  usuarioPossuiPermissao,
+} from '@/shared/utils/funcionalidadesSistema'
 import { useAuthStore } from '@/stores'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -32,9 +35,13 @@ import type {
 import { montarAvisoRemocaoCategoria } from '../utils/remocaoCategoria'
 
 export function useCategorias() {
+  const usuario = useAuthStore((s) => s.usuario)
+  const podeCategorizar = usuarioPodeCategorizar(usuario)
+
   return useQuery({
     queryKey: ['categorias'],
     queryFn: () => listarCategorias(),
+    enabled: podeCategorizar,
     staleTime: 1000 * 60 * 5,
   })
 }

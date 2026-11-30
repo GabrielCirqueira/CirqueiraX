@@ -3,6 +3,7 @@ import { useLocalStorageState, useSEO } from '@/shared/hooks'
 import { CHAVES_STORAGE } from '@/shared/utils'
 import {
   usuarioEhAdministrador,
+  usuarioPodeCategorizar,
   usuarioPossuiPermissao,
 } from '@/shared/utils/funcionalidadesSistema'
 import { useAuthStore } from '@/stores'
@@ -99,6 +100,7 @@ export default function DownloadsVideo() {
 
   const usuario = useAuthStore((s) => s.usuario)
   const podeGoogleFotos = usuarioPossuiPermissao(usuario, 'google_fotos')
+  const podeCategorizar = usuarioPodeCategorizar(usuario)
   const ehAdmin = usuarioEhAdministrador(usuario)
   const [acessoRedesAberto, setAcessoRedesAberto] = useState(false)
   const [preparandoZip, setPreparandoZip] = useState(false)
@@ -516,8 +518,9 @@ export default function DownloadsVideo() {
               </HStack>
             </HStack>
             <Text fontSize="xs" color="fg.subtle">
-              Downloads inteligentes com extração de metadados, corte e sincronização com Google
-              Fotos
+              {podeGoogleFotos
+                ? 'Downloads inteligentes com extração de metadados, corte e sincronização com Google Fotos'
+                : 'Downloads inteligentes com extração de metadados e corte de vídeos'}
             </Text>
           </VStack>
 
@@ -674,36 +677,38 @@ export default function DownloadsVideo() {
               )}
             </Box>
 
-            <Box w={{ base: 'full', sm: '48' }}>
-              <NativeSelect.Root size="sm" w="full">
-                <NativeSelect.Field
-                  value={categoriaFiltro}
-                  onChange={(e) => {
-                    setCategoriaFiltro(e.target.value)
-                    setPagina(1)
-                  }}
-                  bg="bg.muted"
-                  borderColor="border.subtle"
-                  borderRadius="8px"
-                  fontSize="xs"
-                  h={9}
-                >
-                  <option value="">Todas as categorias</option>
-                  <option value="sem_categoria">⚠️ Sem categoria</option>
-                  <option value="com_categoria">✓ Categorizados</option>
-                  {categorias.length > 0 && (
-                    <optgroup label="Categorias cadastradas">
-                      {categorias.map((cat) => (
-                        <option key={cat.uuid} value={cat.uuid}>
-                          {cat.nome}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </NativeSelect.Field>
-                <NativeSelect.Indicator />
-              </NativeSelect.Root>
-            </Box>
+            {podeCategorizar && (
+              <Box w={{ base: 'full', sm: '48' }}>
+                <NativeSelect.Root size="sm" w="full">
+                  <NativeSelect.Field
+                    value={categoriaFiltro}
+                    onChange={(e) => {
+                      setCategoriaFiltro(e.target.value)
+                      setPagina(1)
+                    }}
+                    bg="bg.muted"
+                    borderColor="border.subtle"
+                    borderRadius="8px"
+                    fontSize="xs"
+                    h={9}
+                  >
+                    <option value="">Todas as categorias</option>
+                    <option value="sem_categoria">⚠️ Sem categoria</option>
+                    <option value="com_categoria">✓ Categorizados</option>
+                    {categorias.length > 0 && (
+                      <optgroup label="Categorias cadastradas">
+                        {categorias.map((cat) => (
+                          <option key={cat.uuid} value={cat.uuid}>
+                            {cat.nome}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </NativeSelect.Field>
+                  <NativeSelect.Indicator />
+                </NativeSelect.Root>
+              </Box>
+            )}
 
             <Box w={{ base: 'full', sm: '40' }}>
               <NativeSelect.Root size="sm" w="full">
@@ -1014,90 +1019,92 @@ export default function DownloadsVideo() {
           </HStack>
         </Flex>
 
-        <Flex align="center" justify="space-between" gap={2} px={1} flexWrap="wrap">
-          <HStack gap={1.5} flexWrap="wrap" align="center">
-            <Text
-              fontSize="11px"
-              fontWeight="bold"
-              color="fg.subtle"
-              textTransform="uppercase"
-              letterSpacing="wider"
-            >
-              Categoria:
-            </Text>
-            <Button
-              size="xs"
-              variant={categoriaFiltro === '' ? 'solid' : 'ghost'}
-              colorPalette={categoriaFiltro === '' ? 'brand' : 'gray'}
-              onClick={() => {
-                setCategoriaFiltro('')
-                setPagina(1)
-              }}
-              borderRadius="full"
-              fontSize="xs"
-              h={7}
-              px={2.5}
-            >
-              Todas
-            </Button>
-            <Button
-              size="xs"
-              variant={categoriaFiltro === 'sem_categoria' ? 'solid' : 'ghost'}
-              colorPalette={categoriaFiltro === 'sem_categoria' ? 'amber' : 'gray'}
-              onClick={() => {
-                setCategoriaFiltro((prev) => (prev === 'sem_categoria' ? '' : 'sem_categoria'))
-                setPagina(1)
-              }}
-              borderRadius="full"
-              fontSize="xs"
-              h={7}
-              px={2.5}
-            >
-              <HStack gap={1}>
-                <Tag size={12} />
-                <Text as="span">Sem Categoria</Text>
-              </HStack>
-            </Button>
-            <Button
-              size="xs"
-              variant={categoriaFiltro === 'com_categoria' ? 'solid' : 'ghost'}
-              colorPalette={categoriaFiltro === 'com_categoria' ? 'purple' : 'gray'}
-              onClick={() => {
-                setCategoriaFiltro((prev) => (prev === 'com_categoria' ? '' : 'com_categoria'))
-                setPagina(1)
-              }}
-              borderRadius="full"
-              fontSize="xs"
-              h={7}
-              px={2.5}
-            >
-              <HStack gap={1}>
-                <FolderCheck size={12} />
-                <Text as="span">Categorizados</Text>
-              </HStack>
-            </Button>
-
-            {categorias.slice(0, 5).map((cat) => (
+        {podeCategorizar && (
+          <Flex align="center" justify="space-between" gap={2} px={1} flexWrap="wrap">
+            <HStack gap={1.5} flexWrap="wrap" align="center">
+              <Text
+                fontSize="11px"
+                fontWeight="bold"
+                color="fg.subtle"
+                textTransform="uppercase"
+                letterSpacing="wider"
+              >
+                Categoria:
+              </Text>
               <Button
-                key={cat.uuid}
                 size="xs"
-                variant={categoriaFiltro === cat.uuid ? 'solid' : 'ghost'}
-                colorPalette={categoriaFiltro === cat.uuid ? 'brand' : 'gray'}
+                variant={categoriaFiltro === '' ? 'solid' : 'ghost'}
+                colorPalette={categoriaFiltro === '' ? 'brand' : 'gray'}
                 onClick={() => {
-                  setCategoriaFiltro((prev) => (prev === cat.uuid ? '' : cat.uuid))
+                  setCategoriaFiltro('')
                   setPagina(1)
                 }}
                 borderRadius="full"
                 fontSize="xs"
                 h={7}
                 px={2.5}
-                display={{ base: 'none', lg: 'inline-flex' }}
               >
-                {cat.nome}
+                Todas
               </Button>
-            ))}
-          </HStack>
-        </Flex>
+              <Button
+                size="xs"
+                variant={categoriaFiltro === 'sem_categoria' ? 'solid' : 'ghost'}
+                colorPalette={categoriaFiltro === 'sem_categoria' ? 'amber' : 'gray'}
+                onClick={() => {
+                  setCategoriaFiltro((prev) => (prev === 'sem_categoria' ? '' : 'sem_categoria'))
+                  setPagina(1)
+                }}
+                borderRadius="full"
+                fontSize="xs"
+                h={7}
+                px={2.5}
+              >
+                <HStack gap={1}>
+                  <Tag size={12} />
+                  <Text as="span">Sem Categoria</Text>
+                </HStack>
+              </Button>
+              <Button
+                size="xs"
+                variant={categoriaFiltro === 'com_categoria' ? 'solid' : 'ghost'}
+                colorPalette={categoriaFiltro === 'com_categoria' ? 'purple' : 'gray'}
+                onClick={() => {
+                  setCategoriaFiltro((prev) => (prev === 'com_categoria' ? '' : 'com_categoria'))
+                  setPagina(1)
+                }}
+                borderRadius="full"
+                fontSize="xs"
+                h={7}
+                px={2.5}
+              >
+                <HStack gap={1}>
+                  <FolderCheck size={12} />
+                  <Text as="span">Categorizados</Text>
+                </HStack>
+              </Button>
+
+              {categorias.slice(0, 5).map((cat) => (
+                <Button
+                  key={cat.uuid}
+                  size="xs"
+                  variant={categoriaFiltro === cat.uuid ? 'solid' : 'ghost'}
+                  colorPalette={categoriaFiltro === cat.uuid ? 'brand' : 'gray'}
+                  onClick={() => {
+                    setCategoriaFiltro((prev) => (prev === cat.uuid ? '' : cat.uuid))
+                    setPagina(1)
+                  }}
+                  borderRadius="full"
+                  fontSize="xs"
+                  h={7}
+                  px={2.5}
+                  display={{ base: 'none', lg: 'inline-flex' }}
+                >
+                  {cat.nome}
+                </Button>
+              ))}
+            </HStack>
+          </Flex>
+        )}
 
         <Box w="full">
           {modoVisualizacao !== 'lista' ? (
@@ -1107,17 +1114,21 @@ export default function DownloadsVideo() {
               selecionados={selecionados}
               variante={modoVisualizacao}
               colunas={modoVisualizacao === 'compacto' ? colunasCompacto : colunasGrid}
-              categoriaFiltro={categoriaFiltro}
-              nomeCategoriaFiltro={nomeCategoriaFiltro}
+              categoriaFiltro={podeCategorizar ? categoriaFiltro : ''}
+              nomeCategoriaFiltro={podeCategorizar ? nomeCategoriaFiltro : ''}
               onToggleSelect={handleToggleSelect}
               onSelecionarIntervalo={handleSelecionarIntervalo}
               onToggleSelectAll={handleToggleSelectAll}
-              onSelectSomenteSemCategoria={handleSelectSomenteSemCategoria}
-              onSelectSomenteCategorizados={handleSelectSomenteCategorizados}
+              onSelectSomenteSemCategoria={
+                podeCategorizar ? handleSelectSomenteSemCategoria : undefined
+              }
+              onSelectSomenteCategorizados={
+                podeCategorizar ? handleSelectSomenteCategorizados : undefined
+              }
               onLimparSelecao={handleLimparSelecao}
               onVisualizar={(item) => setItemVisualizar(item)}
               onEditarMetadata={handleAbrirEditarMetadata}
-              onCategorizar={handleAbrirCategorizarIndividual}
+              onCategorizar={podeCategorizar ? handleAbrirCategorizarIndividual : undefined}
               onRebaixar={handleAbrirRebaixarIndividual}
               onRetentar={(uuid) => retentarItemMutate(uuid)}
               onApagar={handleAbrirApagarIndividual}
@@ -1128,17 +1139,21 @@ export default function DownloadsVideo() {
               itens={itens}
               carregando={isLoading}
               selecionados={selecionados}
-              categoriaFiltro={categoriaFiltro}
-              nomeCategoriaFiltro={nomeCategoriaFiltro}
+              categoriaFiltro={podeCategorizar ? categoriaFiltro : ''}
+              nomeCategoriaFiltro={podeCategorizar ? nomeCategoriaFiltro : ''}
               onToggleSelect={handleToggleSelect}
               onSelecionarIntervalo={handleSelecionarIntervalo}
               onToggleSelectAll={handleToggleSelectAll}
-              onSelectSomenteSemCategoria={handleSelectSomenteSemCategoria}
-              onSelectSomenteCategorizados={handleSelectSomenteCategorizados}
+              onSelectSomenteSemCategoria={
+                podeCategorizar ? handleSelectSomenteSemCategoria : undefined
+              }
+              onSelectSomenteCategorizados={
+                podeCategorizar ? handleSelectSomenteCategorizados : undefined
+              }
               onLimparSelecao={handleLimparSelecao}
               onVisualizar={(item) => setItemVisualizar(item)}
               onEditarMetadata={handleAbrirEditarMetadata}
-              onCategorizar={handleAbrirCategorizarIndividual}
+              onCategorizar={podeCategorizar ? handleAbrirCategorizarIndividual : undefined}
               onRebaixar={handleAbrirRebaixarIndividual}
               onRetentar={(uuid) => retentarItemMutate(uuid)}
               onApagar={handleAbrirApagarIndividual}
@@ -1219,8 +1234,10 @@ export default function DownloadsVideo() {
           selecionados={selecionados}
           onLimparSelecao={handleLimparSelecao}
           onDistribuirHorariosLote={() => setModalDistribuirAberto(true)}
-          onCategorizarLote={handleAbrirCategorizarLote}
-          onRemoverCategoriaLote={() => setModalRemoverCategoriaAberto(true)}
+          onCategorizarLote={podeCategorizar ? handleAbrirCategorizarLote : undefined}
+          onRemoverCategoriaLote={
+            podeCategorizar ? () => setModalRemoverCategoriaAberto(true) : undefined
+          }
           onRebaixarLote={handleAbrirRebaixarLote}
           onApagarLote={handleAbrirApagarLote}
           onBaixarZip={handleBaixarZip}
@@ -1678,7 +1695,7 @@ export default function DownloadsVideo() {
           item={itemVisualizar}
           aberto={Boolean(itemVisualizar)}
           onFechar={() => setItemVisualizar(null)}
-          onCategorizar={handleAbrirCategorizarIndividual}
+          onCategorizar={podeCategorizar ? handleAbrirCategorizarIndividual : undefined}
           onEditarMetadata={handleAbrirEditarMetadata}
         />
       </VStack>

@@ -38,6 +38,7 @@ import {
 export interface TabelaTriagemUploadProps {
   itens: MediaItem[]
   categorias: Array<{ uuid: string; nome: string }>
+  podeCategorizar?: boolean
   selecionados: string[]
   onToggleSelect: (uuid: string) => void
   onToggleSelectAll: () => void
@@ -51,6 +52,7 @@ export interface TabelaTriagemUploadProps {
 export const TabelaTriagemUpload = memo(function TabelaTriagemUpload({
   itens,
   categorias,
+  podeCategorizar = true,
   selecionados,
   onToggleSelect,
   onToggleSelectAll,
@@ -98,7 +100,7 @@ export const TabelaTriagemUpload = memo(function TabelaTriagemUpload({
             <Table.ColumnHeader minW="220px">Arquivo / Hash</Table.ColumnHeader>
             <Table.ColumnHeader w="110px">Tipo</Table.ColumnHeader>
             <Table.ColumnHeader w="100px">Tamanho</Table.ColumnHeader>
-            <Table.ColumnHeader minW="180px">Categoria</Table.ColumnHeader>
+            {podeCategorizar && <Table.ColumnHeader minW="180px">Categoria</Table.ColumnHeader>}
             <Table.ColumnHeader w="150px">Data / Hora</Table.ColumnHeader>
             <Table.ColumnHeader w="130px" textAlign="right">
               Ações
@@ -243,27 +245,29 @@ export const TabelaTriagemUpload = memo(function TabelaTriagemUpload({
                   {formatarTamanhoBytes(item.tamanhoBytes ?? 0)}
                 </Table.Cell>
 
-                <Table.Cell>
-                  <NativeSelect.Root size="xs" w="44">
-                    <NativeSelect.Field
-                      value={item.categoriaId ?? ''}
-                      onChange={(e) => onClassificar(item.uuid, e.target.value)}
-                      bg="bg.muted"
-                      borderColor="border.subtle"
-                      borderRadius="8px"
-                      fontSize="11px"
-                      h={7}
-                    >
-                      <option value="">Sem Categoria</option>
-                      {categorias.map((cat) => (
-                        <option key={cat.uuid} value={cat.uuid}>
-                          {cat.nome}
-                        </option>
-                      ))}
-                    </NativeSelect.Field>
-                    <NativeSelect.Indicator />
-                  </NativeSelect.Root>
-                </Table.Cell>
+                {podeCategorizar && (
+                  <Table.Cell>
+                    <NativeSelect.Root size="xs" w="44">
+                      <NativeSelect.Field
+                        value={item.categoriaId ?? ''}
+                        onChange={(e) => onClassificar(item.uuid, e.target.value)}
+                        bg="bg.muted"
+                        borderColor="border.subtle"
+                        borderRadius="8px"
+                        fontSize="11px"
+                        h={7}
+                      >
+                        <option value="">Sem Categoria</option>
+                        {categorias.map((cat) => (
+                          <option key={cat.uuid} value={cat.uuid}>
+                            {cat.nome}
+                          </option>
+                        ))}
+                      </NativeSelect.Field>
+                      <NativeSelect.Indicator />
+                    </NativeSelect.Root>
+                  </Table.Cell>
+                )}
 
                 <Table.Cell fontSize="11px" color="fg.subtle">
                   <Text as="div">{dataFormatada}</Text>

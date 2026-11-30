@@ -11,7 +11,10 @@ import { useDistribuirHorariosLote } from '@/features/downloads-video/hooks/useD
 import { AppContainer } from '@/layouts'
 import { addToast } from '@/shared/components/ui/toaster'
 import { useMountEffect, useSEO, useUpdateEffect } from '@/shared/hooks'
-import { usuarioPossuiPermissao } from '@/shared/utils/funcionalidadesSistema'
+import {
+  usuarioPodeCategorizar,
+  usuarioPossuiPermissao,
+} from '@/shared/utils/funcionalidadesSistema'
 import { useAuthStore } from '@/stores'
 import { Badge, Box, Button, Dialog, Flex, HStack, Portal, Text, VStack } from '@chakra-ui/react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -45,6 +48,7 @@ const UploadManual = memo(function UploadManual() {
 
   const usuario = useAuthStore((s) => s.usuario)
   const podeGoogleFotos = usuarioPossuiPermissao(usuario, 'google_fotos')
+  const podeCategorizar = usuarioPodeCategorizar(usuario)
   const queryClient = useQueryClient()
   const [filtroStatus, setFiltroStatus] = useState<string>('todos')
   const [filtroTipo, setFiltroTipo] = useState<'todos' | 'imagem' | 'video'>('todos')
@@ -88,6 +92,7 @@ const UploadManual = memo(function UploadManual() {
   const { data: categorias = [] } = useQuery({
     queryKey: ['categorias'],
     queryFn: listarCategorias,
+    enabled: podeCategorizar,
   })
 
   const {
@@ -302,13 +307,13 @@ const UploadManual = memo(function UploadManual() {
                     {totalTriagem} {totalTriagem === 1 ? 'mídia' : 'mídias'}
                   </Badge>
 
-                  {semCategoriaCount > 0 && (
+                  {podeCategorizar && semCategoriaCount > 0 && (
                     <Badge size="sm" variant="subtle" colorPalette="amber">
                       {semCategoriaCount} sem categoria
                     </Badge>
                   )}
 
-                  {classificadosCount > 0 && (
+                  {podeCategorizar && classificadosCount > 0 && (
                     <Badge size="sm" variant="subtle" colorPalette="green">
                       {classificadosCount} classificadas
                     </Badge>
@@ -372,6 +377,7 @@ const UploadManual = memo(function UploadManual() {
             categorias={categorias}
             categoriaPadraoId={categoriaPadraoId}
             temItensNaFila={fila.length > 0}
+            podeCategorizar={podeCategorizar}
             onSetCategoriaPadraoId={setCategoriaPadraoId}
             onAplicarCategoriaParaSemCategoria={aplicarCategoriaParaSemCategoria}
             onAdicionarArquivos={adicionarArquivos}
@@ -383,6 +389,7 @@ const UploadManual = memo(function UploadManual() {
               resumo={resumo}
               estaProcessando={estaProcessando}
               categorias={categorias}
+              podeCategorizar={podeCategorizar}
               onEnviarTodos={enviarTodosPendentes}
               onEnviarItens={enviarItens}
               onParar={pararTudo}
@@ -393,7 +400,7 @@ const UploadManual = memo(function UploadManual() {
               onReenviarItem={reenviarItemIndividual}
               onCancelarItem={cancelarItem}
               onDefinirDatas={definirDatas}
-              onAbrirConfirmacaoDuplicado={abrirConfirmacaoDuplicado}
+              onAbrirConfirmacaoDuplicado={podeGoogleFotos ? abrirConfirmacaoDuplicado : undefined}
             />
           )}
 
@@ -411,14 +418,14 @@ const UploadManual = memo(function UploadManual() {
                 </Badge>
               </HStack>
 
-              {semCategoriaCount > 0 && (
+              {podeCategorizar && semCategoriaCount > 0 && (
                 <Text fontSize="xs" color="cirqueira.amber.500" fontWeight="medium">
                   {semCategoriaCount} mídia(s) aguardando atribuição de categoria
                 </Text>
               )}
             </HStack>
 
-            {semCategoriaCount > 0 && (
+            {podeCategorizar && semCategoriaCount > 0 && (
               <Box
                 p={3}
                 px={4}
@@ -482,6 +489,7 @@ const UploadManual = memo(function UploadManual() {
               itens={itensMedia}
               carregando={carregandoMedia}
               categorias={categorias}
+              podeCategorizar={podeCategorizar}
               selecionados={selecionados}
               onToggleSelect={handleToggleSelect}
               onToggleSelectAll={handleToggleSelectAll}

@@ -110,6 +110,13 @@ export function usuarioPossuiPermissao(
   return (usuario.permissoes ?? []).includes(funcionalidade)
 }
 
+export function usuarioPodeCategorizar(usuario: UsuarioPermissao): boolean {
+  return (
+    usuarioPossuiPermissao(usuario, 'central_midias') ||
+    usuarioPossuiPermissao(usuario, 'google_fotos')
+  )
+}
+
 export function primeiraRotaPermitida(usuario: UsuarioPermissao): string {
   if (!usuario) return '/dashboard'
   if (usuarioEhAdministrador(usuario)) return '/dashboard'
