@@ -53,6 +53,9 @@ import {
   NOTA_CALIBRACAO_CAPSULA,
   atribuicaoFonteMusica,
   baixarArquivoCsv,
+  encontrarCapsulaMesAnterior,
+  escolherMesPadraoCapsula,
+  estaNaJanelaCapsulaPronta,
   exportarResumoCapsulaParaCsv,
   formatarDataPtBr,
   formatarMinutos,
@@ -65,6 +68,7 @@ import {
   incluiYoutubeMusic,
 } from '../utils'
 import { urlCapaExibicao } from '../utils/capaMusica'
+import { DestaquesRitmoCapsula } from './DestaquesRitmoCapsula'
 import { DivisaoFontesMusica } from './DivisaoFontesMusica'
 import { ListaMusicasItem } from './ListaMusicasItem'
 import { MinutosMusica, TooltipMusica } from './MinutosMusica'
@@ -87,6 +91,18 @@ export const SecaoCapsulaSonora = memo(function SecaoCapsulaSonora({
     'musicas' | 'artistas' | 'tempo' | 'variedade' | null
   >(null)
 
+  const dentroDaJanelaCapsula = estaNaJanelaCapsulaPronta()
+
+  const capsulaMesAnterior = useMemo(
+    () => encontrarCapsulaMesAnterior(mesesDisponiveis),
+    [mesesDisponiveis]
+  )
+
+  const mesCorrenteDisponivel = useMemo(
+    () => mesesDisponiveis?.find((m) => m.isEmAndamento) ?? null,
+    [mesesDisponiveis]
+  )
+
   const mesAtivo = useMemo(() => {
     if (!mesesDisponiveis || mesesDisponiveis.length === 0) return null
     if (anoSelecionado && mesSelecionado) {
@@ -95,8 +111,16 @@ export const SecaoCapsulaSonora = memo(function SecaoCapsulaSonora({
       )
       if (encontrado) return encontrado
     }
-    return mesesDisponiveis[0]
+    return escolherMesPadraoCapsula(mesesDisponiveis)
   }, [mesesDisponiveis, anoSelecionado, mesSelecionado])
+
+  const exibindoMesAnteriorNaJanela = Boolean(
+    dentroDaJanelaCapsula &&
+      mesAtivo &&
+      capsulaMesAnterior &&
+      mesAtivo.ano === capsulaMesAnterior.ano &&
+      mesAtivo.mes === capsulaMesAnterior.mes
+  )
 
   const { data: capsula, isLoading: carregandoCapsula } = useDetalheCapsulaMusica(
     mesAtivo?.ano ?? null,
@@ -227,19 +251,69 @@ export const SecaoCapsulaSonora = memo(function SecaoCapsulaSonora({
             )}
           </HStack>
 
-          {mesAtivo?.isEmAndamento && (
-            <HStack gap={1.5}>
-              <Box boxSize={2} borderRadius="full" bg="cirqueira.musica.verde" />
-              <Text
-                fontSize="2xs"
-                color="cirqueira.musica.verde"
-                fontWeight="bold"
-                textTransform="uppercase"
-              >
-                Mês em andamento
-              </Text>
+          {mesAtivo?.isEmAndamento ? (
+            <HStack gap={2} wrap="wrap">
+              <HStack gap={1.5}>
+                <Box boxSize={2} borderRadius="full" bg="cirqueira.musica.verde" />
+                <Text
+                  fontSize="2xs"
+                  color="cirqueira.musica.verde"
+                  fontWeight="bold"
+                  textTransform="uppercase"
+                >
+                  Mês em andamento
+                </Text>
+              </HStack>
+              {dentroDaJanelaCapsula && capsulaMesAnterior && (
+                <Button
+                  size="xs"
+                  h="22px"
+                  px={2.5}
+                  borderRadius="full"
+                  variant="subtle"
+                  colorPalette="green"
+                  fontSize="2xs"
+                  onClick={() => selecionarMes(capsulaMesAnterior.ano, capsulaMesAnterior.mes)}
+                >
+                  Voltar para {formatarNomeMes(capsulaMesAnterior.mes)}
+                </Button>
+              )}
             </HStack>
-          )}
+          ) : exibindoMesAnteriorNaJanela ? (
+            <HStack gap={2} wrap="wrap">
+              <Badge
+                size="xs"
+                borderRadius="full"
+                bg="cirqueira.musica.verde"
+                color="cirqueira.musica.fundo"
+                fontWeight="bold"
+                px={2}
+              >
+                Cápsula pronta
+              </Badge>
+              {mesCorrenteDisponivel && (
+                <Button
+                  size="xs"
+                  h="22px"
+                  px={2.5}
+                  borderRadius="full"
+                  variant="outline"
+                  borderColor="cirqueira.musica.cartaoElevado"
+                  color="cirqueira.musica.textoSecundario"
+                  _hover={{
+                    color: 'cirqueira.musica.textoPrincipal',
+                    borderColor: 'cirqueira.musica.textoSecundario',
+                  }}
+                  fontSize="2xs"
+                  onClick={() =>
+                    selecionarMes(mesCorrenteDisponivel.ano, mesCorrenteDisponivel.mes)
+                  }
+                >
+                  Ver {formatarNomeMes(mesCorrenteDisponivel.mes)} (em andamento)
+                </Button>
+              )}
+            </HStack>
+          ) : null}
         </VStack>
 
         <HStack gap={3} wrap="wrap">
@@ -373,7 +447,20 @@ export const SecaoCapsulaSonora = memo(function SecaoCapsulaSonora({
               </TooltipMusica>
               <Text fontSize="xs" color="cirqueira.musica.textoSecundario">
                 ouvidos em {capsula.totalStreams.toLocaleString('pt-BR')} reproduções
+                {capsula.variacaoMinutosPercentual !== null && (
+                  <Text
+                    as="span"
+                    color={
+                      capsula.variacaoMinutosPercentual >= 0 ? 'cirqueira.musica.verde' : 'red.400'
+                    }
+                    fontWeight="bold"
+                    ml={1}
+                  >
+                    ({formatarPercentualVariacao(capsula.variacaoMinutosPercentual)})
+                  </Text>
+                )}
               </Text>
+              <DivisaoFontesMusica porFonte={capsula.porFonte} />
             </VStack>
 
             <HStack
@@ -631,7 +718,9 @@ export const SecaoCapsulaSonora = memo(function SecaoCapsulaSonora({
                 {capsula.faixasDistintas.toLocaleString('pt-BR')} músicas
               </Text>
               <Text fontSize="xs" color="cirqueira.musica.textoSecundario" lineHeight="tall">
-                Você explorou {capsula.faixasDistintas} faixas diferentes neste mês
+                {capsula.artistasDistintos > 0
+                  ? `${capsula.artistasDistintos.toLocaleString('pt-BR')} artistas distintos no mês`
+                  : `Você explorou ${capsula.faixasDistintas} faixas diferentes neste mês`}
                 {capsula.variacaoFaixasDistintasPercentual !== null && (
                   <Text
                     as="span"
@@ -704,6 +793,8 @@ export const SecaoCapsulaSonora = memo(function SecaoCapsulaSonora({
           </Box>
         </SimpleGrid>
       )}
+
+      {!carregandoCapsula && capsula && <DestaquesRitmoCapsula capsula={capsula} />}
 
       {!carregandoCapsula && capsula && (
         <TopsMesCapsula capsula={capsula} mapaImagens={mapaImagensConsultadas} />

@@ -3,6 +3,7 @@ import { memo, useState } from 'react'
 import { useVisaoGeralMusica } from '../hooks'
 import type { RespostaConsultaImagens, ResumoGeralMusica } from '../types'
 import { CHAVE_MES_ATUAL, criarOpcoesPeriodoVisao, filtroDaOpcao } from '../utils'
+import { BannerCapsulaPronta } from './BannerCapsulaPronta'
 import { CabecalhoSecaoMusica } from './CabecalhoSecaoMusica'
 import { SecaoHojeSemana } from './SecaoHojeSemana'
 import { SeletorPeriodoAnalise } from './SeletorPeriodoAnalise'
@@ -35,6 +36,7 @@ export const AbaVisaoGeral = memo(function AbaVisaoGeral({
         carregando={carregandoResumo}
         modo="visao"
       />
+      <BannerCapsulaPronta habilitado={habilitado} />
       <CabecalhoSecaoMusica
         titulo="Visão geral"
         cor="cirqueira.musica.verde"

@@ -27,7 +27,7 @@ final readonly class ObterDetalheCapsulaService
     {
         return $this->cacheAnalise->lembrar(
             $usuario,
-            sprintf('capsula|v2|%d|%d', $ano, $mes),
+            sprintf('capsula|v3|%d|%d', $ano, $mes),
             fn (): DetalheCapsulaComImagensDTO => $this->calcular($usuario, $fonte, $ano, $mes),
             $fonte,
             RenovacaoCacheAnalise::Mensal,
@@ -58,6 +58,16 @@ final readonly class ObterDetalheCapsulaService
 
         foreach (array_filter($capsula->topAlbuns(), static fn (AlbumAnaliseSpotifyDTO $album): bool => $album->temSpotify()) as $album) {
             $faixas[] = $album->paraEnriquecimento();
+        }
+
+        $primeiraMusica = $capsula->primeiraMusica();
+        if (null !== $primeiraMusica && $primeiraMusica->temSpotify()) {
+            $faixas[] = $primeiraMusica->paraEnriquecimento();
+        }
+
+        $repeticao = $capsula->maiorRepeticaoDiaria();
+        if (null !== $repeticao && $repeticao->musica->temSpotify()) {
+            $faixas[] = $repeticao->musica->paraEnriquecimento();
         }
 
         $artistas = [];

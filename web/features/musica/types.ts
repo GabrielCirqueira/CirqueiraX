@@ -201,6 +201,21 @@ export const MinutosPorDiaCapsulaSchema = z.object({
 
 export type MinutosPorDiaCapsula = z.infer<typeof MinutosPorDiaCapsulaSchema>
 
+export const TurnoCapsulaSchema = z.object({
+  chave: z.string(),
+  rotulo: z.string(),
+  minutos: z.number(),
+  percentual: z.number(),
+})
+
+export type TurnoCapsula = z.infer<typeof TurnoCapsulaSchema>
+
+export const RepeticaoDiariaCapsulaSchema = z.object({
+  musica: MusicaAnaliseSchema,
+  vezes: z.number(),
+  data: z.string(),
+})
+
 export const CapsulaMensalSchema = z.object({
   ano: z.number(),
   mes: z.number(),
@@ -211,6 +226,31 @@ export const CapsulaMensalSchema = z.object({
   totalStreams: z.number(),
   faixasDistintas: z.number(),
   variacaoFaixasDistintasPercentual: z.number().nullable(),
+  variacaoMinutosPercentual: z.number().nullable().optional().default(null),
+  variacaoStreamsPercentual: z.number().nullable().optional().default(null),
+  artistasDistintos: z.number().optional().default(0),
+  diasOuvindo: z.number().optional().default(0),
+  totalDiasNoMes: z.number().optional().default(30),
+  porFonte: PorFonteSchema.optional(),
+  diaRecorde: z
+    .object({ data: z.string(), minutos: z.number() })
+    .nullable()
+    .optional()
+    .default(null),
+  momentoFavorito: z
+    .object({ diaSemana: z.number(), hora: z.number(), minutos: z.number() })
+    .nullable()
+    .optional()
+    .default(null),
+  turnos: z.array(TurnoCapsulaSchema).optional().default([]),
+  maiorSequencia: z.number().optional().default(0),
+  inicioMaiorSequencia: z.string().nullable().optional().default(null),
+  fimMaiorSequencia: z.string().nullable().optional().default(null),
+  artistasNovos: z.number().optional().default(0),
+  musicasNovas: z.number().optional().default(0),
+  maiorRepeticaoDiaria: RepeticaoDiariaCapsulaSchema.nullable().optional().default(null),
+  percentualTopArtistas: z.number().optional().default(0),
+  primeiraMusica: MusicaAnaliseSchema.nullable().optional().default(null),
   musicaMaisOuvida: ItemRankingMusicaCapsulaSchema.nullable(),
   artistaMaisOuvido: ItemRankingArtistaCapsulaSchema.nullable(),
   topMusicas: z.array(ItemRankingMusicaCapsulaSchema),

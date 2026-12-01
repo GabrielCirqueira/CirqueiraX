@@ -43,6 +43,9 @@ final readonly class SpotifyCapsulaSerializer
         CapsulaMensalSpotifyDTO $capsula,
         ?MapaImagensSpotifyDTO $mapaImagens = null,
     ): array {
+        $primeiraMusica = $capsula->primeiraMusica();
+        $repeticao = $capsula->maiorRepeticaoDiaria();
+
         return [
             'ano' => $capsula->ano(),
             'mes' => $capsula->mes(),
@@ -53,6 +56,31 @@ final readonly class SpotifyCapsulaSerializer
             'totalStreams' => $capsula->totalStreams(),
             'faixasDistintas' => $capsula->faixasDistintas(),
             'variacaoFaixasDistintasPercentual' => $capsula->variacaoFaixasDistintasPercentual(),
+            'variacaoMinutosPercentual' => $capsula->variacaoMinutosPercentual(),
+            'variacaoStreamsPercentual' => $capsula->variacaoStreamsPercentual(),
+            'artistasDistintos' => $capsula->artistasDistintos(),
+            'diasOuvindo' => $capsula->diasOuvindo(),
+            'totalDiasNoMes' => $capsula->totalDiasNoMes(),
+            'porFonte' => $capsula->porFonte(),
+            'diaRecorde' => $capsula->diaRecorde(),
+            'momentoFavorito' => $capsula->momentoFavorito(),
+            'turnos' => $capsula->turnos(),
+            'maiorSequencia' => $capsula->maiorSequencia(),
+            'inicioMaiorSequencia' => $capsula->inicioMaiorSequencia(),
+            'fimMaiorSequencia' => $capsula->fimMaiorSequencia(),
+            'artistasNovos' => $capsula->artistasNovos(),
+            'musicasNovas' => $capsula->musicasNovas(),
+            'maiorRepeticaoDiaria' => null === $repeticao
+                ? null
+                : [
+                    'musica' => (null === $mapaImagens ? $repeticao->musica : $repeticao->musica->comImagem($mapaImagens))->paraArray(),
+                    'vezes' => $repeticao->vezes,
+                    'data' => $repeticao->data,
+                ],
+            'percentualTopArtistas' => $capsula->percentualTopArtistas(),
+            'primeiraMusica' => null === $primeiraMusica
+                ? null
+                : (null === $mapaImagens ? $primeiraMusica : $primeiraMusica->comImagem($mapaImagens))->paraArray(),
             'musicaMaisOuvida' => null !== $capsula->musicaMaisOuvida()
                 ? $this->serializarItemMusica($capsula->musicaMaisOuvida(), $mapaImagens)
                 : null,
