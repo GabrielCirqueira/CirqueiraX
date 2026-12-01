@@ -5,25 +5,27 @@ declare(strict_types=1);
 namespace App\Domain\EditorVideo;
 
 use App\DataObject\EditorVideo\AjustesEdicaoVideoDTO;
+use App\DataObject\EditorVideo\PerfilCorVideoDTO;
 use App\DataObject\EditorVideo\TrechoEdicaoVideoDTO;
 
 final class MontadorFiltroFfmpegVideo
 {
-    private const float DIVISOR_BRILHO = 250.0;
+    private const float DIVISOR_BRILHO = 120.0;
+    private const float DIVISOR_EXPOSICAO = 160.0;
+    private const float BRILHO_FATOR_MINIMO = 0.2;
+    private const float BRILHO_FATOR_MAXIMO = 2.4;
     private const float DIVISOR_PORCENTAGEM = 100.0;
     private const float CONTRASTE_MINIMO = 0.2;
     private const float CONTRASTE_MAXIMO = 2.0;
     private const float SATURACAO_MINIMA = 0.0;
     private const float SATURACAO_MAXIMA = 2.0;
-    private const float GAMA_MINIMA = 0.5;
-    private const float GAMA_MAXIMA = 2.0;
     private const float NITIDEZ_MAXIMA = 1.5;
     private const float DESFOQUE_MAXIMO = 8.0;
     private const float ANGULO_VINHETA_MAXIMO = 1.25;
     private const int VOLUME_PADRAO = 100;
     private const float VELOCIDADE_PADRAO = 1.0;
     private const string FILTRO_SEPIA = 'colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131';
-    private const string FILTRO_DIMENSOES_PARES = 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
+    private const string FILTRO_NORMALIZAR_SAIDA_SDR = 'scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709,format=yuv420p';
     private const array MAPA_PROPORCOES = [
         '16:9' => [16, 9],
         '9:16' => [9, 16],
@@ -54,9 +56,56 @@ final class MontadorFiltroFfmpegVideo
     /**
      * @return list<string>
      */
-    public function montarFiltrosVideo(AjustesEdicaoVideoDTO $ajustes, float $duracaoSaidaSegundos = 0.0): array
+    public function montarFiltrosConversaoCorSdr(?PerfilCorVideoDTO $perfilCor): array
     {
-        $filtros = [];
+        if (null === $perfilCor) {
+            return [];
+        }
+
+        if ($perfilCor->isHdr()) {
+            return [
+                sprintf(
+                    'setparams=color_primaries=bt2020:color_trc=%s:colorspace=bt2020nc:range=%s',
+                    $perfilCor->transferenciaHdrFfmpeg(),
+                    $perfilCor->faixaEntradaFfmpeg(),
+                ),
+                'zscale=t=linear:npl=100',
+                'format=gbrpf32le',
+                'zscale=p=bt709',
+                'tonemap=tonemap=hable:desat=0',
+                'zscale=t=bt709:m=bt709:r=tv',
+                'format=yuv420p',
+            ];
+        }
+
+        if ($perfilCor->isGamaAmpla()) {
+            return [
+                sprintf(
+                    'setparams=color_primaries=bt2020:color_trc=bt709:colorspace=bt2020nc:range=%s',
+                    $perfilCor->faixaEntradaFfmpeg(),
+                ),
+                'zscale=p=bt709:t=bt709:m=bt709:r=tv',
+                'format=yuv420p',
+            ];
+        }
+
+        return [];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function montarFiltrosVideo(
+        AjustesEdicaoVideoDTO $ajustes,
+        float $duracaoSaidaSegundos = 0.0,
+        ?PerfilCorVideoDTO $perfilCor = null,
+    ): array {
+        $filtros = $this->montarFiltrosConversaoCorSdr($perfilCor);
+
+        $filtroBrilhoExposicao = $this->montarFiltroBrilhoExposicao($ajustes);
+        if (null !== $filtroBrilhoExposicao) {
+            $filtros[] = $filtroBrilhoExposicao;
+        }
 
         $filtroEq = $this->montarFiltroEq($ajustes);
         if (null !== $filtroEq) {
@@ -113,7 +162,7 @@ final class MontadorFiltroFfmpegVideo
         }
 
         $filtros = [...$filtros, ...$this->montarFiltrosFade('fade', $ajustes, $duracaoSaidaSegundos)];
-        $filtros[] = self::FILTRO_DIMENSOES_PARES;
+        $filtros[] = self::FILTRO_NORMALIZAR_SAIDA_SDR;
 
         return $filtros;
     }
@@ -146,6 +195,7 @@ final class MontadorFiltroFfmpegVideo
         AjustesEdicaoVideoDTO $ajustes,
         bool $incluirAudio,
         float $duracaoSaidaSegundos = 0.0,
+        ?PerfilCorVideoDTO $perfilCor = null,
     ): array {
         $partes = [];
         $entradasConcat = [];
@@ -180,7 +230,7 @@ final class MontadorFiltroFfmpegVideo
             $saidasConcat,
         );
 
-        $filtrosVideo = $this->montarFiltrosVideo($ajustes, $duracaoSaidaSegundos);
+        $filtrosVideo = $this->montarFiltrosVideo($ajustes, $duracaoSaidaSegundos, $perfilCor);
         $partes[] = sprintf('[vconcat]%s[vout]', implode(',', $filtrosVideo));
 
         if (!$incluirAudio) {
@@ -232,13 +282,35 @@ final class MontadorFiltroFfmpegVideo
         return $filtros;
     }
 
+    private function montarFiltroBrilhoExposicao(AjustesEdicaoVideoDTO $ajustes): ?string
+    {
+        if (0 === $ajustes->brilho && 0 === $ajustes->exposicao) {
+            return null;
+        }
+
+        $fator = max(
+            self::BRILHO_FATOR_MINIMO,
+            min(
+                self::BRILHO_FATOR_MAXIMO,
+                1.0 + ($ajustes->brilho / self::DIVISOR_BRILHO) + ($ajustes->exposicao / self::DIVISOR_EXPOSICAO),
+            ),
+        );
+
+        if (abs($fator - 1.0) < 0.001) {
+            return null;
+        }
+
+        return sprintf(
+            "lutrgb=r='clip(val*%.3f,0,255)':g='clip(val*%.3f,0,255)':b='clip(val*%.3f,0,255)'",
+            $fator,
+            $fator,
+            $fator,
+        );
+    }
+
     private function montarFiltroEq(AjustesEdicaoVideoDTO $ajustes): ?string
     {
         $parametros = [];
-
-        if (0 !== $ajustes->brilho) {
-            $parametros[] = sprintf('brightness=%.3f', $ajustes->brilho / self::DIVISOR_BRILHO);
-        }
 
         if (0 !== $ajustes->contraste) {
             $contraste = max(self::CONTRASTE_MINIMO, min(self::CONTRASTE_MAXIMO, 1.0 + ($ajustes->contraste / self::DIVISOR_PORCENTAGEM)));
@@ -252,11 +324,6 @@ final class MontadorFiltroFfmpegVideo
         if (!$ajustes->pretoEBranco && 0 !== $ajustes->saturacao) {
             $saturacao = max(self::SATURACAO_MINIMA, min(self::SATURACAO_MAXIMA, 1.0 + ($ajustes->saturacao / self::DIVISOR_PORCENTAGEM)));
             $parametros[] = sprintf('saturation=%.3f', $saturacao);
-        }
-
-        if (0 !== $ajustes->exposicao) {
-            $gama = max(self::GAMA_MINIMA, min(self::GAMA_MAXIMA, 2.0 ** ($ajustes->exposicao / self::DIVISOR_PORCENTAGEM)));
-            $parametros[] = sprintf('gamma=%.3f', $gama);
         }
 
         if ([] === $parametros) {

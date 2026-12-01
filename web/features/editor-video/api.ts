@@ -1,6 +1,7 @@
 import { api } from '@/config/api'
 import type { MediaItem } from '@/features/downloads-video/types'
 import type { RespostaApi, RespostaPaginada } from '@/shared/types/api'
+import { useAuthStore } from '@/stores'
 import type {
   AjustesVideo,
   DestinoExportacaoVideo,
@@ -209,9 +210,34 @@ export async function listarVideosBiblioteca(busca: string): Promise<MediaItem[]
 }
 
 function anexarTokenQuery(caminho: string): string {
-  const token = localStorage.getItem('token')
+  const token = useAuthStore.getState().token ?? localStorage.getItem('token')
   const base = api.defaults.baseURL ?? ''
   return `${base}${caminho}${token ? `?token=${encodeURIComponent(token)}` : ''}`
+}
+
+async function dispararDownloadAutenticado(caminho: string, nomeArquivo: string): Promise<void> {
+  await api.get('/api/v1/auth/me')
+  const link = document.createElement('a')
+  link.href = anexarTokenQuery(caminho)
+  link.download = nomeArquivo
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+}
+
+export async function baixarSaidaProjetoVideo(
+  uuid: string,
+  indice: number,
+  nomeArquivo: string
+): Promise<void> {
+  await dispararDownloadAutenticado(
+    `/api/v1/editor-video/projetos/${uuid}/saidas/${indice}/download`,
+    nomeArquivo
+  )
+}
+
+export async function baixarMidiaVideo(uuid: string, nomeArquivo: string): Promise<void> {
+  await dispararDownloadAutenticado(`/api/v1/media-itens/${uuid}/download`, nomeArquivo)
 }
 
 export function montarUrlStreamVideo(uuid: string): string {

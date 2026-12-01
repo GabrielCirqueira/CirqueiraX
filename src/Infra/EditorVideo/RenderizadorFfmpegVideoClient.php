@@ -6,6 +6,7 @@ namespace App\Infra\EditorVideo;
 
 use App\DataObject\EditorVideo\AjustesEdicaoVideoDTO;
 use App\DataObject\EditorVideo\MetadataVideoInspecionadoDTO;
+use App\DataObject\EditorVideo\PerfilCorVideoDTO;
 use App\DataObject\EditorVideo\TrechoEdicaoVideoDTO;
 use App\Domain\EditorVideo\MontadorFiltroFfmpegVideo;
 use App\Exception\EditorVideo\EditorVideoException;
@@ -103,7 +104,8 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
             $duracaoTotal += $trecho->duracaoSegundos();
         }
         $duracaoEsperada = max(0.1, $duracaoTotal / max(0.25, $ajustes->velocidade));
-        $grafo = $this->montadorFiltro->montarFilterComplexUnido($trechos, $ajustes, $incluirAudio, $duracaoEsperada);
+        $perfilCor = $this->inspecionarCor($caminhoOrigem);
+        $grafo = $this->montadorFiltro->montarFilterComplexUnido($trechos, $ajustes, $incluirAudio, $duracaoEsperada, $perfilCor);
 
         $comando = [
             'ffmpeg', '-y', '-v', 'error', '-nostats',
@@ -147,6 +149,7 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
         $incluirAudio = $temAudioOrigem && !$ajustes->mudo && $ajustes->volume > 0;
         $duracaoTrecho = max(0.1, $trecho->duracaoSegundos());
         $duracaoEsperada = max(0.1, $duracaoTrecho / max(0.25, $ajustes->velocidade));
+        $perfilCor = $this->inspecionarCor($caminhoOrigem);
 
         $comando = [
             'ffmpeg', '-y', '-v', 'error', '-nostats',
@@ -155,7 +158,7 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
             '-t', sprintf('%.3f', $duracaoTrecho),
             '-i', $caminhoOrigem,
             '-map', '0:v:0',
-            '-vf', implode(',', $this->montadorFiltro->montarFiltrosVideo($ajustes, $duracaoEsperada)),
+            '-vf', implode(',', $this->montadorFiltro->montarFiltrosVideo($ajustes, $duracaoEsperada, $perfilCor)),
         ];
 
         if ($incluirAudio) {
@@ -187,13 +190,19 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
 
     public function gerarMiniatura(string $caminhoVideo, string $caminhoDestinoJpg): bool
     {
+        $perfilCor = $this->inspecionarCor($caminhoVideo);
+        $filtrosMiniatura = [
+            ...$this->montadorFiltro->montarFiltrosConversaoCorSdr($perfilCor),
+            'scale=480:-2',
+        ];
+
         foreach (['0.5', '0'] as $instante) {
             $process = new Process([
                 'ffmpeg', '-y', '-v', 'error',
                 '-ss', $instante,
                 '-i', $caminhoVideo,
                 '-frames:v', '1',
-                '-vf', 'scale=480:-2',
+                '-vf', implode(',', $filtrosMiniatura),
                 '-q:v', '4',
                 $caminhoDestinoJpg,
             ]);
@@ -207,6 +216,38 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
         return false;
     }
 
+    private function inspecionarCor(string $caminho): PerfilCorVideoDTO
+    {
+        $process = new Process([
+            'ffprobe',
+            '-v', 'error',
+            '-select_streams', 'v:0',
+            '-show_entries', 'stream=color_transfer,color_primaries,color_space,color_range',
+            '-of', 'json',
+            $caminho,
+        ]);
+        $process->setTimeout(self::TIMEOUT_INSPECAO_SEGUNDOS);
+        $process->run();
+
+        if (!$process->isSuccessful()) {
+            return PerfilCorVideoDTO::padraoSdr();
+        }
+
+        $dados = json_decode($process->getOutput(), true);
+        if (!is_array($dados) || !is_array($dados['streams'][0] ?? null)) {
+            return PerfilCorVideoDTO::padraoSdr();
+        }
+
+        $fluxo = $dados['streams'][0];
+
+        return new PerfilCorVideoDTO(
+            transferencia: (string) ($fluxo['color_transfer'] ?? ''),
+            primarias: (string) ($fluxo['color_primaries'] ?? ''),
+            espacoCor: (string) ($fluxo['color_space'] ?? ''),
+            faixaCor: (string) ($fluxo['color_range'] ?? ''),
+        );
+    }
+
     /**
      * @return list<string>
      */
@@ -218,6 +259,10 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
             '-preset', self::PRESET_X264,
             '-crf', $crf,
             '-pix_fmt', 'yuv420p',
+            '-color_range', 'tv',
+            '-colorspace', 'bt709',
+            '-color_primaries', 'bt709',
+            '-color_trc', 'bt709',
             '-threads', self::THREADS_FFMPEG,
             '-movflags', '+faststart',
         ];

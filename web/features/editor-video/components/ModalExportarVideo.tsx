@@ -32,7 +32,7 @@ import {
 } from 'lucide-react'
 import { memo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { montarUrlDownloadSaidaProjeto, montarUrlDownloadVideo } from '../api'
+import { baixarMidiaVideo, baixarSaidaProjetoVideo } from '../api'
 import type {
   AjustesVideo,
   DadosExportacaoVideo,
@@ -230,23 +230,29 @@ function ConteudoModalExportarVideo({
           chave: `${sessaoAtiva.projetoUuid ?? 'saida'}-${item.indice}`,
           nome: item.nomeArquivo,
           tamanho: item.tamanhoBytes,
-          url: sessaoAtiva.projetoUuid
-            ? montarUrlDownloadSaidaProjeto(sessaoAtiva.projetoUuid, item.indice)
+          onBaixar: sessaoAtiva.projetoUuid
+            ? () =>
+                void baixarSaidaProjetoVideo(
+                  sessaoAtiva.projetoUuid ?? '',
+                  item.indice,
+                  item.nomeArquivo
+                )
             : item.mediaItemUuid
-              ? montarUrlDownloadVideo(item.mediaItemUuid)
-              : '',
+              ? () => void baixarMidiaVideo(item.mediaItemUuid ?? '', item.nomeArquivo)
+              : null,
           naBiblioteca: Boolean(item.mediaItemUuid),
         }))
       : (sessaoAtiva?.midiasGeradas ?? []).map((midia, indice) => {
           const metadata = midia.metadata as Record<string, unknown> | undefined
+          const nomeArquivo =
+            typeof metadata?.nome_original === 'string'
+              ? metadata.nome_original
+              : `Clipe ${indice + 1}.mp4`
           return {
             chave: midia.uuid,
-            nome:
-              typeof metadata?.nome_original === 'string'
-                ? metadata.nome_original
-                : `Clipe ${indice + 1}.mp4`,
+            nome: nomeArquivo,
             tamanho: typeof metadata?.tamanho_bytes === 'number' ? metadata.tamanho_bytes : 0,
-            url: montarUrlDownloadVideo(midia.uuid),
+            onBaixar: () => void baixarMidiaVideo(midia.uuid, nomeArquivo),
             naBiblioteca: true,
           }
         })
@@ -322,12 +328,16 @@ function ConteudoModalExportarVideo({
                     </HStack>
                   </VStack>
 
-                  {item.url && (
-                    <Button asChild size="xs" colorPalette="brand" borderRadius="lg" flexShrink={0}>
-                      <a href={item.url} download={item.nome}>
-                        <Download size={13} />
-                        Baixar MP4
-                      </a>
+                  {item.onBaixar && (
+                    <Button
+                      size="xs"
+                      colorPalette="brand"
+                      borderRadius="lg"
+                      flexShrink={0}
+                      onClick={item.onBaixar}
+                    >
+                      <Download size={13} />
+                      Baixar MP4
                     </Button>
                   )}
                 </HStack>

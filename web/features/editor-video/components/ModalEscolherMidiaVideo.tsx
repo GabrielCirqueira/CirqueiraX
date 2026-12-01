@@ -19,7 +19,7 @@ import {
 import { Download, Film, FolderOpen, History, Pencil, Search, Trash2 } from 'lucide-react'
 import { memo, useState } from 'react'
 import {
-  montarUrlDownloadSaidaProjeto,
+  baixarSaidaProjetoVideo,
   montarUrlMiniaturaProjetoVideo,
   montarUrlThumbnailVideo,
 } from '../api'
@@ -275,23 +275,22 @@ export const ModalEscolherMidiaVideo = memo(function ModalEscolherMidiaVideo({
                                   Reeditar
                                 </Button>
                                 {primeiraSaida && (
-                                  <Button
-                                    asChild
+                                  <IconButton
+                                    aria-label="Baixar MP4 editado"
                                     size="xs"
                                     variant="outline"
                                     borderRadius="lg"
                                     title="Baixar MP4 editado"
-                                  >
-                                    <a
-                                      href={montarUrlDownloadSaidaProjeto(
+                                    onClick={() =>
+                                      void baixarSaidaProjetoVideo(
                                         projeto.uuid,
-                                        primeiraSaida.indice
-                                      )}
-                                      download={primeiraSaida.nomeArquivo}
-                                    >
-                                      <Download size={12} />
-                                    </a>
-                                  </Button>
+                                        primeiraSaida.indice,
+                                        primeiraSaida.nomeArquivo
+                                      )
+                                    }
+                                  >
+                                    <Download size={12} />
+                                  </IconButton>
                                 )}
                                 <IconButton
                                   aria-label="Excluir projeto"
