@@ -28,6 +28,7 @@ Administrador ignora a lista JSON: o backend e o frontend tratam como acesso tot
 | `editor_imagem` | `/editor-imagem` |
 | `extrair_texto` | `/extrair-texto` |
 | `pronuncia` | `/pronuncia` (correções e dicionário exigem `ROLE_ADMIN`) |
+| `azure_devops` | `/azure-devops` |
 | `upload_manual` | `/upload-manual` |
 | `google_fotos` | `/google-fotos` |
 | `gerenciar_usuarios` | `/usuarios` (API exige `ROLE_ADMIN`) |

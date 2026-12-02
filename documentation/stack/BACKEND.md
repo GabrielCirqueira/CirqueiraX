@@ -234,6 +234,16 @@ Tradução, motor de pronúncia, correções e letras de música. Rotas completa
 | `GET` | `/pronuncia/musica/tocando-agora`, `/pronuncia/musica/letra` | Música do Spotify e letra com pronúncia |
 | `POST` | `/pronuncia/musica/letra/{uuid}/traducao` | Traduz a letra (uma vez) |
 
+### Azure DevOps
+
+Árvore de work items de uma organização, com o token do usuário. Funcionamento completo em [AZURE_DEVOPS.md](../funcionalidades/AZURE_DEVOPS.md).
+
+| Método | Rota | Descrição |
+| :--- | :--- | :--- |
+| `GET` | `/azure-devops/status` | Situação da conexão |
+| `POST` | `/azure-devops/conectar`, `/azure-devops/desconectar` | Guarda (validando) ou apaga o token |
+| `POST` | `/azure-devops/explorar` | Árvore de descendentes de um item (link ou número) |
+
 ### YouTube Music
 
 Conexão pela sessão do navegador (cookie), coleta a cada 30 s e Takeout. Funcionamento completo em [YOUTUBE_MUSIC.md](../funcionalidades/YOUTUBE_MUSIC.md).

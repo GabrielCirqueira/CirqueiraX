@@ -244,6 +244,12 @@ services:
             $client: '@guzzle.default'
             $chaveApi: '%env(DEEPL_API_KEY)%'
 
+    App\Interface\AzureDevopsInterface: '@App\Infra\AzureDevops\AzureDevopsClient'
+
+    App\Infra\AzureDevops\AzureDevopsClient:
+        arguments:
+            $client: '@guzzle.default'
+
     App\Interface\LeitorDicionarioPronunciaInterface: '@App\Infra\Pronuncia\LeitorDicionarioCmuClient'
 
     App\Infra\Pronuncia\LeitorDicionarioCmuClient:

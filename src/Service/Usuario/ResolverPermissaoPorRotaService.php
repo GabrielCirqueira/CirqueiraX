@@ -25,6 +25,7 @@ final class ResolverPermissaoPorRotaService
         ['prefixo' => '/api/v1/livros-audio', 'funcionalidades' => [FuncionalidadeSistema::LivrosAudio]],
         ['prefixo' => '/api/v1/transcricoes', 'funcionalidades' => [FuncionalidadeSistema::Transcricoes]],
         ['prefixo' => '/api/v1/pronuncia', 'funcionalidades' => [FuncionalidadeSistema::Pronuncia]],
+        ['prefixo' => '/api/v1/azure-devops', 'funcionalidades' => [FuncionalidadeSistema::AzureDevops]],
         ['prefixo' => '/api/v1/prints', 'funcionalidades' => [FuncionalidadeSistema::Prints]],
         ['prefixo' => '/api/v1/editor-imagem', 'funcionalidades' => [FuncionalidadeSistema::EditorImagem]],
         ['prefixo' => '/api/v1/editor-video', 'funcionalidades' => [FuncionalidadeSistema::EditorVideo]],

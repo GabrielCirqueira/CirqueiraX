@@ -194,6 +194,17 @@ Escreva em português ou inglês e veja a tradução e como se fala, escrito do 
 
 Detalhes em [PRONUNCIA.md](PRONUNCIA.md), [MOTOR_PRONUNCIA.md](MOTOR_PRONUNCIA.md) e [LETRAS_MUSICA.md](LETRAS_MUSICA.md).
 
+### Azure DevOps
+
+Cole o link ou o número de um Epic, Feature ou Backlog e veja tudo o que está abaixo dele, em cascata, com título, link, descrição, estado, responsável e sprint.
+
+- Filtros por pessoa, tipo, estado, sprint, tag e texto, além de esconder os concluídos.
+- Resumo com o percentual concluído, as pessoas envolvidas e o esforço.
+- Exportação para planilha, Markdown ou JSON.
+- O token (PAT, só leitura de work items) fica criptografado no servidor.
+
+Detalhes em [AZURE_DEVOPS.md](AZURE_DEVOPS.md).
+
 ### Upload Manual
 
 Serve para enviar arquivos que já estão no seu dispositivo.

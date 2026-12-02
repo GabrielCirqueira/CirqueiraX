@@ -20,6 +20,7 @@ enum FuncionalidadeSistema: string
     case ExtrairTexto = 'extrair_texto';
     case UploadManual = 'upload_manual';
     case GoogleFotos = 'google_fotos';
+    case AzureDevops = 'azure_devops';
     case GerenciarUsuarios = 'gerenciar_usuarios';
 
     public function descricao(): string
@@ -39,6 +40,7 @@ enum FuncionalidadeSistema: string
             self::ExtrairTexto => 'Extrair Texto',
             self::UploadManual => 'Upload Manual',
             self::GoogleFotos => 'Google Fotos',
+            self::AzureDevops => 'Azure DevOps',
             self::GerenciarUsuarios => 'Gerenciar Usuários',
         };
     }

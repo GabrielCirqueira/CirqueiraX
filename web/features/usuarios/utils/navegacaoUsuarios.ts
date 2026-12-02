@@ -14,6 +14,7 @@ export const HREF_POR_FUNCIONALIDADE: Record<FuncionalidadeSistema, string> = {
   editor_video: '/editor-video',
   extrair_texto: '/extrair-texto',
   pronuncia: '/pronuncia',
+  azure_devops: '/azure-devops',
   upload_manual: '/upload-manual',
   google_fotos: '/google-fotos',
   gerenciar_usuarios: '/usuarios',

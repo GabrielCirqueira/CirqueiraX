@@ -233,3 +233,42 @@
 - **Arquivos**: `src/Controller/Musica/MusicaAnaliseController.php`, `src/Service/Musica/Analise/{ObterHistoriaRetrospectivaMusicaService,ObterRetrospectivaAnualMusicaService}.php`, `src/Domain/Musica/ClassificadorPerfilOuvinte.php`, `src/DataObject/Musica/Retrospectiva/`, `src/Enum/PerfilOuvinteMusica.php`, `src/Repository/AnaliseReproducaoMusicalRepository.php`, `web/features/musica/components/retrospectiva/`, `web/features/musica/utils/{retrospectiva,abasMusica}.ts`, `web/features/musica/{types,api}.ts`, `web/features/musica/hooks/`, `web/config/theme/theme.ts`
 
 ---
+
+### ✅ Melhoria 236 — Azure DevOps: Árvore de Work Items com Filtros e Exportação
+
+- **Status**: Concluído
+- **Data**: 2 de dezembro de 2026
+- **Pedido**: uma tela nova, com permissão própria, onde a pessoa cola o token (PAT) do Azure DevOps e o link ou o número de um item (Epic, Feature etc.). O sistema devolve todos os descendentes em cascata (Epic → Feature → Backlog → Task) com título, link e descrição, e permite filtrar por pessoa, tipo de item, estado e sprint.
+- **Solução**:
+  - **Permissão** `azure_devops` (Azure DevOps), item no menu lateral e rota `/azure-devops`.
+  - **Conexão**: organização (nome ou endereço) e PAT só com **Work Items (Read)**. O token é validado em duas chamadas: `connectionData` para pegar o nome do dono, e uma WIQL mínima para conferir o escopo. Depois fica criptografado na tabela nova `conta_azure_devops`, uma por usuário, e nunca volta para o navegador. A tela ensina a gerar o token e tem link direto para a página de tokens da organização.
+  - **Busca**:
+    - aceita link `…/_workitems/edit/N`, link de board com `?workitem=N`, endereço `*.visualstudio.com`, `#N` ou só o número;
+    - recusa link de outra organização.
+  - **Árvore**:
+    - WIQL `WorkItemLinks` com `Hierarchy-Forward` em `MODE (Recursive)`, no nível da organização (vale para qualquer projeto);
+    - campos buscados em lotes de 200 pelo `workitemsbatch`, sem lista fixa, para funcionar em Agile, Scrum, CMMI e processos customizados;
+    - ordem de leitura, nível, pai e total de filhos montados no backend;
+    - limite de 2000 itens, com aviso quando passa disso.
+  - **Descrição**:
+    - o HTML vira texto legível (listas, quebras, tabelas e imagens);
+    - Bug sem descrição usa os passos para reproduzir;
+    - critérios de aceite à parte.
+  - **Filtros**:
+    - responsável, sprint e tag (listas tiradas dos próprios itens, com contagem);
+    - estado e tipo (botões);
+    - texto (número, título, descrição, sem diferenciar acentos);
+    - **Esconder concluídos**.
+    - Com filtro, os pais aparecem apagados para manter o contexto.
+  - **Extras**:
+    - resumo com o total, o percentual concluído, a barra a fazer/em andamento/concluído, as pessoas, os itens sem responsável e o esforço e as horas restantes;
+    - modo árvore (expandir e recolher) ou lista;
+    - painel de detalhes com o caminho até a raiz, os campos, as tags, a descrição, os critérios e os filhos clicáveis, além de abrir no Azure e copiar o link ou "#ID título";
+    - exportação do que está filtrado para CSV (abre certo no Excel), Markdown com descrições ou JSON, ou cópia como lista com links;
+    - as últimas 8 buscas como atalho.
+- **Arquivos**:
+  - backend: `src/Controller/AzureDevops/`, `src/Service/AzureDevops/`, `src/Infra/AzureDevops/AzureDevopsClient.php`, `src/Interface/AzureDevopsInterface.php`, `src/Domain/AzureDevops/`, `src/DataObject/AzureDevops/`, `src/Entity/ContaAzureDevops.php`, `src/Repository/ContaAzureDevopsRepository.php`, `src/Serializer/ContaAzureDevopsSerializer.php`, `src/Exception/AzureDevops/`, `src/Enum/FuncionalidadeSistema.php`, `src/Service/Usuario/ResolverPermissaoPorRotaService.php`, `config/services.yaml`, `migrations/Version20261202141659.php`;
+  - frontend: `web/features/azure-devops/`, `web/App.tsx`, `web/layouts/{Sidebar,Header}.tsx`, `web/shared/utils/funcionalidadesSistema.ts`, `web/features/usuarios/utils/navegacaoUsuarios.ts`;
+  - documentação: `documentation/funcionalidades/AZURE_DEVOPS.md`.
+
+---

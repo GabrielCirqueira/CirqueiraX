@@ -1,0 +1,132 @@
+import { iniciaisNome } from '@/shared/utils/iniciaisNome'
+import { Avatar, Box, HStack, IconButton, Text } from '@chakra-ui/react'
+import { ChevronRight, Repeat } from 'lucide-react'
+import { memo } from 'react'
+import type { ItemAzureDevops } from '../types'
+import { categoriaDoEstado } from '../utils'
+import { SeloEstado, SeloTipo } from './PecasAzureDevops'
+
+const RECUO_POR_NIVEL_PX = 18
+const RECUO_MAXIMO_PX = 160
+
+export interface LinhaItemAzureDevopsProps {
+  item: ItemAzureDevops
+  nivel: number
+  mostrarHierarquia: boolean
+  podeExpandir: boolean
+  recolhido: boolean
+  correspondeFiltro: boolean
+  selecionado: boolean
+  onAlternar: (id: number) => void
+  onSelecionar: (id: number) => void
+}
+
+export const LinhaItemAzureDevops = memo(function LinhaItemAzureDevops({
+  item,
+  nivel,
+  mostrarHierarquia,
+  podeExpandir,
+  recolhido,
+  correspondeFiltro,
+  selecionado,
+  onAlternar,
+  onSelecionar,
+}: LinhaItemAzureDevopsProps) {
+  const concluido = categoriaDoEstado(item.estado) === 'concluido'
+  const recuo = mostrarHierarquia ? Math.min(nivel * RECUO_POR_NIVEL_PX, RECUO_MAXIMO_PX) : 0
+
+  return (
+    <HStack
+      role="treeitem"
+      aria-selected={selecionado}
+      aria-expanded={podeExpandir ? !recolhido : undefined}
+      gap={2}
+      ps={`${recuo + 6}px`}
+      pe={2}
+      py={1.5}
+      borderRadius="8px"
+      cursor="pointer"
+      bg={selecionado ? 'cirqueira.blue.500/12' : 'transparent'}
+      borderWidth="1px"
+      borderColor={selecionado ? 'cirqueira.blue.500/50' : 'transparent'}
+      opacity={correspondeFiltro ? 1 : 0.45}
+      _hover={{ bg: selecionado ? 'cirqueira.blue.500/15' : 'bg.muted' }}
+      transition="background 0.15s, opacity 0.2s"
+      onClick={() => onSelecionar(item.id)}
+    >
+      {mostrarHierarquia &&
+        (podeExpandir ? (
+          <IconButton
+            aria-label={recolhido ? 'Expandir' : 'Recolher'}
+            size="2xs"
+            variant="ghost"
+            color="fg.subtle"
+            onClick={(evento) => {
+              evento.stopPropagation()
+              onAlternar(item.id)
+            }}
+          >
+            <Box
+              display="inline-flex"
+              transform={recolhido ? 'rotate(0deg)' : 'rotate(90deg)'}
+              transition="transform 0.2s"
+            >
+              <ChevronRight size={14} />
+            </Box>
+          </IconButton>
+        ) : (
+          <Box w="24px" flexShrink={0} />
+        ))}
+
+      <SeloTipo tipo={item.tipo} compacto />
+      <Text fontSize="xs" color="fg.subtle" fontFamily="mono" flexShrink={0}>
+        #{item.id}
+      </Text>
+      <Text
+        fontSize="sm"
+        color={concluido ? 'fg.muted' : 'fg'}
+        textDecoration={concluido ? 'line-through' : 'none'}
+        textDecorationColor="fg.subtle"
+        fontWeight={nivel === 0 && mostrarHierarquia ? 'bold' : 'medium'}
+        truncate
+        flex={1}
+        minW={0}
+        title={item.titulo}
+      >
+        {item.titulo}
+      </Text>
+
+      {item.totalFilhos > 0 && recolhido && (
+        <Text fontSize="2xs" color="fg.subtle" flexShrink={0}>
+          +{item.totalFilhos}
+        </Text>
+      )}
+      {item.sprint && (
+        <HStack
+          gap={1}
+          color="fg.subtle"
+          flexShrink={0}
+          display={{ base: 'none', lg: 'flex' }}
+          title={item.sprintCaminho ?? undefined}
+        >
+          <Repeat size={11} />
+          <Text fontSize="2xs" maxW="110px" truncate>
+            {item.sprint}
+          </Text>
+        </HStack>
+      )}
+      <SeloEstado estado={item.estado} />
+      <Avatar.Root
+        size="2xs"
+        flexShrink={0}
+        bg={item.responsavel ? 'cirqueira.indigo.500/25' : 'bg.muted'}
+        color={item.responsavel ? 'cirqueira.indigo.300' : 'fg.subtle'}
+        title={item.responsavel?.nome ?? 'Sem responsável'}
+      >
+        <Avatar.Fallback fontSize="2xs">
+          {item.responsavel ? iniciaisNome(item.responsavel.nome) : '–'}
+        </Avatar.Fallback>
+      </Avatar.Root>
+    </HStack>
+  )
+})

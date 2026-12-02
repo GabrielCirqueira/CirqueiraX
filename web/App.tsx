@@ -79,6 +79,10 @@ const router = createBrowserRouter(
               lazy={() => lazyWithRetry(() => import('@/features/pronuncia/Pronuncia'))}
             />
             <Route
+              path="azure-devops"
+              lazy={() => lazyWithRetry(() => import('@/features/azure-devops/AzureDevops'))}
+            />
+            <Route
               path="upload-manual"
               lazy={() => lazyWithRetry(() => import('@/features/upload-manual/UploadManual'))}
             />

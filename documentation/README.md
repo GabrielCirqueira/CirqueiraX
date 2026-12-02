@@ -37,6 +37,7 @@
 | [funcionalidades/LETRAS_MUSICA.md](funcionalidades/LETRAS_MUSICA.md) | Aba Tocando agora: letra sincronizada com pronúncia, Spotify e YouTube Music, LRCLIB |
 | [funcionalidades/LIVROS_AUDIO.md](funcionalidades/LIVROS_AUDIO.md) | Livros em áudio: PDF narrado por voz neural, leitor sincronizado e progresso |
 | [funcionalidades/EXTRAIR_TEXTO.md](funcionalidades/EXTRAIR_TEXTO.md) | Extrair texto de imagem direto no navegador, sem servidor |
+| [funcionalidades/AZURE_DEVOPS.md](funcionalidades/AZURE_DEVOPS.md) | Azure DevOps: árvore de work items em cascata, filtros, detalhes e exportação |
 | [funcionalidades/NOTIFICACOES.md](funcionalidades/NOTIFICACOES.md) | Notificações de atualização (popup do que mudou) |
 | [funcionalidades/POOL_IA.md](funcionalidades/POOL_IA.md) | Rodízio de provedores de IA, pausas e uso por funcionalidade |
 | [funcionalidades/UPLOAD_MANUAL.md](funcionalidades/UPLOAD_MANUAL.md) | Upload pela web, formatos, limites e duplicados |

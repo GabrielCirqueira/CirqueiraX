@@ -21,6 +21,7 @@ import {
   LogOut,
   Moon,
   Music,
+  Network,
   PenLine,
   Radio,
   ScanText,
@@ -51,6 +52,7 @@ const navItems = [
   { href: '/editor-video', label: 'Editor de Vídeo', icon: Film, cor: 'cirqueira.orange.400' },
   { href: '/extrair-texto', label: 'Extrair Texto', icon: ScanText, cor: 'cirqueira.purple.400' },
   { href: '/pronuncia', label: 'Inglês & Pronúncia', icon: Languages, cor: 'cirqueira.cyan.400' },
+  { href: '/azure-devops', label: 'Azure DevOps', icon: Network, cor: 'cirqueira.indigo.400' },
   {
     href: '/upload-manual',
     label: 'Upload Manual',
