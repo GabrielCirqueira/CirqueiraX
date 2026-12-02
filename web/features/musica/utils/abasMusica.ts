@@ -6,6 +6,7 @@ export const ABAS_MUSICA = [
   'versoes',
   'historico',
   'recordes',
+  'capsula',
   'retrospectiva',
   'servicos',
 ] as const
@@ -22,7 +23,8 @@ export const ROTULOS_ABA_MUSICA: Record<AbaMusica, string> = {
   versoes: 'Versões',
   historico: 'Histórico',
   recordes: 'Recordes',
-  retrospectiva: 'Retrospectiva',
+  capsula: 'Cápsula sonora',
+  retrospectiva: 'Retrospectiva do ano',
   servicos: 'Serviços',
 }
 

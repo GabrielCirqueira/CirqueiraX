@@ -18,6 +18,7 @@ use App\Service\Spotify\CalcularSequenciasSpotifyService;
 final readonly class ObterRetrospectivaAnualMusicaService
 {
     private const int TAMANHO_TOPO = 5;
+    private const int TAMANHO_LISTAS = 10;
     private const int MESES_NO_ANO = 12;
 
     public function __construct(
@@ -25,11 +26,12 @@ final readonly class ObterRetrospectivaAnualMusicaService
         private AnaliseReproducaoMusicalRepository $analiseRepository,
         private AplicarImagensAnaliseSpotifyService $aplicarImagensService,
         private CalcularSequenciasSpotifyService $calcularSequenciasService,
-    ) {}
+    ) {
+    }
 
     public function executar(Usuario $usuario, FiltroFonteMusica $fonte, int $ano): RetrospectivaAnualSpotifyDTO
     {
-        return $this->cacheAnalise->lembrar($usuario, 'retrospectiva|' . $ano, fn (): RetrospectivaAnualSpotifyDTO => $this->calcular($usuario, $fonte, $ano), $fonte, RenovacaoCacheAnalise::Continua);
+        return $this->cacheAnalise->lembrar($usuario, 'retrospectiva|'.$ano, fn (): RetrospectivaAnualSpotifyDTO => $this->calcular($usuario, $fonte, $ano), $fonte, RenovacaoCacheAnalise::Continua);
     }
 
     private function calcular(Usuario $usuario, FiltroFonteMusica $fonte, int $ano): RetrospectivaAnualSpotifyDTO
@@ -38,9 +40,9 @@ final readonly class ObterRetrospectivaAnualMusicaService
         $agora = PeriodoAnaliseSpotifyDTO::agoraCalendario();
         $totais = $this->analiseRepository->calcularTotais($usuario, $periodo, $fonte);
         $minutosAnoAnterior = $this->analiseRepository->calcularTotais($usuario, PeriodoAnaliseSpotifyDTO::doAno($ano - 1), $fonte)['minutos'];
-        $topArtistas = $this->analiseRepository->listarRankingArtistas($usuario, $periodo, $fonte, self::TAMANHO_TOPO);
-        $topMusicas = $this->analiseRepository->listarRankingMusicas($usuario, $periodo, $fonte, self::TAMANHO_TOPO);
-        $topAlbuns = $this->analiseRepository->listarRankingAlbuns($usuario, $periodo, $fonte, self::TAMANHO_TOPO);
+        $topArtistas = $this->analiseRepository->listarRankingArtistas($usuario, $periodo, $fonte, self::TAMANHO_LISTAS);
+        $topMusicas = $this->analiseRepository->listarRankingMusicas($usuario, $periodo, $fonte, self::TAMANHO_LISTAS);
+        $topAlbuns = $this->analiseRepository->listarRankingAlbuns($usuario, $periodo, $fonte, self::TAMANHO_LISTAS);
         $primeiraMusica = $this->analiseRepository->buscarPrimeiraMusica($usuario, $periodo, $fonte);
         $repeticao = RepeticaoDiariaSpotifyDTO::deArray($this->analiseRepository->buscarMaiorRepeticaoDiaria($usuario, $periodo, $fonte));
         $faixasComImagem = array_values(array_filter([...$topMusicas, ...$topAlbuns, $primeiraMusica, $repeticao?->musica]));

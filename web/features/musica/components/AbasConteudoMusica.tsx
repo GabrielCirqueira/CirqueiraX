@@ -15,7 +15,7 @@ import { SecaoCuriosidades } from './SecaoCuriosidades'
 import { SecaoEvolucaoMensal } from './SecaoEvolucaoMensal'
 import { SecaoHojeSemana } from './SecaoHojeSemana'
 import { SecaoRecordes } from './SecaoRecordes'
-import { SecaoRetrospectiva } from './SecaoRetrospectiva'
+import { AbaRetrospectiva } from './retrospectiva/AbaRetrospectiva'
 
 const entradaAba = keyframes`
   from { opacity: 0; transform: translateY(10px); filter: blur(2px); }
@@ -80,12 +80,9 @@ export const AbasConteudoMusica = memo(function AbasConteudoMusica({
           </VStack>
         ) : null}
 
-        {aba === 'retrospectiva' ? (
-          <VStack align="stretch" gap={6}>
-            <SecaoCapsulaSonora conectada={habilitado} />
-            <SecaoRetrospectiva habilitado={habilitado} />
-          </VStack>
-        ) : null}
+        {aba === 'capsula' ? <SecaoCapsulaSonora conectada={habilitado} /> : null}
+
+        {aba === 'retrospectiva' ? <AbaRetrospectiva habilitado={habilitado} /> : null}
 
         {aba === 'servicos' ? <AbaServicos habilitado={habilitado} /> : null}
       </Box>

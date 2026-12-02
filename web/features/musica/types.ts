@@ -596,6 +596,52 @@ export const RetrospectivaAnualSchema = z.object({
 
 export type RetrospectivaAnual = z.infer<typeof RetrospectivaAnualSchema>
 
+export const PERFIS_OUVINTE = [
+  'fiel',
+  'explorador',
+  'repetidor',
+  'coruja',
+  'maratonista',
+  'garimpeiro',
+  'ecletico',
+] as const
+
+export type PerfilOuvinte = (typeof PERFIS_OUVINTE)[number]
+
+export const HistoriaRetrospectivaSchema = z.object({
+  corridaArtistas: z.array(
+    z.object({ artista: ArtistaAnaliseSchema, acumulado: z.array(z.number()) })
+  ),
+  musicaPorMes: z.array(z.object({ mes: z.number(), musica: MusicaAnaliseSchema.nullable() })),
+  periodosDoDia: z.object({
+    madrugada: z.number(),
+    manha: z.number(),
+    tarde: z.number(),
+    noite: z.number(),
+  }),
+  diasSemana: z.array(z.number()),
+  comportamento: z.object({
+    taxaPuladas: z.number().nullable(),
+    taxaAleatorio: z.number().nullable(),
+  }),
+  sessoes: z.object({
+    total: z.number(),
+    duracaoMediaMinutos: z.number(),
+    maratonaMinutos: z.number(),
+    maratonaInicio: z.string().nullable(),
+    maratonaFaixas: z.number(),
+  }),
+  descobertas: z.array(z.object({ artista: ArtistaAnaliseSchema, primeira: z.string() })),
+  repeticao: z.object({ faixasComStream: z.number(), faixasUmaVez: z.number() }),
+  perfil: z.object({
+    codigo: z.enum(PERFIS_OUVINTE),
+    tracos: z.array(z.object({ codigo: z.enum(PERFIS_OUVINTE), valor: z.number() })),
+  }),
+  posicaoFa: z.object({ posicao: z.number(), ouvintes: z.number() }).nullable(),
+})
+
+export type HistoriaRetrospectiva = z.infer<typeof HistoriaRetrospectivaSchema>
+
 export type ItemComImagemMusica = MusicaAnalise | ArtistaAnalise | AlbumAnalise
 
 export const ItemMusicaLinhaDoTempoSchema = MusicaAnaliseSchema.extend({

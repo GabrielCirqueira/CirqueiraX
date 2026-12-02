@@ -75,7 +75,7 @@ export const ModalResumoCapsulaMesAnterior = memo(function ModalResumoCapsulaMes
     const mesFormatado = `${ano}-${String(mes).padStart(2, '0')}`
     setSearchParams((anteriores) => {
       const proximos = new URLSearchParams(anteriores)
-      proximos.set('aba', 'retrospectiva')
+      proximos.set('aba', 'capsula')
       proximos.set('mes', mesFormatado)
       proximos.delete('pagina')
       return proximos

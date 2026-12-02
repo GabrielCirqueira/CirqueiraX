@@ -25,6 +25,8 @@ export const MUSICA_QUERY_KEYS = {
     ['musica', fonte, 'descobertas', filtro] as const,
   retrospectiva: (fonte: FonteMusica, ano: number) =>
     ['musica', fonte, 'retrospectiva', ano] as const,
+  historiaRetrospectiva: (fonte: FonteMusica, ano: number) =>
+    ['musica', fonte, 'retrospectiva-historia', ano] as const,
   extensaoNoNavegador: ['musica', 'extensao-no-navegador'] as const,
   imagemCapsula: (ano: number, mes: number, opcoes: object, imagens: object) =>
     ['musica', 'imagem-capsula', ano, mes, opcoes, imagens] as const,

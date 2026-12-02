@@ -149,9 +149,14 @@ final class AnaliseReproducaoMusicalRepository extends ServiceEntityRepository
     /**
      * @return list<array{ano: int, mes: int, posicao: int, chave: string, item: MusicaAnaliseSpotifyDTO|null}>
      */
-    public function listarRankingMusicasPorMes(Usuario $usuario, FiltroFonteMusica $filtro, int $limiteComparacao, int $limiteExibido): array
-    {
-        [$parametros, $tipos, $filtros] = $this->montarFiltros($usuario, PeriodoAnaliseSpotifyDTO::todos(), $filtro);
+    public function listarRankingMusicasPorMes(
+        Usuario $usuario,
+        FiltroFonteMusica $filtro,
+        int $limiteComparacao,
+        int $limiteExibido,
+        ?PeriodoAnaliseSpotifyDTO $periodo = null,
+    ): array {
+        [$parametros, $tipos, $filtros] = $this->montarFiltros($usuario, $periodo ?? PeriodoAnaliseSpotifyDTO::todos(), $filtro);
         $parametros['limiteComparacao'] = $limiteComparacao;
         $tipos['limiteComparacao'] = ParameterType::INTEGER;
 
@@ -426,6 +431,43 @@ final class AnaliseReproducaoMusicalRepository extends ServiceEntityRepository
             'comDadoAleatorio' => (int) ($linha['com_aleatorio'] ?? 0),
             'aleatorias' => (int) ($linha['aleatorias'] ?? 0),
         ];
+    }
+
+    /**
+     * @return array{posicao: int, ouvintes: int}|null
+     */
+    public function calcularPosicaoEntreOuvintesDoArtista(
+        Usuario $usuario,
+        PeriodoAnaliseSpotifyDTO $periodo,
+        FiltroFonteMusica $filtro,
+        Uuid $artista,
+    ): ?array {
+        $linha = $this->consultarLinha(sprintf(
+            'WITH por_usuario AS (
+                SELECT r.usuario_id, SUM(r.ms_reproduzidos) AS ms
+                FROM reproducao_musical r
+                WHERE r.fonte IN (:fontes) AND r.tocada_em >= :inicioUtc AND r.tocada_em < :fimUtc
+                    AND r.musica_uuid IN (SELECT cr.musica_uuid FROM (%s) cr WHERE cr.artista_uuid = :artista)
+                GROUP BY r.usuario_id
+            )
+            SELECT COUNT(*) AS ouvintes,
+                SUM(p.ms > (SELECT eu.ms FROM por_usuario eu WHERE eu.usuario_id = :usuarioId)) AS acima,
+                SUM(p.usuario_id = :usuarioId) AS presente
+            FROM por_usuario p',
+            self::SELECT_CREDITOS,
+        ), [
+            'fontes' => $filtro->valoresFontes(),
+            'inicioUtc' => $periodo->inicioUtcSql(),
+            'fimUtc' => $periodo->fimUtcSql(),
+            'artista' => $artista->toBinary(),
+            'usuarioId' => $usuario->getId(),
+        ], ['fontes' => ArrayParameterType::STRING, 'artista' => ParameterType::BINARY]);
+
+        if (null === $linha || 0 === (int) ($linha['presente'] ?? 0)) {
+            return null;
+        }
+
+        return ['posicao' => (int) $linha['acima'] + 1, 'ouvintes' => (int) $linha['ouvintes']];
     }
 
     /**

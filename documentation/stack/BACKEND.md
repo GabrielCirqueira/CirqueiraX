@@ -180,7 +180,7 @@ As análises saíram de `/spotify` para `/api/v1/musica` (tópico 200) e aceitam
 | Método | Rota | Descrição |
 | :--- | :--- | :--- |
 | `GET` | `/musica/resumo`, `/musica/ranking`, `/musica/capsula` | Resumo, ranking e Cápsula |
-| `GET` | `/musica/habitos`, `/recordes`, `/evolucao`, `/descobertas`, `/retrospectiva/{ano}` | Análises |
+| `GET` | `/musica/habitos`, `/recordes`, `/evolucao`, `/descobertas`, `/retrospectiva/{ano}`, `/retrospectiva/{ano}/historia` | Análises |
 | `GET` | `/musica/musicas/{uuid}`, `/musica/artistas/{uuid}` | Detalhes pelo uuid do catálogo |
 | `GET` | `/musica/musicas/{uuid}/versoes` | Versões e componentes num período |
 | `GET` | `/musica/artistas/resolver?nome=`, `/musica/musicas/resolver?nome=&artista=` | Converte links antigos por nome |

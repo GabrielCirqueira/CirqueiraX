@@ -18,6 +18,7 @@ use App\Service\Musica\Analise\ObterDetalheMusicaService;
 use App\Service\Musica\Analise\ObterEvolucaoMensalMusicaService;
 use App\Service\Musica\Analise\ObterExtrasPaginaMusicaService;
 use App\Service\Musica\Analise\ObterHabitosMusicaService;
+use App\Service\Musica\Analise\ObterHistoriaRetrospectivaMusicaService;
 use App\Service\Musica\Analise\ObterLinhaDoTempoMusicaService;
 use App\Service\Musica\Analise\ObterRecordesMusicaService;
 use App\Service\Musica\Analise\ObterRetrospectivaAnualMusicaService;
@@ -43,6 +44,7 @@ final class MusicaAnaliseController extends DefaultController
         private readonly ObterDescobertasMusicaService $obterDescobertasService,
         private readonly ObterExtrasPaginaMusicaService $obterExtrasService,
         private readonly ObterRetrospectivaAnualMusicaService $obterRetrospectivaService,
+        private readonly ObterHistoriaRetrospectivaMusicaService $obterHistoriaRetrospectivaService,
         private readonly ResolverAlvoPorNomeService $resolverAlvoService,
         private readonly ObterResumoIdentificacaoService $obterResumoIdentificacaoService,
         private readonly ObterConsumoIdentificacaoService $obterConsumoIdentificacaoService,
@@ -50,7 +52,8 @@ final class MusicaAnaliseController extends DefaultController
         private readonly ResolverPeriodoAnaliseMusicaService $resolverPeriodoService,
         private readonly ObterVisaoGeralMusicaService $obterVisaoGeralService,
         private readonly ObterComparativoServicosMusicaService $obterComparativoServicosService,
-    ) {}
+    ) {
+    }
 
     #[Route(self::PREFIXO.'/visao-geral', name: 'api_musica_visao_geral', methods: ['GET'])]
     public function visaoGeral(Request $request, #[CurrentUser] Usuario $usuario): Response
@@ -172,6 +175,12 @@ final class MusicaAnaliseController extends DefaultController
     public function retrospectiva(int $ano, Request $request, #[CurrentUser] Usuario $usuario): Response
     {
         return $this->success($this->obterRetrospectivaService->executar($usuario, FiltroFonteRequisicaoDTO::daRequisicao($request), $ano)->paraArray());
+    }
+
+    #[Route(self::PREFIXO.'/retrospectiva/{ano<\d{4}>}/historia', name: 'api_musica_retrospectiva_historia', methods: ['GET'])]
+    public function historiaRetrospectiva(int $ano, Request $request, #[CurrentUser] Usuario $usuario): Response
+    {
+        return $this->success($this->obterHistoriaRetrospectivaService->executar($usuario, FiltroFonteRequisicaoDTO::daRequisicao($request), $ano)->paraArray());
     }
 
     #[Route(self::PREFIXO.'/rotina', name: 'api_musica_rotina', methods: ['GET'])]

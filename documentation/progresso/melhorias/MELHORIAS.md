@@ -256,3 +256,4 @@
 | M232 | Data Certa no Upload, Data e Horário na Fila e WEBM no Google Fotos | ✅ Concluído | 28/11/2026 | [ver](MELHORIAS_12.md#melhoria-232--data-certa-no-upload-data-e-horário-na-fila-e-webm-no-google-fotos) |
 | M233 | Vídeos Baixados Sempre Compatíveis com WhatsApp (H.264 + AAC) | ✅ Concluído | 28/11/2026 | [ver](MELHORIAS_12.md#melhoria-233--vídeos-baixados-sempre-compatíveis-com-whatsapp-h264--aac) |
 | M234 | Editor de Vídeo (Cortar, Picotar, Ajustes de Cor, Horário e Google Fotos) | ✅ Concluído | 29/11/2026 | [ver](MELHORIAS_12.md#melhoria-234--editor-de-vídeo-cortar-picotar-ajustes-de-cor-horário-e-google-fotos) |
+| M235 | Retrospectiva do Ano em Aba Própria, no Estilo Stories | ✅ Concluído | 02/12/2026 | [ver](MELHORIAS_12.md#melhoria-235--retrospectiva-do-ano-em-aba-própria-no-estilo-stories) |

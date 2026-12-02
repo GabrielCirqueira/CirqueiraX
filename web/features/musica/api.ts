@@ -16,6 +16,8 @@ import {
   type FonteMusica,
   type HabitosMusica,
   HabitosMusicaSchema,
+  type HistoriaRetrospectiva,
+  HistoriaRetrospectivaSchema,
   type ItemTopMusicaArtista,
   ItemTopMusicaArtistaSchema,
   type LinhaDoTempoMusica,
@@ -242,6 +244,17 @@ export async function obterRetrospectivaMusica(
     params: { fonte },
   })
   return RetrospectivaAnualSchema.parse(data.data)
+}
+
+export async function obterHistoriaRetrospectivaMusica(
+  ano: number,
+  fonte: FonteMusica
+): Promise<HistoriaRetrospectiva> {
+  const { data } = await api.get<RespostaApi<unknown>>(
+    `${PREFIXO_MUSICA}/retrospectiva/${ano}/historia`,
+    { params: { fonte } }
+  )
+  return HistoriaRetrospectivaSchema.parse(data.data)
 }
 
 const RespostaTocarSpotifySchema = z.object({ aparelho: z.string(), tipo: z.string() })

@@ -7,6 +7,7 @@ import {
   obterDetalheMusica,
   obterEvolucaoMensalMusica,
   obterHabitosMusica,
+  obterHistoriaRetrospectivaMusica,
   obterLinhaDoTempoMusica,
   obterRecordesMusica,
   obterRetrospectivaMusica,
@@ -98,6 +99,17 @@ export function useRetrospectivaMusica(ano: number, habilitado = true) {
   return useQuery({
     queryKey: MUSICA_QUERY_KEYS.retrospectiva(fonte, ano),
     queryFn: () => obterRetrospectivaMusica(ano, fonte),
+    enabled: habilitado,
+    staleTime: TEMPO_DADOS_FRESCOS,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useHistoriaRetrospectivaMusica(ano: number, habilitado = true) {
+  const { fonte } = useFonteMusica()
+  return useQuery({
+    queryKey: MUSICA_QUERY_KEYS.historiaRetrospectiva(fonte, ano),
+    queryFn: () => obterHistoriaRetrospectivaMusica(ano, fonte),
     enabled: habilitado,
     staleTime: TEMPO_DADOS_FRESCOS,
     placeholderData: keepPreviousData,
