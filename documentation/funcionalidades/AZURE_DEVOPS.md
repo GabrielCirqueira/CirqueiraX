@@ -22,12 +22,29 @@ A página **Azure DevOps** (`/azure-devops`) mostra tudo o que está abaixo de u
    - os campos do item e as tags;
    - a descrição em texto (para Bug sem descrição, os passos para reproduzir) e os critérios de aceite;
    - os filhos diretos;
-   - os botões **Abrir no Azure**, **copiar link** e **copiar #ID e título**.
-6. **Exportar** o que está filtrado:
+   - os botões **Abrir no Azure**, **copiar link**, **copiar #ID e título** e **Copiar com filhos**.
+6. **Exportar** o que está filtrado, em arquivo:
    - planilha CSV com `;` e BOM, que abre certo no Excel em português;
-   - Markdown com descrições;
-   - JSON;
-   - ou copiar como lista com links (Markdown).
+   - Markdown organizado por nível;
+   - JSON em árvore.
+7. **Copiar**:
+   - **Copiar tudo** (ao lado do Exportar) copia o que está filtrado;
+   - o ícone discreto em cada linha, que acende quando o mouse passa, copia o item e tudo abaixo dele, sem filtros.
+   - Os dois deixam escolher o formato:
+     - Markdown;
+     - texto simples (para Teams, WhatsApp ou e-mail);
+     - JSON em árvore;
+     - tabela que cola em colunas no Excel ou Sheets;
+     - lista curta com links.
+   - Todo formato traz tipo, número, título, link, estado, responsável e descrição.
+
+Formato do Markdown:
+- título com o item raiz e uma linha de resumo (total por tipo e data);
+- `## Estrutura`: a árvore recuada, com links;
+- `## Detalhes`: um título por item, com nível de acordo com a profundidade (de `###` até `######`), seguido de:
+  - a lista de campos (tipo, link, estado, responsável, sprint e, quando existem, área, tags, prioridade, esforço, horas e pai);
+  - a descrição e os critérios de aceite.
+- No JSON e no Markdown, um item cujo pai ficou fora do filtro fica sob o ancestral mais próximo que sobrou.
 
 Extras:
 - O resumo mostra o total de itens, o percentual concluído, as pessoas envolvidas, os itens sem responsável e o esforço e as horas restantes. Uma barra divide os itens em a fazer, em andamento e concluído.
@@ -102,5 +119,6 @@ Todas exigem a permissão `azure_devops` (prefixo `/api/v1/azure-devops`).
 | `src/Exception/AzureDevops/AzureDevopsException.php` | Mensagens de erro |
 | `web/features/azure-devops/AzureDevops.tsx` | Página |
 | `web/features/azure-devops/utils/arvore.ts` | Filtros, linhas da árvore, opções e resumo |
-| `web/features/azure-devops/utils/exportacao.ts` | CSV, Markdown e JSON |
+| `web/features/azure-devops/utils/exportacao.ts` | CSV, Markdown, JSON, texto simples, tabela e lista (exportar e copiar) |
+| `web/features/azure-devops/components/MenuCopiarAzureDevops.tsx` | Menu de formatos de cópia (botão Copiar tudo e ícone de cada linha) |
 | `web/features/azure-devops/components/*` | Conexão, busca, resumo, filtros, árvore e detalhes |

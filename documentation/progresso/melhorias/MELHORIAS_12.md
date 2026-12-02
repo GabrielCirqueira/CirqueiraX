@@ -272,3 +272,42 @@
   - documentação: `documentation/funcionalidades/AZURE_DEVOPS.md`.
 
 ---
+
+### ✅ Melhoria 237 — Azure DevOps: Copiar Tudo, Copiar Cada Item com os Filhos e Markdown Organizado
+
+- **Status**: Concluído
+- **Data**: 2 de dezembro de 2026
+- **Pedido**:
+  - um botão **Copiar tudo** ao lado do Exportar, que copia o mesmo conteúdo da exportação e deixa escolher o formato (Markdown, JSON etc.);
+  - um ícone discreto de copiar em cada item, que copia o item e tudo abaixo dele;
+  - um Markdown mais organizado;
+  - a cópia sempre deve trazer tipo, número, título, link, estado, responsável e descrição.
+- **Solução**:
+  - **Copiar tudo**: menu com 5 formatos, que respeita os filtros como o Exportar:
+    - Markdown;
+    - texto simples (para Teams, WhatsApp ou e-mail);
+    - JSON em árvore;
+    - tabela que cola em colunas no Excel ou Sheets;
+    - lista curta com links.
+  - **Ícone de copiar em cada linha**:
+    - apagado, e acende quando o mouse passa na linha;
+    - abre os mesmos formatos e copia o item com todos os descendentes, sem os filtros;
+    - o painel de detalhes ganhou o mesmo menu (**Copiar com filhos**).
+  - **Markdown novo**:
+    - título com o item raiz e uma linha de resumo (total por tipo e data);
+    - seção **Estrutura**, com a árvore recuada e com links;
+    - seção **Detalhes**: cada item tem um título cujo nível segue a hierarquia (Epic `###`, Feature `####`, Backlog `#####`, Task `######`) e uma lista de campos:
+      - sempre tipo, link, estado, responsável e sprint;
+      - área, tags, prioridade, esforço, horas e pai quando existem.
+    - Abaixo dos campos vêm a descrição (as quebras de linha são mantidas) e os critérios de aceite.
+    - Os itens são separados por `---`.
+  - **JSON** em árvore, com os filhos dentro de cada item (`filhos`). Quando o filtro tira um item do meio, o filho fica sob o ancestral mais próximo que sobrou. Vale também para o arquivo exportado.
+  - **Planilha** começa por Tipo, ID, Título, Link e Estado, e ganhou a coluna Critérios de aceite.
+- **Arquivos**:
+  - `web/features/azure-devops/utils/{exportacao,arvore}.ts`;
+  - `web/features/azure-devops/hooks/useAzureDevops.ts`;
+  - `web/features/azure-devops/components/{MenuCopiarAzureDevops,MenuExportarAzureDevops,LinhaItemAzureDevops,ArvoreItensAzureDevops,DetalheItemAzureDevops}.tsx`;
+  - `web/features/azure-devops/AzureDevops.tsx`;
+  - `documentation/funcionalidades/AZURE_DEVOPS.md`.
+
+---

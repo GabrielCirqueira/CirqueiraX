@@ -14,6 +14,7 @@ import {
   ResumoArvoreAzureDevops,
 } from './components'
 import {
+  useCopiarItensAzureDevops,
   useCopiarTextoAzureDevops,
   useDesconectarAzureDevops,
   useExplorarAzureDevops,
@@ -33,6 +34,7 @@ import {
   idsComFilhos,
   isListaBuscasRecentes,
   listarFilhos,
+  listarSubarvore,
   montarCaminho,
   montarLinhasArvore,
   montarOpcoesFiltro,
@@ -53,7 +55,8 @@ export function Component() {
   const explorar = useExplorarAzureDevops()
   const desconectar = useDesconectarAzureDevops()
   const copiar = useCopiarTextoAzureDevops()
-  const { exportar, copiarLista } = useExportarItensAzureDevops()
+  const { exportar } = useExportarItensAzureDevops()
+  const copiarItens = useCopiarItensAzureDevops()
 
   const [trocandoToken, setTrocandoToken] = useState(false)
   const [modalDesconectarAberto, setModalDesconectarAberto] = useState(false)
@@ -79,6 +82,10 @@ export function Component() {
   )
   const resumo = useMemo(() => resumirItens(listaFiltrada), [listaFiltrada])
   const selecionado = itens.find((item) => item.id === selecionadoId) ?? null
+
+  function listaSubarvore(id: number) {
+    return listarSubarvore(itens, id)
+  }
 
   const conectada = status.data?.conectada === true
   const mostrarConexao = !status.isLoading && (!conectada || trocandoToken)
@@ -229,8 +236,9 @@ export function Component() {
                   setRecolhidos(new Set(idsComFilhos(itens).filter((id) => id !== arvore.raiz)))
                 }
                 onSelecionar={setSelecionadoId}
-                onExportar={(formato) => exportar(listaFiltrada, arvore.raiz, formato)}
-                onCopiarLista={() => copiarLista(listaFiltrada)}
+                onExportar={(formato) => exportar(listaFiltrada, itens, arvore.raiz, formato)}
+                onCopiarTudo={(formato) => copiarItens(listaFiltrada, itens, formato)}
+                onCopiarItem={(id, formato) => copiarItens(listaSubarvore(id), itens, formato)}
               />
               {selecionado && (
                 <Box order={{ base: -1, lg: 0 }}>
@@ -241,6 +249,9 @@ export function Component() {
                     onSelecionar={setSelecionadoId}
                     onFechar={() => setSelecionadoId(null)}
                     onCopiar={copiar}
+                    onCopiarComFilhos={(formato) =>
+                      copiarItens(listaSubarvore(selecionado.id), itens, formato)
+                    }
                   />
                 </Box>
               )}

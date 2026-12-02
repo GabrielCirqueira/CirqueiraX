@@ -1,18 +1,16 @@
 import { Button, Menu, Portal, Text } from '@chakra-ui/react'
-import { ClipboardCopy, Download, FileJson, FileSpreadsheet, FileText } from 'lucide-react'
+import { Download, FileJson, FileSpreadsheet, FileText } from 'lucide-react'
 import { memo } from 'react'
 import type { FormatoExportacao } from '../utils'
 
 export interface MenuExportarAzureDevopsProps {
   total: number
   onExportar: (formato: FormatoExportacao) => void
-  onCopiarLista: () => void
 }
 
 export const MenuExportarAzureDevops = memo(function MenuExportarAzureDevops({
   total,
   onExportar,
-  onCopiarLista,
 }: MenuExportarAzureDevopsProps) {
   return (
     <Menu.Root positioning={{ placement: 'bottom-end' }}>
@@ -34,16 +32,11 @@ export const MenuExportarAzureDevops = memo(function MenuExportarAzureDevops({
             </Menu.Item>
             <Menu.Item value="markdown" onClick={() => onExportar('markdown')}>
               <FileText size={14} />
-              Markdown com descrições
+              Markdown organizado por nível
             </Menu.Item>
             <Menu.Item value="json" onClick={() => onExportar('json')}>
               <FileJson size={14} />
-              JSON
-            </Menu.Item>
-            <Menu.Separator />
-            <Menu.Item value="copiar" onClick={onCopiarLista}>
-              <ClipboardCopy size={14} />
-              Copiar como lista com links
+              JSON em árvore
             </Menu.Item>
           </Menu.Content>
         </Menu.Positioner>

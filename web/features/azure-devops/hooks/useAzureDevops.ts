@@ -8,12 +8,14 @@ import {
 } from '../api'
 import type { ConectarAzureDevopsPayload, ItemAzureDevops } from '../types'
 import {
+  type FormatoCopia,
   type FormatoExportacao,
   baixarArquivo,
   extrairMensagemErroApi,
   gerarConteudo,
-  gerarMarkdown,
+  gerarConteudoCopia,
   nomeArquivoExportacao,
+  rotuloFormatoCopia,
 } from '../utils'
 import { AZURE_DEVOPS_QUERY_KEYS } from './chavesQueryAzureDevops'
 
@@ -122,9 +124,12 @@ export function useCopiarTextoAzureDevops() {
 }
 
 export function useExportarItensAzureDevops() {
-  const copiar = useCopiarTextoAzureDevops()
-
-  function exportar(itens: ItemAzureDevops[], raiz: number, formato: FormatoExportacao) {
+  function exportar(
+    itens: ItemAzureDevops[],
+    todos: ItemAzureDevops[],
+    raiz: number,
+    formato: FormatoExportacao
+  ) {
     if (itens.length === 0) {
       addToast({
         title: 'Nada para exportar',
@@ -133,7 +138,11 @@ export function useExportarItensAzureDevops() {
       })
       return
     }
-    baixarArquivo(gerarConteudo(itens, formato), nomeArquivoExportacao(raiz, formato), formato)
+    baixarArquivo(
+      gerarConteudo(itens, formato, todos),
+      nomeArquivoExportacao(raiz, formato),
+      formato
+    )
     addToast({
       title: 'Arquivo gerado',
       description: `${itens.length} ${itens.length === 1 ? 'item exportado' : 'itens exportados'}.`,
@@ -142,10 +151,29 @@ export function useExportarItensAzureDevops() {
     })
   }
 
-  function copiarLista(itens: ItemAzureDevops[]) {
-    if (itens.length === 0) return
-    void copiar(gerarMarkdown(itens), `${itens.length} itens copiados como lista em Markdown.`)
-  }
+  return { exportar }
+}
 
-  return { exportar, copiarLista }
+export function useCopiarItensAzureDevops() {
+  const copiar = useCopiarTextoAzureDevops()
+
+  return function copiarItens(
+    itens: ItemAzureDevops[],
+    todos: ItemAzureDevops[],
+    formato: FormatoCopia
+  ) {
+    if (itens.length === 0) {
+      addToast({
+        title: 'Nada para copiar',
+        description: 'Nenhum item passa pelos filtros atuais.',
+        type: 'warning',
+      })
+      return
+    }
+    const quantidade = itens.length === 1 ? '1 item copiado' : `${itens.length} itens copiados`
+    void copiar(
+      gerarConteudoCopia(itens, formato, todos),
+      `${quantidade} em ${rotuloFormatoCopia(formato)}.`
+    )
+  }
 }

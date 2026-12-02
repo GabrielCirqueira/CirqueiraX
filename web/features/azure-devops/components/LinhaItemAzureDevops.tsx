@@ -3,7 +3,8 @@ import { Avatar, Box, HStack, IconButton, Text } from '@chakra-ui/react'
 import { ChevronRight, Repeat } from 'lucide-react'
 import { memo } from 'react'
 import type { ItemAzureDevops } from '../types'
-import { categoriaDoEstado } from '../utils'
+import { type FormatoCopia, categoriaDoEstado } from '../utils'
+import { MenuCopiarAzureDevops } from './MenuCopiarAzureDevops'
 import { SeloEstado, SeloTipo } from './PecasAzureDevops'
 
 const RECUO_POR_NIVEL_PX = 18
@@ -19,6 +20,7 @@ export interface LinhaItemAzureDevopsProps {
   selecionado: boolean
   onAlternar: (id: number) => void
   onSelecionar: (id: number) => void
+  onCopiar: (id: number, formato: FormatoCopia) => void
 }
 
 export const LinhaItemAzureDevops = memo(function LinhaItemAzureDevops({
@@ -31,12 +33,14 @@ export const LinhaItemAzureDevops = memo(function LinhaItemAzureDevops({
   selecionado,
   onAlternar,
   onSelecionar,
+  onCopiar,
 }: LinhaItemAzureDevopsProps) {
   const concluido = categoriaDoEstado(item.estado) === 'concluido'
   const recuo = mostrarHierarquia ? Math.min(nivel * RECUO_POR_NIVEL_PX, RECUO_MAXIMO_PX) : 0
 
   return (
     <HStack
+      className="group"
       role="treeitem"
       aria-selected={selecionado}
       aria-expanded={podeExpandir ? !recolhido : undefined}
@@ -116,6 +120,16 @@ export const LinhaItemAzureDevops = memo(function LinhaItemAzureDevops({
         </HStack>
       )}
       <SeloEstado estado={item.estado} />
+      <MenuCopiarAzureDevops
+        variante="icone"
+        rotulo={item.totalFilhos > 0 ? `Copiar #${item.id} e tudo abaixo` : `Copiar #${item.id}`}
+        descricao={
+          item.totalFilhos > 0
+            ? `#${item.id} e todos os itens abaixo dele`
+            : `#${item.id} com todos os campos`
+        }
+        onCopiar={(formato) => onCopiar(item.id, formato)}
+      />
       <Avatar.Root
         size="2xs"
         flexShrink={0}

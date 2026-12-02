@@ -2,8 +2,9 @@ import { Box, Button, HStack, SegmentGroup, Text, VStack } from '@chakra-ui/reac
 import { ChevronsDownUp, ChevronsUpDown, SearchX } from 'lucide-react'
 import { memo } from 'react'
 import type { ItemAzureDevops, LinhaArvoreVisivel, ModoVisualizacao } from '../types'
-import type { FormatoExportacao } from '../utils'
+import type { FormatoCopia, FormatoExportacao } from '../utils'
 import { LinhaItemAzureDevops } from './LinhaItemAzureDevops'
+import { MenuCopiarAzureDevops } from './MenuCopiarAzureDevops'
 import { MenuExportarAzureDevops } from './MenuExportarAzureDevops'
 
 const MODOS: Array<{ value: ModoVisualizacao; label: string }> = [
@@ -23,7 +24,8 @@ export interface ArvoreItensAzureDevopsProps {
   onRecolherTudo: () => void
   onSelecionar: (id: number) => void
   onExportar: (formato: FormatoExportacao) => void
-  onCopiarLista: () => void
+  onCopiarTudo: (formato: FormatoCopia) => void
+  onCopiarItem: (id: number, formato: FormatoCopia) => void
 }
 
 export const ArvoreItensAzureDevops = memo(function ArvoreItensAzureDevops({
@@ -38,7 +40,8 @@ export const ArvoreItensAzureDevops = memo(function ArvoreItensAzureDevops({
   onRecolherTudo,
   onSelecionar,
   onExportar,
-  onCopiarLista,
+  onCopiarTudo,
+  onCopiarItem,
 }: ArvoreItensAzureDevopsProps) {
   const vazio = listaFiltrada.length === 0
 
@@ -83,11 +86,16 @@ export const ArvoreItensAzureDevops = memo(function ArvoreItensAzureDevops({
             </>
           )}
         </HStack>
-        <MenuExportarAzureDevops
-          total={listaFiltrada.length}
-          onExportar={onExportar}
-          onCopiarLista={onCopiarLista}
-        />
+        <HStack gap={2}>
+          <MenuCopiarAzureDevops
+            variante="botao"
+            rotulo="Copiar tudo"
+            descricao={`${listaFiltrada.length === 1 ? '1 item' : `${listaFiltrada.length} itens`} (respeita os filtros)`}
+            desabilitado={vazio}
+            onCopiar={onCopiarTudo}
+          />
+          <MenuExportarAzureDevops total={listaFiltrada.length} onExportar={onExportar} />
+        </HStack>
       </HStack>
 
       {vazio ? (
@@ -110,6 +118,7 @@ export const ArvoreItensAzureDevops = memo(function ArvoreItensAzureDevops({
                   selecionado={selecionadoId === linha.item.id}
                   onAlternar={onAlternar}
                   onSelecionar={onSelecionar}
+                  onCopiar={onCopiarItem}
                 />
               ))
             : listaFiltrada.map((item) => (
@@ -124,6 +133,7 @@ export const ArvoreItensAzureDevops = memo(function ArvoreItensAzureDevops({
                   selecionado={selecionadoId === item.id}
                   onAlternar={onAlternar}
                   onSelecionar={onSelecionar}
+                  onCopiar={onCopiarItem}
                 />
               ))}
         </Box>

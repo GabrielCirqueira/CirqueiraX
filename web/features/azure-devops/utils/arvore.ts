@@ -187,3 +187,15 @@ export function rotuloResponsavel(valor: string): string {
 export function rotuloSprint(valor: string): string {
   return valor === SEM_SPRINT ? 'Sem sprint' : valor
 }
+
+export function listarSubarvore(itens: ItemAzureDevops[], id: number): ItemAzureDevops[] {
+  const inicio = itens.findIndex((item) => item.id === id)
+  const raiz = itens[inicio]
+  if (!raiz) return []
+  const subarvore = [raiz]
+  for (const item of itens.slice(inicio + 1)) {
+    if (item.nivel <= raiz.nivel) break
+    subarvore.push(item)
+  }
+  return subarvore
+}
