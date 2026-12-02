@@ -16,9 +16,9 @@ export const FILTROS_VAZIOS: FiltrosAzureDevops = {
   texto: '',
   tipos: [],
   estados: [],
-  responsavel: '',
-  sprint: '',
-  tag: '',
+  responsaveis: [],
+  sprints: [],
+  tags: [],
   somenteAbertos: false,
 }
 
@@ -27,14 +27,14 @@ export function contarFiltrosAtivos(filtros: FiltrosAzureDevops): number {
     filtros.texto.trim() !== '',
     filtros.tipos.length > 0,
     filtros.estados.length > 0,
-    filtros.responsavel !== '',
-    filtros.sprint !== '',
-    filtros.tag !== '',
+    filtros.responsaveis.length > 0,
+    filtros.sprints.length > 0,
+    filtros.tags.length > 0,
     filtros.somenteAbertos,
   ].filter(Boolean).length
 }
 
-function normalizar(texto: string): string {
+export function normalizarTextoBusca(texto: string): string {
   return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 }
 
@@ -64,16 +64,17 @@ export function itemCorrespondeFiltros(
   if (filtros.estados.length > 0 && !filtros.estados.includes(item.estado)) return false
   if (filtros.somenteAbertos && categoriaDoEstado(item.estado) === 'concluido') return false
   if (
-    filtros.responsavel !== '' &&
-    (item.responsavel?.nome ?? SEM_RESPONSAVEL) !== filtros.responsavel
+    filtros.responsaveis.length > 0 &&
+    !filtros.responsaveis.includes(item.responsavel?.nome ?? SEM_RESPONSAVEL)
   )
     return false
-  if (filtros.sprint !== '' && (item.sprint ?? SEM_SPRINT) !== filtros.sprint) return false
-  if (filtros.tag !== '' && !item.tags.includes(filtros.tag)) return false
+  if (filtros.sprints.length > 0 && !filtros.sprints.includes(item.sprint ?? SEM_SPRINT))
+    return false
+  if (filtros.tags.length > 0 && !item.tags.some((tag) => filtros.tags.includes(tag))) return false
 
-  const termo = normalizar(filtros.texto.trim().replace(/^#/, ''))
+  const termo = normalizarTextoBusca(filtros.texto.trim().replace(/^#/, ''))
   if (termo === '') return true
-  const alvo = normalizar(
+  const alvo = normalizarTextoBusca(
     [String(item.id), item.titulo, item.descricao ?? '', item.criteriosAceite ?? ''].join(' ')
   )
   return alvo.includes(termo)

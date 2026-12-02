@@ -311,3 +311,27 @@
   - `documentation/funcionalidades/AZURE_DEVOPS.md`.
 
 ---
+
+### ✅ Melhoria 238 — Azure DevOps: Filtros de Tipo, Responsável, Sprint e Tag com Seleção Múltipla
+
+- **Status**: Concluído
+- **Data**: 2 de dezembro de 2026
+- **Pedido**:
+  - poder filtrar quais tipos aparecem (task, feature, épico);
+  - poder mostrar só os itens de certas pessoas;
+  - nos dois casos, marcar vários valores, em vez de escolher um só.
+- **Solução**:
+  - **Tipo**, **Responsável**, **Sprint** e **Tag** viraram seletores de seleção múltipla, com caixas de marcar e a contagem de itens de cada valor.
+    - O botão mostra os nomes marcados, ou "N selecionados" quando são mais de 2.
+    - Acima de 6 opções aparece uma busca sem diferenciar acentos, e há botões para marcar todos (ou os encontrados) e limpar.
+  - **Regra**: dentro de um filtro vale qualquer valor marcado; entre filtros diferentes valem todos juntos. Exemplo: Task **e** (Ana **ou** Bia).
+    - "Sem responsável" e "Sem sprint" também podem ser marcados.
+  - O novo filtro Tipo e os botões de tipo do resumo mexem na mesma seleção.
+  - Na árvore, os pais dos itens filtrados continuam aparecendo, apagados.
+  - O resumo, a cópia e a exportação seguem o que está filtrado.
+- **Arquivos**:
+  - `web/features/azure-devops/components/{SeletorMultiploAzureDevops,FiltrosAzureDevops}.tsx`;
+  - `web/features/azure-devops/{types.ts,utils/arvore.ts}`;
+  - `documentation/funcionalidades/AZURE_DEVOPS.md`.
+
+---

@@ -259,3 +259,4 @@
 | M235 | Retrospectiva do Ano em Aba Própria, no Estilo Stories | ✅ Concluído | 02/12/2026 | [ver](MELHORIAS_12.md#melhoria-235--retrospectiva-do-ano-em-aba-própria-no-estilo-stories) |
 | M236 | Azure DevOps: Árvore de Work Items com Filtros e Exportação | ✅ Concluído | 02/12/2026 | [ver](MELHORIAS_12.md#melhoria-236--azure-devops-árvore-de-work-items-com-filtros-e-exportação) |
 | M237 | Azure DevOps: Copiar Tudo, Copiar Cada Item com os Filhos e Markdown Organizado | ✅ Concluído | 02/12/2026 | [ver](MELHORIAS_12.md#melhoria-237--azure-devops-copiar-tudo-copiar-cada-item-com-os-filhos-e-markdown-organizado) |
+| M238 | Azure DevOps: Filtros de Tipo, Responsável, Sprint e Tag com Seleção Múltipla | ✅ Concluído | 02/12/2026 | [ver](MELHORIAS_12.md#melhoria-238--azure-devops-filtros-de-tipo-responsável-sprint-e-tag-com-seleção-múltipla) |

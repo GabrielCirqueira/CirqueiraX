@@ -1,17 +1,7 @@
-import {
-  Box,
-  Button,
-  Grid,
-  HStack,
-  Input,
-  NativeSelect,
-  Switch,
-  Text,
-  VStack,
-} from '@chakra-ui/react'
+import { Box, Button, Grid, HStack, Input, Switch, Text, VStack } from '@chakra-ui/react'
 import { FilterX, Search } from 'lucide-react'
 import { memo } from 'react'
-import type { FiltrosAzureDevops as Filtros, OpcaoFiltro, OpcoesFiltroAzureDevops } from '../types'
+import type { FiltrosAzureDevops as Filtros, OpcoesFiltroAzureDevops } from '../types'
 import {
   ESCALA_CATEGORIA,
   categoriaDoEstado,
@@ -19,54 +9,13 @@ import {
   rotuloResponsavel,
   rotuloSprint,
 } from '../utils'
+import { SeletorMultiploAzureDevops } from './SeletorMultiploAzureDevops'
 
 export interface FiltrosAzureDevopsProps {
   filtros: Filtros
   opcoes: OpcoesFiltroAzureDevops
   onMudar: (parcial: Partial<Filtros>) => void
   onLimpar: () => void
-}
-
-function SeletorFiltro({
-  rotulo,
-  valor,
-  opcoes,
-  textoTodos,
-  formatar = (texto) => texto,
-  onMudar,
-}: {
-  rotulo: string
-  valor: string
-  opcoes: OpcaoFiltro[]
-  textoTodos: string
-  formatar?: (texto: string) => string
-  onMudar: (valor: string) => void
-}) {
-  return (
-    <VStack align="stretch" gap={1}>
-      <Text fontSize="2xs" fontWeight="semibold" color="fg.subtle" textTransform="uppercase">
-        {rotulo}
-      </Text>
-      <NativeSelect.Root size="sm">
-        <NativeSelect.Field
-          value={valor}
-          onChange={(evento) => onMudar(evento.target.value)}
-          bg="bg.muted"
-          borderColor={valor === '' ? 'border.subtle' : 'cirqueira.blue.500'}
-          borderRadius="8px"
-          fontSize="xs"
-        >
-          <option value="">{textoTodos}</option>
-          {opcoes.map((opcao) => (
-            <option key={opcao.valor} value={opcao.valor}>
-              {formatar(opcao.valor)} ({opcao.total})
-            </option>
-          ))}
-        </NativeSelect.Field>
-        <NativeSelect.Indicator />
-      </NativeSelect.Root>
-    </VStack>
-  )
 }
 
 export const FiltrosAzureDevops = memo(function FiltrosAzureDevops({
@@ -140,29 +89,36 @@ export const FiltrosAzureDevops = memo(function FiltrosAzureDevops({
         )}
       </HStack>
 
-      <Grid templateColumns={{ base: '1fr', sm: 'repeat(3, 1fr)' }} gap={3}>
-        <SeletorFiltro
+      <Grid templateColumns={{ base: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }} gap={3}>
+        <SeletorMultiploAzureDevops
+          rotulo="Tipo"
+          textoTodos="Todos os tipos"
+          opcoes={opcoes.tipos}
+          selecionados={filtros.tipos}
+          onMudar={(tipos) => onMudar({ tipos })}
+        />
+        <SeletorMultiploAzureDevops
           rotulo="Responsável"
-          valor={filtros.responsavel}
-          opcoes={opcoes.responsaveis}
           textoTodos="Todas as pessoas"
+          opcoes={opcoes.responsaveis}
+          selecionados={filtros.responsaveis}
           formatar={rotuloResponsavel}
-          onMudar={(responsavel) => onMudar({ responsavel })}
+          onMudar={(responsaveis) => onMudar({ responsaveis })}
         />
-        <SeletorFiltro
+        <SeletorMultiploAzureDevops
           rotulo="Sprint"
-          valor={filtros.sprint}
-          opcoes={opcoes.sprints}
           textoTodos="Todas as sprints"
+          opcoes={opcoes.sprints}
+          selecionados={filtros.sprints}
           formatar={rotuloSprint}
-          onMudar={(sprint) => onMudar({ sprint })}
+          onMudar={(sprints) => onMudar({ sprints })}
         />
-        <SeletorFiltro
+        <SeletorMultiploAzureDevops
           rotulo="Tag"
-          valor={filtros.tag}
+          textoTodos="Todas as tags"
           opcoes={opcoes.tags}
-          textoTodos={opcoes.tags.length === 0 ? 'Nenhuma tag nos itens' : 'Todas as tags'}
-          onMudar={(tag) => onMudar({ tag })}
+          selecionados={filtros.tags}
+          onMudar={(tags) => onMudar({ tags })}
         />
       </Grid>
 

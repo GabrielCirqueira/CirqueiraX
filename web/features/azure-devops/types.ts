@@ -62,9 +62,9 @@ export interface FiltrosAzureDevops {
   texto: string
   tipos: string[]
   estados: string[]
-  responsavel: string
-  sprint: string
-  tag: string
+  responsaveis: string[]
+  sprints: string[]
+  tags: string[]
   somenteAbertos: boolean
 }
 

@@ -11,8 +11,12 @@ A página **Azure DevOps** (`/azure-devops`) mostra tudo o que está abaixo de u
    - A tela mostra o link direto para a página de tokens da organização digitada.
 2. **Explorar**: cole o link do item (`…/_workitems/edit/38485`, um link de board com `?workitem=38485`, um endereço `*.visualstudio.com`) ou só o número (`38485` ou `#38485`).
 3. **Filtrar** a árvore:
-   - por responsável, sprint e tag (listas montadas com o que veio na árvore, com a contagem de cada valor);
-   - por estado (botões) e por tipo (botões no resumo);
+   - por **tipo**, **responsável**, **sprint** e **tag**, com seleção múltipla:
+     - cada filtro abre uma lista de caixas de marcar, montada com o que veio na árvore e com a contagem de cada valor;
+     - acima de 6 opções aparece uma busca, e há botões para marcar todos e limpar;
+     - dentro de um filtro, vale qualquer valor marcado (Ana **ou** Bia); entre filtros, valem todos juntos (Task **e** Ana ou Bia);
+     - "Sem responsável" e "Sem sprint" também podem ser marcados;
+   - por estado (botões, também com seleção múltipla); os botões de tipo do resumo e o filtro Tipo mexem na mesma seleção;
    - por texto, procurando no número, no título, na descrição e nos critérios de aceite, sem diferenciar acentos;
    - com o botão **Esconder concluídos**.
    - Com filtro ativo, a árvore mostra os itens que batem e também os pais deles, apagados, para manter o contexto.
@@ -120,5 +124,6 @@ Todas exigem a permissão `azure_devops` (prefixo `/api/v1/azure-devops`).
 | `web/features/azure-devops/AzureDevops.tsx` | Página |
 | `web/features/azure-devops/utils/arvore.ts` | Filtros, linhas da árvore, opções e resumo |
 | `web/features/azure-devops/utils/exportacao.ts` | CSV, Markdown, JSON, texto simples, tabela e lista (exportar e copiar) |
+| `web/features/azure-devops/components/SeletorMultiploAzureDevops.tsx` | Filtro de seleção múltipla (tipo, responsável, sprint, tag) |
 | `web/features/azure-devops/components/MenuCopiarAzureDevops.tsx` | Menu de formatos de cópia (botão Copiar tudo e ícone de cada linha) |
 | `web/features/azure-devops/components/*` | Conexão, busca, resumo, filtros, árvore e detalhes |
