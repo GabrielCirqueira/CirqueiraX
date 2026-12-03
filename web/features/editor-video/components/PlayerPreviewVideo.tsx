@@ -34,6 +34,7 @@ export interface PlayerPreviewVideoProps {
   duracaoSegundos: number
   reproduzindo: boolean
   onLoadedMetadata: () => void
+  onLoadedData?: () => void
   onPlayChange: (reproduzindo: boolean) => void
   onAlternarPlay: () => void
   onPularSegundos: (delta: number) => void
@@ -81,6 +82,7 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
   duracaoSegundos,
   reproduzindo,
   onLoadedMetadata,
+  onLoadedData,
   onPlayChange,
   onAlternarPlay,
   onPularSegundos,
@@ -237,7 +239,10 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
               desenharFundo(videoRef.current, fundoRef.current)
             }}
             onSeeked={() => desenharFundo(videoRef.current, fundoRef.current)}
-            onLoadedData={() => desenharFundo(videoRef.current, fundoRef.current)}
+            onLoadedData={() => {
+              desenharFundo(videoRef.current, fundoRef.current)
+              onLoadedData?.()
+            }}
             onEnded={() => onPlayChange(false)}
             style={{
               display: 'block',

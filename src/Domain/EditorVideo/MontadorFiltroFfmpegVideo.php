@@ -10,12 +10,14 @@ use App\DataObject\EditorVideo\TrechoEdicaoVideoDTO;
 
 final class MontadorFiltroFfmpegVideo
 {
+    private const int LADO_MAXIMO_PREVIA_COR = 854;
     private const float DIVISOR_BRILHO = 120.0;
     private const float DIVISOR_EXPOSICAO = 160.0;
     private const float BRILHO_FATOR_MINIMO = 0.2;
     private const float BRILHO_FATOR_MAXIMO = 2.4;
     private const float DIVISOR_PORCENTAGEM = 100.0;
     private const float CONTRASTE_MINIMO = 0.2;
+    private const float MEIO_CANAL_RGB = 127.5;
     private const float CONTRASTE_MAXIMO = 2.0;
     private const float SATURACAO_MINIMA = 0.0;
     private const float SATURACAO_MAXIMA = 2.0;
@@ -109,6 +111,24 @@ final class MontadorFiltroFfmpegVideo
         }
 
         return [];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function montarFiltrosPreviaCor(PerfilCorVideoDTO $perfilCor): array
+    {
+        $conversao = $this->montarFiltrosConversaoCorSdr($perfilCor);
+        $reducao = sprintf(
+            'zscale=w=\'trunc(iw*min(1,%1$d/max(iw,ih))/2)*2\':h=\'trunc(ih*min(1,%1$d/max(iw,ih))/2)*2\':f=bilinear',
+            self::LADO_MAXIMO_PREVIA_COR,
+        );
+
+        if ([] === $conversao) {
+            return [$reducao, self::FILTRO_NORMALIZAR_SAIDA_SDR];
+        }
+
+        return [$conversao[0], $reducao, ...array_slice($conversao, 1), self::FILTRO_NORMALIZAR_SAIDA_SDR];
     }
 
     /**
@@ -337,27 +357,38 @@ final class MontadorFiltroFfmpegVideo
         $fatorVerde = $fator * (1.0 + $temperatura * self::TEMPERATURA_VERDE) * (1.0 - $tonalidade * self::TONALIDADE_VERDE);
         $fatorAzul = $fator * (1.0 - $temperatura * self::TEMPERATURA_AZUL) * (1.0 + $tonalidade * self::TONALIDADE_VERMELHO_AZUL);
 
-        $neutro = abs($fatorVermelho - 1.0) < 0.001 && abs($fatorVerde - 1.0) < 0.001 && abs($fatorAzul - 1.0) < 0.001;
+        $contraste = max(self::CONTRASTE_MINIMO, min(self::CONTRASTE_MAXIMO, 1.0 + ($ajustes->contraste / self::DIVISOR_PORCENTAGEM)));
+
+        $neutro = abs($fatorVermelho - 1.0) < 0.001
+            && abs($fatorVerde - 1.0) < 0.001
+            && abs($fatorAzul - 1.0) < 0.001
+            && abs($contraste - 1.0) < 0.001;
         if ($neutro) {
             return null;
         }
 
         return sprintf(
-            "lutrgb=r='clip(val*%.3f,0,255)':g='clip(val*%.3f,0,255)':b='clip(val*%.3f,0,255)'",
-            $fatorVermelho,
-            $fatorVerde,
-            $fatorAzul,
+            'lutrgb=r=%s:g=%s:b=%s',
+            $this->expressaoCanalCss($fatorVermelho, $contraste),
+            $this->expressaoCanalCss($fatorVerde, $contraste),
+            $this->expressaoCanalCss($fatorAzul, $contraste),
+        );
+    }
+
+    private function expressaoCanalCss(float $brilho, float $contraste): string
+    {
+        return sprintf(
+            "'clip((clip(val*%.3f,0,255)-%.1f)*%.3f+%.1f,0,255)'",
+            $brilho,
+            self::MEIO_CANAL_RGB,
+            $contraste,
+            self::MEIO_CANAL_RGB,
         );
     }
 
     private function montarFiltroEq(AjustesEdicaoVideoDTO $ajustes): ?string
     {
         $parametros = [];
-
-        if (0 !== $ajustes->contraste) {
-            $contraste = max(self::CONTRASTE_MINIMO, min(self::CONTRASTE_MAXIMO, 1.0 + ($ajustes->contraste / self::DIVISOR_PORCENTAGEM)));
-            $parametros[] = sprintf('contrast=%.3f', $contraste);
-        }
 
         if ($ajustes->pretoEBranco) {
             $parametros[] = 'saturation=0.000';

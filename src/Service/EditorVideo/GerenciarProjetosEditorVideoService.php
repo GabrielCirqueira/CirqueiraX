@@ -26,8 +26,6 @@ use App\Service\MediaItem\AplicarMetadataArquivoService;
 use App\Service\MediaItem\Upload\DetectorDataCapturaService;
 use App\Service\MediaItem\UploadManualService;
 use App\Support\MetadataKeys;
-use DateTimeImmutable;
-use DateTimeZone;
 
 final readonly class GerenciarProjetosEditorVideoService
 {
@@ -46,6 +44,7 @@ final readonly class GerenciarProjetosEditorVideoService
         private UploadManualService $uploadManualService,
         private DetectorDataCapturaService $detectorData,
         private AplicarMetadataArquivoService $aplicarMetadataArquivo,
+        private GerarPreviaCorVideoService $gerarPreviaCor,
     ) {
     }
 
@@ -174,6 +173,7 @@ final readonly class GerenciarProjetosEditorVideoService
         );
         $sessao->registrarInspecao($metadata);
         $this->armazemSessoes->salvar($sessao);
+        $this->gerarPreviaCor->agendarSeNecessario($sessao);
 
         return [
             'sessao' => $sessao,
@@ -254,8 +254,8 @@ final readonly class GerenciarProjetosEditorVideoService
         $caminhoIngestao = $this->armazemProjetos->copiarParaAguardandoCategoria($arquivo['caminho'], $nomeInterno);
 
         $dataCaptura = null !== $dto->dataCaptura && '' !== trim($dto->dataCaptura)
-            ? (new DateTimeImmutable($dto->dataCaptura))->setTimezone(new DateTimeZone(self::FUSO_HORARIO))
-            : new DateTimeImmutable('now', new DateTimeZone(self::FUSO_HORARIO));
+            ? (new \DateTimeImmutable($dto->dataCaptura))->setTimezone(new \DateTimeZone(self::FUSO_HORARIO))
+            : new \DateTimeImmutable('now', new \DateTimeZone(self::FUSO_HORARIO));
         $dataFormatada = $dataCaptura->format(self::FORMATO_DATA_COMPLETA);
         $this->aplicarMetadataArquivo->aplicarEmArquivo($caminhoIngestao, $dataFormatada);
 

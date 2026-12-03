@@ -81,6 +81,15 @@ framework:
                     redeliver_timeout: 14400
                 retry_strategy:
                     max_retries: 0
+            editor_video_previa:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    queue_name: editor_video_previa
+                    use_notify: true
+                    check_delayed_interval: 60000
+                    redeliver_timeout: 14400
+                retry_strategy:
+                    max_retries: 0
             failed: 'doctrine://default?queue_name=failed'
 
         default_bus: messenger.bus.default
@@ -102,6 +111,7 @@ framework:
             'App\Message\ExecutarTransferenciaPlaylistMessage': transferencia_playlist
             'App\Message\SincronizarVinculoPlaylistMessage': transferencia_playlist
             'App\Message\ProcessarEdicaoVideoMessage': editor_video
+            'App\Message\GerarPreviaCorVideoMessage': editor_video_previa
             'App\Message\*': async
 
 

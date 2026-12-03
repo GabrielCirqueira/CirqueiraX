@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\EditorVideo;
 
+use App\DataObject\EditorVideo\EstadoPreviaCorVideoDTO;
 use App\DataObject\EditorVideo\IniciarDeMidiaEditorVideoDTO;
 use App\DataObject\EditorVideo\IniciarEnvioEditorVideoDTO;
 use App\DataObject\EditorVideo\SessaoEditorVideo;
@@ -25,6 +26,7 @@ final readonly class GerenciarSessaoEditorVideoService
         private RenderizadorVideoInterface $renderizador,
         private MediaItemRepository $mediaItemRepository,
         private ArmazenamentoInterface $armazenamento,
+        private GerarPreviaCorVideoService $gerarPreviaCor,
     ) {
     }
 
@@ -80,6 +82,7 @@ final readonly class GerenciarSessaoEditorVideoService
         );
         $sessao->registrarInspecao($metadata);
         $this->armazem->salvar($sessao);
+        $this->gerarPreviaCor->agendarSeNecessario($sessao);
 
         return $sessao;
     }
@@ -134,8 +137,24 @@ final readonly class GerenciarSessaoEditorVideoService
 
         $sessao->registrarInspecao($metadata);
         $this->armazem->salvar($sessao);
+        $this->gerarPreviaCor->agendarSeNecessario($sessao);
 
         return $sessao;
+    }
+
+    public function estadoPreviaCor(SessaoEditorVideo $sessao): EstadoPreviaCorVideoDTO
+    {
+        return $this->armazem->lerEstadoPreviaCor($sessao);
+    }
+
+    public function caminhoPreviaCorPronta(Usuario $usuario, string $id): string
+    {
+        $sessao = $this->armazem->buscar($usuario, $id);
+        if (!$this->armazem->lerEstadoPreviaCor($sessao)->isPronta()) {
+            throw EditorVideoException::previaCorIndisponivel();
+        }
+
+        return $this->armazem->caminhoPreviaCor($sessao);
     }
 
     public function consultar(Usuario $usuario, string $id): SessaoEditorVideo

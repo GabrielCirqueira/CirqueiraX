@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exception\EditorVideo;
 
-use DomainException;
-
-final class EditorVideoException extends DomainException
+final class EditorVideoException extends \DomainException
 {
     public static function tipoNaoPermitido(): self
     {
@@ -91,6 +89,11 @@ final class EditorVideoException extends DomainException
     public static function arquivoSaidaNaoEncontrado(): self
     {
         return new self('Arquivo de vídeo exportado não encontrado no servidor.', 404);
+    }
+
+    public static function previaCorIndisponivel(): self
+    {
+        return new self('A prévia com as cores do vídeo final ainda não está pronta.', 404);
     }
 
     public static function videoOrigemIndisponivel(): self

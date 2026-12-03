@@ -3,6 +3,7 @@ import { useSEO } from '@/shared/hooks'
 import { Box, Flex } from '@chakra-ui/react'
 import { type ChangeEvent, type KeyboardEvent, memo, useCallback, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { AvisoPreviaCorVideo } from './components/AvisoPreviaCorVideo'
 import { BarraFerramentasVideo } from './components/BarraFerramentasVideo'
 import { CabecalhoEditorVideo } from './components/CabecalhoEditorVideo'
 import { ModalEscolherMidiaVideo } from './components/ModalEscolherMidiaVideo'
@@ -240,15 +241,23 @@ const EditorVideoView = memo(function EditorVideoView() {
             />
 
             <Flex direction="column" flex={1} minW={0} minH={{ base: '440px', lg: 0 }}>
+              <AvisoPreviaCorVideo
+                videoHdr={editor.videoHdr}
+                previaCor={editor.previaCor}
+                arquivoLocal={editor.origem.tipo === 'arquivo'}
+                upload={editor.upload}
+                onPrepararPrevia={editor.iniciarPreEnvio}
+              />
               <PlayerPreviewVideo
                 videoRef={editor.videoRef}
                 relogio={editor.relogio}
-                urlPreview={editor.origem.urlPreview}
+                urlPreview={editor.urlPlayer}
                 ajustes={editor.ajustes}
                 comparandoOriginal={editor.comparandoOriginal}
                 duracaoSegundos={editor.duracaoSegundos}
                 reproduzindo={editor.reproduzindo}
                 onLoadedMetadata={editor.aoCarregarMetadataVideo}
+                onLoadedData={editor.aoCarregarQuadroVideo}
                 onPlayChange={editor.aoMudarReproducao}
                 onAlternarPlay={editor.alternarReproducao}
                 onPularSegundos={editor.pularSegundos}

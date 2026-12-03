@@ -22,6 +22,11 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
     private const string PRESET_X264 = 'veryfast';
     private const string CRF_X264 = '20';
     private const string BITRATE_AUDIO = '160k';
+    private const string PRESET_PREVIA_COR = 'ultrafast';
+    private const string CRF_PREVIA_COR = '24';
+    private const string GOP_PREVIA_COR = '30';
+    private const string BITRATE_AUDIO_PREVIA_COR = '96k';
+    private const string SUFIXO_ARQUIVO_PARCIAL = '.parcial';
     private const string FUSO_HORARIO_PADRAO = 'America/Sao_Paulo';
     private const string FORMATO_CREATION_TIME = 'Y-m-d\TH:i:s\Z';
 
@@ -36,7 +41,7 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
         $process = new Process([
             'ffprobe',
             '-v', 'error',
-            '-show_entries', 'format=duration:stream=codec_type,codec_name,width,height',
+            '-show_entries', 'format=duration:stream=codec_type,codec_name,width,height,color_transfer',
             '-of', 'json',
             $caminho,
         ]);
@@ -56,6 +61,7 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
         $altura = 0;
         $codecVideo = '';
         $temAudio = false;
+        $hdr = false;
 
         foreach ($dados['streams'] as $fluxo) {
             if (!is_array($fluxo)) {
@@ -66,6 +72,7 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
                 $codecVideo = (string) ($fluxo['codec_name'] ?? '');
                 $largura = (int) ($fluxo['width'] ?? 0);
                 $altura = (int) ($fluxo['height'] ?? 0);
+                $hdr = (new PerfilCorVideoDTO(transferencia: (string) ($fluxo['color_transfer'] ?? '')))->isHdr();
             }
             if ('audio' === $tipo) {
                 $temAudio = true;
@@ -83,7 +90,45 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
             altura: $altura,
             temAudio: $temAudio,
             codecVideo: $codecVideo,
+            hdr: $hdr,
         );
+    }
+
+    public function gerarPreviaCor(string $caminhoOrigem, string $caminhoDestino, float $duracaoSegundos, callable $aoProgredir): void
+    {
+        $caminhoParcial = $caminhoDestino.self::SUFIXO_ARQUIVO_PARCIAL;
+        $filtros = $this->montadorFiltro->montarFiltrosPreviaCor($this->inspecionarCor($caminhoOrigem));
+
+        $comando = [
+            'ffmpeg', '-y', '-v', 'error', '-nostats',
+            '-progress', 'pipe:1',
+            '-threads', self::THREADS_FFMPEG,
+            '-i', $caminhoOrigem,
+            '-map', '0:v:0',
+            '-map', '0:a:0?',
+            '-vf', implode(',', $filtros),
+            '-c:v', 'libx264',
+            '-preset', self::PRESET_PREVIA_COR,
+            '-crf', self::CRF_PREVIA_COR,
+            '-g', self::GOP_PREVIA_COR,
+            '-pix_fmt', 'yuv420p',
+            '-color_range', 'tv',
+            '-colorspace', 'bt709',
+            '-color_primaries', 'bt709',
+            '-color_trc', 'bt709',
+            '-threads', self::THREADS_FFMPEG,
+            '-c:a', 'aac',
+            '-b:a', self::BITRATE_AUDIO_PREVIA_COR,
+            '-movflags', '+faststart',
+            '-f', 'mp4',
+            $caminhoParcial,
+        ];
+
+        $this->executarFfmpeg($comando, $caminhoParcial, max(0.1, $duracaoSegundos), $aoProgredir);
+
+        if (!rename($caminhoParcial, $caminhoDestino)) {
+            throw EditorVideoException::falhaAoRenderizarVideo();
+        }
     }
 
     public function renderizarUnido(

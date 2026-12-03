@@ -93,6 +93,17 @@ final class EditorVideoController extends DefaultController
         );
     }
 
+    #[Route('/sessoes/{id}/previa-cor', name: 'previa_cor', methods: ['GET'])]
+    public function previaCor(#[CurrentUser] Usuario $usuario, string $id): Response
+    {
+        $resposta = new BinaryFileResponse($this->gerenciarSessaoService->caminhoPreviaCorPronta($usuario, $id));
+        $resposta->setAutoEtag();
+        $resposta->headers->set('Content-Type', 'video/mp4');
+        $resposta->setContentDisposition(ResponseHeaderBag::DISPOSITION_INLINE, 'previa.mp4');
+
+        return $resposta;
+    }
+
     #[Route('/sessoes/{id}', name: 'consultar', methods: ['GET'])]
     public function consultar(#[CurrentUser] Usuario $usuario, string $id): Response
     {
@@ -228,6 +239,8 @@ final class EditorVideoController extends DefaultController
             'midiasGeradas' => $midiasGeradas,
             'arquivosGerados' => $sessao->arquivosGerados,
             'erro' => $sessao->erro,
+            'origemHdr' => $sessao->origemHdr,
+            'previaCor' => $this->gerenciarSessaoService->estadoPreviaCor($sessao)->paraArray(),
         ];
     }
 }

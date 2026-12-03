@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Interface;
 
+use App\DataObject\EditorVideo\EstadoPreviaCorVideoDTO;
 use App\DataObject\EditorVideo\SessaoEditorVideo;
 use App\Entity\Usuario;
 
@@ -43,4 +44,10 @@ interface ArmazemEditorVideoInterface
     public function limparAbandonadas(): void;
 
     public function espacoLivreBytes(): int;
+
+    public function caminhoPreviaCor(SessaoEditorVideo $sessao): string;
+
+    public function lerEstadoPreviaCor(SessaoEditorVideo $sessao): EstadoPreviaCorVideoDTO;
+
+    public function salvarEstadoPreviaCor(SessaoEditorVideo $sessao, EstadoPreviaCorVideoDTO $estado): void;
 }

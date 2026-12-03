@@ -166,6 +166,13 @@ export interface SessaoEditorVideoServidor {
   midiasGeradas: MediaItem[]
   arquivosGerados: ArquivoSaidaProjetoVideo[]
   erro: string | null
+  origemHdr: boolean
+  previaCor: EstadoPreviaCorVideo
+}
+
+export interface EstadoPreviaCorVideo {
+  status: 'gerando' | 'pronta' | 'erro' | null
+  progresso: number
 }
 
 export interface OrigemVideoEditor {

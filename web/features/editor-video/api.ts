@@ -252,6 +252,10 @@ export function montarUrlThumbnailVideo(uuid: string): string {
   return anexarTokenQuery(`/api/v1/media-itens/${uuid}/thumbnail`)
 }
 
+export function montarUrlPreviaCorSessao(sessaoId: string): string {
+  return anexarTokenQuery(`/api/v1/editor-video/sessoes/${sessaoId}/previa-cor`)
+}
+
 export function montarUrlStreamOrigemProjeto(uuid: string): string {
   return anexarTokenQuery(`/api/v1/editor-video/projetos/${uuid}/stream-origem`)
 }

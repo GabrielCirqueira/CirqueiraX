@@ -43,6 +43,17 @@ O **Editor de Vídeo** (`/editor-video`) permite abrir vídeos grandes (até 10 
   - 15s, 30s, 60s, 90s ou um tempo à escolha;
   - corta os trechos atuais (respeitando o que já foi removido) e liga o modo Picotar;
   - recusa se passar de 30 partes.
+- **Prévia fiel para vídeo HDR:**
+  - Vídeo HDR (PQ/HLG, como gravação de PS5 ou de celular) aparece diferente em cada aparelho: tela HDR mostra pretos mais fundos e cores mais fortes, e alguns navegadores mostram lavado. A exportação converte para SDR com `tonemap=hable`, então o vídeo final não batia com o que aparecia na edição.
+  - Ao abrir um vídeo HDR (da biblioteca, de projeto ou depois do envio de arquivo local), o servidor gera em segundo plano `previa_cor.mp4` na pasta da sessão:
+    - mesma conversão de cor da exportação (`montarFiltrosPreviaCor`);
+    - lado maior de 854 px, `ultrafast`;
+    - fila própria `editor_video_previa`, com worker próprio, para não atrasar exportações;
+    - roda mais ou menos em tempo real.
+  - O estado fica em `previa_cor.json` (gerando/pronta/erro + progresso), separado do `sessao.json` para não disputar escrita com a exportação. A sessão expõe `origemHdr` e `previaCor`, e o arquivo sai em `GET /api/v1/editor-video/sessoes/{id}/previa-cor`.
+  - O editor consulta o progresso a cada 2s. Quando a prévia fica pronta, o player troca para ela mantendo o tempo e a reprodução, e as miniaturas da linha do tempo e dos estilos são refeitas com as cores certas. As dimensões mostradas continuam as do vídeo original.
+  - Arquivo local: o navegador detecta HDR pelo `VideoFrame.colorSpace.transfer` (WebCodecs). O aviso oferece "Preparar prévia com as cores finais", que inicia o envio; a prévia é gerada quando o envio termina.
+- **Contraste igual à prévia:** o contraste deixou de usar o `eq` (que mexe só na luz e tirava cor) e entrou na mesma tabela `lutrgb` do brilho, canal a canal, com a fórmula do CSS `contrast()`.
 - **Prévia leve:**
   - temperatura, tonalidade, desbotar, granulação e linhas são camadas com `mix-blend-mode` sobre o `<video>`, compostas pela GPU sem reprocessar quadros;
   - a granulação é uma textura de 160 px gerada uma vez e animada só com `transform`;

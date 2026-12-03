@@ -372,3 +372,51 @@
   - documentação: `documentation/funcionalidades/EDITOR_VIDEO.md`.
 
 ---
+
+### ✅ Melhoria 240 — Editor de Vídeo: Cores da Exportação Iguais às da Edição (HDR e Contraste)
+
+- **Status**: Concluído
+- **Data**: 3 de dezembro de 2026
+- **Pedido**: na exportação o vídeo saía com cores diferentes das da edição. O usuário escureceu e saturou na edição, e o vídeo final veio mais claro e sem relação com o que foi editado.
+- **Causa**:
+  - Os vídeos do GTA VI são **HDR** (PQ/BT.2020, gravação do PS5).
+    - Na edição, o navegador mostra o HDR do jeito de cada aparelho: numa tela HDR, com pretos fundos e cores fortes.
+    - Na exportação, o servidor converte para SDR com outra curva (`tonemap=hable`).
+    - A base da imagem já era diferente antes de qualquer ajuste.
+  - Um segundo problema afetava qualquer vídeo: o **contraste** da exportação usava o `eq` do FFmpeg, que mexe só na luz e tirava cor, enquanto a prévia usa o `contrast()` do CSS, canal a canal.
+- **Solução**:
+  - **Prévia fiel para HDR**:
+    - Ao abrir um vídeo HDR, o servidor gera em segundo plano uma cópia leve (854 px) com a mesma conversão de cor da exportação.
+    - O editor troca o player para ela sozinho, sem perder o ponto do vídeo.
+    - Fila e worker próprios (`editor_video_previa`), para não atrasar exportações.
+    - Aviso acima do player com o progresso.
+    - Para arquivo do aparelho, o navegador detecta HDR e oferece "Preparar prévia com as cores finais".
+  - **Contraste**: a exportação calcula o contraste com a mesma fórmula da prévia, na mesma tabela de cor do brilho.
+  - Medido em quadro de teste:
+    - contraste +30: prévia luz/saturação 112/179, exportação **antes** 109/139, **agora** 112/177;
+    - brilho, saturação, matiz e sépia já batiam e continuam batendo.
+- **Arquivos**:
+  - backend:
+    - `src/Service/EditorVideo/GerarPreviaCorVideoService.php`
+    - `src/Message/GerarPreviaCorVideoMessage.php`
+    - `src/MessageHandler/GerarPreviaCorVideoMessageHandler.php`
+    - `src/Enum/StatusPreviaCorVideo.php`
+    - `src/DataObject/EditorVideo/{EstadoPreviaCorVideoDTO,MetadataVideoInspecionadoDTO,SessaoEditorVideo}.php`
+    - `src/Domain/EditorVideo/MontadorFiltroFfmpegVideo.php`
+    - `src/Infra/EditorVideo/{ArmazemSessoesEditorVideoClient,RenderizadorFfmpegVideoClient}.php`
+    - `src/Interface/{ArmazemEditorVideoInterface,RenderizadorVideoInterface}.php`
+    - `src/Service/EditorVideo/{GerenciarSessaoEditorVideoService,GerenciarProjetosEditorVideoService}.php`
+    - `src/Controller/EditorVideo/EditorVideoController.php`
+    - `src/Exception/EditorVideo/EditorVideoException.php`
+  - fila e worker: `config/packages/messenger.yaml`, `devops/php/supervisord-prod.conf`, `devops/supervisord.conf`
+  - frontend:
+    - `web/features/editor-video/components/AvisoPreviaCorVideo.tsx`
+    - `web/features/editor-video/utils/corHdrVideo.ts`
+    - `web/features/editor-video/hooks/useEditorVideo.ts`
+    - `web/features/editor-video/components/PlayerPreviewVideo.tsx`
+    - `web/features/editor-video/EditorVideo.tsx`
+    - `web/features/editor-video/api.ts`
+    - `web/features/editor-video/types.ts`
+  - documentação: `documentation/funcionalidades/EDITOR_VIDEO.md`
+
+---

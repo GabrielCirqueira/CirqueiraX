@@ -10,8 +10,8 @@ use App\Enum\StatusEdicaoVideo;
 final class SessaoEditorVideo
 {
     /**
-     * @param list<int> $partesRecebidas
-     * @param list<string> $midiasGeradasUuids
+     * @param list<int>                  $partesRecebidas
+     * @param list<string>               $midiasGeradasUuids
      * @param list<array<string, mixed>> $arquivosGerados
      */
     public function __construct(
@@ -40,6 +40,7 @@ final class SessaoEditorVideo
         public ?string $projetoUuid = null,
         public array $arquivosGerados = [],
         public ?string $erro = null,
+        public bool $origemHdr = false,
     ) {
     }
 
@@ -73,6 +74,7 @@ final class SessaoEditorVideo
         $this->altura = $metadata->altura;
         $this->temAudio = $metadata->temAudio;
         $this->codecVideo = $metadata->codecVideo;
+        $this->origemHdr = $metadata->hdr;
         $this->status = StatusEdicaoVideo::Pronto;
         $this->progresso = 0;
         $this->etapa = null;
@@ -104,7 +106,7 @@ final class SessaoEditorVideo
     }
 
     /**
-     * @param list<string> $midiasUuids
+     * @param list<string>               $midiasUuids
      * @param list<array<string, mixed>> $arquivosGerados
      */
     public function concluirExportacao(array $midiasUuids, ?string $projetoUuid = null, array $arquivosGerados = []): void
@@ -161,6 +163,7 @@ final class SessaoEditorVideo
             'projetoUuid' => $this->projetoUuid,
             'arquivosGerados' => $this->arquivosGerados,
             'erro' => $this->erro,
+            'origemHdr' => $this->origemHdr,
         ];
     }
 
@@ -200,6 +203,7 @@ final class SessaoEditorVideo
             projetoUuid: is_string($dados['projetoUuid'] ?? null) ? $dados['projetoUuid'] : null,
             arquivosGerados: $arquivos,
             erro: is_string($dados['erro'] ?? null) ? $dados['erro'] : null,
+            origemHdr: (bool) ($dados['origemHdr'] ?? false),
         );
     }
 }

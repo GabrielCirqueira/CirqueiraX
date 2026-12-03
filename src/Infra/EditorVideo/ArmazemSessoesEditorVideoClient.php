@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infra\EditorVideo;
 
+use App\DataObject\EditorVideo\EstadoPreviaCorVideoDTO;
 use App\DataObject\EditorVideo\SessaoEditorVideo;
 use App\Domain\EditorVideo\RegrasEditorVideo;
 use App\Entity\Usuario;
@@ -19,6 +20,8 @@ final readonly class ArmazemSessoesEditorVideoClient implements ArmazemEditorVid
     private const string SUBPASTA_SAIDAS = 'saidas';
     private const string ARQUIVO_ESTADO = 'sessao.json';
     private const string ARQUIVO_BRUTO = 'origem.parcial';
+    private const string ARQUIVO_PREVIA_COR = 'previa_cor.mp4';
+    private const string ARQUIVO_ESTADO_PREVIA_COR = 'previa_cor.json';
     private const string FORMATO_ID = '/^[a-f0-9]{32}$/';
     private const int PERMISSAO_DIRETORIO = 0o775;
 
@@ -232,6 +235,38 @@ final readonly class ArmazemSessoesEditorVideoClient implements ArmazemEditorVid
         $livre = disk_free_space($pasta);
 
         return false === $livre ? 0 : (int) $livre;
+    }
+
+    public function caminhoPreviaCor(SessaoEditorVideo $sessao): string
+    {
+        return $this->pastaDaSessao($sessao->usuarioId, $sessao->id).'/'.self::ARQUIVO_PREVIA_COR;
+    }
+
+    public function lerEstadoPreviaCor(SessaoEditorVideo $sessao): EstadoPreviaCorVideoDTO
+    {
+        $caminho = $this->pastaDaSessao($sessao->usuarioId, $sessao->id).'/'.self::ARQUIVO_ESTADO_PREVIA_COR;
+        $conteudo = is_file($caminho) ? file_get_contents($caminho) : false;
+        if (false === $conteudo) {
+            return EstadoPreviaCorVideoDTO::vazio();
+        }
+
+        $dados = json_decode($conteudo, true);
+        $estado = is_array($dados) ? EstadoPreviaCorVideoDTO::deArray($dados) : EstadoPreviaCorVideoDTO::vazio();
+        if ($estado->isPronta() && !is_file($this->caminhoPreviaCor($sessao))) {
+            return EstadoPreviaCorVideoDTO::erro();
+        }
+
+        return $estado;
+    }
+
+    public function salvarEstadoPreviaCor(SessaoEditorVideo $sessao, EstadoPreviaCorVideoDTO $estado): void
+    {
+        $caminho = $this->pastaDaSessao($sessao->usuarioId, $sessao->id).'/'.self::ARQUIVO_ESTADO_PREVIA_COR;
+        $temporario = $caminho.'.tmp';
+        $escrito = file_put_contents($temporario, json_encode($estado->paraArray(), JSON_THROW_ON_ERROR));
+        if (false === $escrito || !rename($temporario, $caminho)) {
+            throw EditorVideoException::falhaAoSalvarArquivo();
+        }
     }
 
     private function caminhoArquivoBruto(SessaoEditorVideo $sessao): string

@@ -7,6 +7,7 @@ import {
   cancelarSessaoVideo,
   consultarSessaoVideo,
   iniciarSessaoDeMidiaVideo,
+  montarUrlPreviaCorSessao,
   montarUrlStreamOrigemProjeto,
   montarUrlStreamVideo,
   salvarRascunhoProjetoVideo,
@@ -16,6 +17,7 @@ import type {
   AjustesVideo,
   DadosExportacaoVideo,
   DestinoExportacaoVideo,
+  EstadoPreviaCorVideo,
   ModoExportacaoVideo,
   OrigemVideoEditor,
   ProgressoUploadVideo,
@@ -28,6 +30,7 @@ import type {
   VelocidadeVideo,
 } from '../types'
 import { capturarFrameVideoComoPng, gerarMiniaturasFilmstrip } from '../utils/capturaVideo'
+import { detectarVideoHdr } from '../utils/corHdrVideo'
 import {
   EnvioVideoCanceladoError,
   enviarVideoEmPartes,
@@ -70,6 +73,8 @@ const UPLOAD_INICIAL: ProgressoUploadVideo = {
 const LIMITE_HISTORICO = 40
 const PASSO_FRAME_SEGUNDOS = 1 / 30
 const INTERVALO_THROTTLE_UPLOAD_MS = 250
+const INTERVALO_CONSULTA_PREVIA_COR_MS = 2000
+const TOLERANCIA_RETOMADA_SEGUNDOS = 0.05
 
 export function useEditorVideo() {
   const queryClient = useQueryClient()
@@ -78,6 +83,7 @@ export function useEditorVideo() {
   const abortFilmstripRef = useRef<AbortController | null>(null)
   const promessaUploadRef = useRef<Promise<SessaoEditorVideoServidor | null> | null>(null)
   const statusAnteriorRef = useRef<string | null>(null)
+  const filmstripDaPreviaCorRef = useRef<string | null>(null)
   const ultimoUpdateUploadRef = useRef(0)
   const inicioUploadMsRef = useRef(0)
 
@@ -114,6 +120,7 @@ export function useEditorVideo() {
   const [reproduzindo, setReproduzindo] = useState(false)
   const [pularCortes, setPularCortes] = useState(true)
   const [comparandoOriginal, setComparandoOriginal] = useState(false)
+  const [hdrDetectadoNoNavegador, setHdrDetectadoNoNavegador] = useState(false)
 
   const [quadrosFilmstrip, setQuadrosFilmstrip] = useState<string[]>([])
   const [quadroReferencia, setQuadroReferencia] = useState<string | null>(null)
@@ -151,6 +158,8 @@ export function useEditorVideo() {
     sessaoLocal,
     projetoAtualUuid,
     preferenciasExportacao,
+    urlPreviaCor: null as string | null,
+    reproduzindo,
   })
   estadoRef.current = {
     trechos,
@@ -164,6 +173,8 @@ export function useEditorVideo() {
     sessaoLocal,
     projetoAtualUuid,
     preferenciasExportacao,
+    urlPreviaCor: null as string | null,
+    reproduzindo,
   }
 
   const deveAcompanharSessao =
@@ -182,6 +193,24 @@ export function useEditorVideo() {
   })
 
   const sessaoAtiva = consultaSessao.data ?? sessaoLocal
+
+  const consultaPreviaCor = useQuery({
+    queryKey: ['editor-video', 'previa-cor', sessaoAtiva?.id],
+    queryFn: ({ signal }) => consultarSessaoVideo(sessaoAtiva?.id as string, signal),
+    enabled: sessaoAtiva?.previaCor?.status === 'gerando',
+    refetchInterval: (query) =>
+      query.state.data && query.state.data.previaCor?.status !== 'gerando'
+        ? false
+        : INTERVALO_CONSULTA_PREVIA_COR_MS,
+  })
+
+  const previaCor: EstadoPreviaCorVideo | null =
+    consultaPreviaCor.data?.previaCor ?? sessaoAtiva?.previaCor ?? null
+  const videoHdr = Boolean(sessaoAtiva?.origemHdr) || hdrDetectadoNoNavegador
+  const urlPreviaCor =
+    sessaoAtiva && previaCor?.status === 'pronta' ? montarUrlPreviaCorSessao(sessaoAtiva.id) : null
+  const urlPlayer = urlPreviaCor ?? origem?.urlPreview ?? ''
+  estadoRef.current.urlPreviaCor = urlPreviaCor
 
   if (sessaoAtiva && sessaoAtiva.status !== statusAnteriorRef.current) {
     const anterior = statusAnteriorRef.current
@@ -338,6 +367,8 @@ export function useEditorVideo() {
     relogio.notificar(0)
     setReproduzindo(false)
     setComparandoOriginal(false)
+    setHdrDetectadoNoNavegador(false)
+    filmstripDaPreviaCorRef.current = null
     setModoEstado('unir')
     setTrechosEstado([])
     setTrechoSelecionadoId(null)
@@ -651,14 +682,37 @@ export function useEditorVideo() {
     if (Number.isFinite(el.duration) && el.duration > 0) {
       inicializarDuracaoSeNecessario(el.duration)
     }
-    if (el.videoWidth > 0 && el.videoHeight > 0) {
+    const { ajustes: aj, urlPreviaCor: previaAtual, reproduzindo: tocando } = estadoRef.current
+    const tocandoPreviaCor = previaAtual !== null && el.currentSrc.endsWith(previaAtual)
+    if (!tocandoPreviaCor && el.videoWidth > 0 && el.videoHeight > 0) {
       setDimensoes({ largura: el.videoWidth, altura: el.videoHeight })
     }
-    const { ajustes: aj } = estadoRef.current
     el.playbackRate = aj.velocidade
     el.muted = aj.mudo
     el.volume = Math.min(1, aj.volume / 100)
-  }, [inicializarDuracaoSeNecessario])
+
+    const tempoAnterior = tempoAtualRef.current
+    if (
+      tempoAnterior > 0 &&
+      Math.abs(el.currentTime - tempoAnterior) > TOLERANCIA_RETOMADA_SEGUNDOS
+    ) {
+      el.currentTime = tempoAnterior
+    }
+    if (tocando && el.paused) {
+      el.play().catch(() => undefined)
+    }
+    if (tocandoPreviaCor && previaAtual && filmstripDaPreviaCorRef.current !== previaAtual) {
+      filmstripDaPreviaCorRef.current = previaAtual
+      carregarFilmstrip(previaAtual)
+    }
+  }, [carregarFilmstrip, inicializarDuracaoSeNecessario])
+
+  const aoCarregarQuadroVideo = useCallback(() => {
+    const el = videoRef.current
+    if (el && detectarVideoHdr(el)) {
+      setHdrDetectadoNoNavegador(true)
+    }
+  }, [])
 
   const aoMudarReproducao = useCallback(
     (tocando: boolean) => {
@@ -1177,6 +1231,9 @@ export function useEditorVideo() {
     reproduzindo,
     pularCortes,
     comparandoOriginal,
+    videoHdr,
+    previaCor,
+    urlPlayer,
     quadrosFilmstrip,
     quadroReferencia,
     modo,
@@ -1201,6 +1258,7 @@ export function useEditorVideo() {
     iniciarPreEnvio,
     cancelarUpload,
     aoCarregarMetadataVideo,
+    aoCarregarQuadroVideo,
     aoMudarReproducao,
     irParaTempo,
     alternarReproducao,

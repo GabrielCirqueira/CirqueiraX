@@ -12,6 +12,7 @@ final readonly class MetadataVideoInspecionadoDTO
         public int $altura,
         public bool $temAudio,
         public string $codecVideo,
+        public bool $hdr = false,
     ) {
     }
 }
