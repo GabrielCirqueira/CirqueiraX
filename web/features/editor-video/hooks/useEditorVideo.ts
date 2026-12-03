@@ -46,6 +46,7 @@ import {
   converterInputDataParaBackend,
   criarTrechoInicial,
   dividirTrechoNoCursor,
+  dividirTrechosEmPartes,
   formatarDataLocalParaInput,
   gerarIdTrecho,
   proximoTempoValidoNosTrechos,
@@ -858,6 +859,34 @@ export function useEditorVideo() {
     setTrechoSelecionadoId(resultado.novoSelecionadoId)
   }, [registrarHistorico])
 
+  const dividirEmPartes = useCallback(
+    (segundosPorParte: number) => {
+      const resultado = dividirTrechosEmPartes(estadoRef.current.trechos, segundosPorParte)
+      if (resultado.excedeuLimite) {
+        addToast({
+          title: `Daria ${resultado.totalPartes} partes, e o máximo é 30. Escolha um tempo maior.`,
+          color: 'info',
+        })
+        return
+      }
+      if (resultado.totalPartes <= 1) {
+        addToast({ title: 'O vídeo já cabe em uma parte desse tamanho.', color: 'info' })
+        return
+      }
+      registrarHistorico()
+      setTrechosEstado(resultado.trechos)
+      setTrechoSelecionadoId(resultado.trechos[0]?.id ?? null)
+      setTrechosMarcadosIds([])
+      if (estadoRef.current.modo !== 'separar') setModoEstado('separar')
+      addToast({
+        title: `Dividido em ${resultado.totalPartes} partes de até ${segundosPorParte}s`,
+        description: 'O modo Picotar foi ligado: cada parte vira um arquivo.',
+        color: 'success',
+      })
+    },
+    [registrarHistorico]
+  )
+
   const adicionarTrecho = useCallback(() => {
     const resultado = adicionarNovoTrecho(
       estadoRef.current.trechos,
@@ -1186,6 +1215,7 @@ export function useEditorVideo() {
     restaurarAjustes,
     alterarModo,
     dividirNoCursor,
+    dividirEmPartes,
     adicionarTrecho,
     duplicarTrecho,
     moverTrecho,

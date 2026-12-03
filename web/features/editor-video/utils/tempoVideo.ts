@@ -288,3 +288,33 @@ export function validarArquivoVideoLocal(arquivo: File): string | null {
   }
   return null
 }
+
+export function dividirTrechosEmPartes(
+  trechos: TrechoVideo[],
+  segundosPorParte: number
+): { trechos: TrechoVideo[]; totalPartes: number; excedeuLimite: boolean } {
+  const partes: TrechoVideo[] = []
+  const passo = Math.max(DURACAO_MINIMA_TRECHO, segundosPorParte)
+
+  for (const trecho of trechos) {
+    let inicio = trecho.inicioSegundos
+    while (trecho.fimSegundos - inicio > DURACAO_MINIMA_TRECHO / 2) {
+      const fim = Math.min(trecho.fimSegundos, arredondarDecimo(inicio + passo))
+      const restante = trecho.fimSegundos - fim
+      const fimFinal = restante > 0 && restante < DURACAO_MINIMA_TRECHO ? trecho.fimSegundos : fim
+      partes.push({
+        id: gerarIdTrecho(),
+        inicioSegundos: arredondarDecimo(inicio),
+        fimSegundos: arredondarDecimo(fimFinal),
+        nomeArquivo: '',
+        dataCaptura: '',
+      })
+      inicio = fimFinal
+    }
+  }
+
+  if (partes.length > MAXIMO_TRECHOS) {
+    return { trechos, totalPartes: partes.length, excedeuLimite: true }
+  }
+  return { trechos: partes, totalPartes: partes.length, excedeuLimite: false }
+}

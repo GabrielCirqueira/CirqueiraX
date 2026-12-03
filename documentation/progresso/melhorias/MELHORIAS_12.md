@@ -335,3 +335,40 @@
   - `documentation/funcionalidades/AZURE_DEVOPS.md`.
 
 ---
+
+### ✅ Melhoria 239 — Editor de Vídeo: Aba Efeitos, Tom da Imagem, Fundo Desfocado, Som Melhorado, Carimbo de Data e Dividir em Partes
+
+- **Status**: Concluído
+- **Data**: 3 de dezembro de 2026
+- **Pedido**:
+  - aprimorar o editor de vídeo com mais ferramentas e mais abas;
+  - deixar o editor bem completo, sem travar a edição nem ficar pesado.
+- **Solução**:
+  - **Cor**:
+    - Temperatura e Tonalidade;
+    - estilos novos Filme, Dourado e Ártico (com prévia dos efeitos novos nas miniaturas).
+  - **Efeitos** (aba nova): Desbotar, Granulação, Linhas de TV e Estabilizar imagem (este só na exportação).
+  - **Quadro**: ao escolher uma proporção, dá para decidir como encaixar:
+    - Cortar, com posição horizontal e vertical do corte;
+    - Fundo desfocado, no estilo Reels/Status;
+    - Barras pretas.
+  - **Áudio**: Normalizar volume, Reduzir ruído e Realçar voz, todos aplicados na exportação.
+  - **Texto**:
+    - contorno nas letras;
+    - carimbo de data, que mostra a data ou a data e a hora num dos 4 cantos e usa a data de cada clipe.
+  - **Cortes**: Dividir em partes iguais (15s, 30s, 60s, 90s ou outro tempo), que liga o modo Picotar.
+  - **Correção** de um problema antigo: texto com `%` sumia do vídeo final; apóstrofo agora sai como `’`.
+  - **Captura de frame** aplica também os efeitos novos e o encaixe.
+  - **Leveza**:
+    - os efeitos novos aparecem na prévia como camadas compostas pela GPU, sem reprocessar quadros;
+    - o fundo desfocado da prévia é um canvas de 64×36 atualizado até 2 vezes por segundo.
+  - **No servidor**:
+    - temperatura e tonalidade entram na mesma tabela de cor do brilho;
+    - o fundo desfocado é borrado em tamanho 8× menor.
+    - Assim, cada opção custa pouco na exportação. As exceções são Estabilizar e Linhas de TV, que deixam a exportação mais lenta.
+- **Arquivos**:
+  - backend: `src/Domain/EditorVideo/{MontadorFiltroFfmpegVideo,RegrasEditorVideo}.php`, `src/DataObject/EditorVideo/AjustesEdicaoVideoDTO.php`, `src/Infra/EditorVideo/RenderizadorFfmpegVideoClient.php`;
+  - frontend: `web/features/editor-video/` (componentes novos `CamadasEfeitoVideo`, `ControlesAjusteVideo` e `SecoesExtrasVideo`; `PainelAjustesVideo`, `PlayerPreviewVideo`, `BarraFerramentasVideo`, `EditorVideo`, `hooks/useEditorVideo`, `utils/{filtrosVideo,capturaVideo,tempoVideo}`, `types`);
+  - documentação: `documentation/funcionalidades/EDITOR_VIDEO.md`.
+
+---

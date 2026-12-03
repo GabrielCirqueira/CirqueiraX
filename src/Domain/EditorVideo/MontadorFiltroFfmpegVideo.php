@@ -37,6 +37,25 @@ final class MontadorFiltroFfmpegVideo
         '720p' => 720,
         '480p' => 480,
     ];
+    private const float TEMPERATURA_VERMELHO = 0.15;
+    private const float TEMPERATURA_VERDE = 0.03;
+    private const float TEMPERATURA_AZUL = 0.15;
+    private const float TONALIDADE_VERMELHO_AZUL = 0.06;
+    private const float TONALIDADE_VERDE = 0.10;
+    private const int CLARIDADE_MAXIMA_DESBOTAR = 70;
+    private const float GRANULACAO_MAXIMA = 35.0;
+    private const float OPACIDADE_MAXIMA_LINHAS = 0.5;
+    private const int LINHAS_TV_POR_ALTURA = 180;
+    private const int REDUCAO_FUNDO_DESFOCADO = 8;
+    private const string DESFOQUE_FUNDO = 'boxblur=6:2';
+    private const string FILTRO_ESTABILIZAR = 'deshake';
+    private const string FILTRO_REDUZIR_RUIDO = 'afftdn=nf=-25';
+    private const string FILTRO_REALCAR_VOZ = 'highpass=f=90,lowpass=f=9000,acompressor=threshold=0.089:ratio=3:attack=20:release=250';
+    private const string FILTRO_NORMALIZAR_VOLUME = 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000';
+    private const string COR_CARIMBO = '0xFFB547';
+    private const string APOSTROFO_TIPOGRAFICO = '’';
+    private const string FORMATO_CARIMBO_DATA = 'd/m/Y';
+    private const string FORMATO_CARIMBO_DATA_HORA = 'd/m/Y H:i';
     private const array MAPA_CRF_QUALIDADE = [
         'alta' => '18',
         'equilibrada' => '21',
@@ -99,8 +118,13 @@ final class MontadorFiltroFfmpegVideo
         AjustesEdicaoVideoDTO $ajustes,
         float $duracaoSaidaSegundos = 0.0,
         ?PerfilCorVideoDTO $perfilCor = null,
+        ?\DateTimeImmutable $dataCarimbo = null,
     ): array {
         $filtros = $this->montarFiltrosConversaoCorSdr($perfilCor);
+
+        if ($ajustes->estabilizar) {
+            $filtros[] = self::FILTRO_ESTABILIZAR;
+        }
 
         $filtroBrilhoExposicao = $this->montarFiltroBrilhoExposicao($ajustes);
         if (null !== $filtroBrilhoExposicao) {
@@ -130,14 +154,9 @@ final class MontadorFiltroFfmpegVideo
             $filtros[] = sprintf('boxblur=%d:1', $raio);
         }
 
-        if ($ajustes->vinheta > 0) {
-            $angulo = round(($ajustes->vinheta / self::DIVISOR_PORCENTAGEM) * self::ANGULO_VINHETA_MAXIMO, 3);
-            $filtros[] = sprintf('vignette=angle=%.3f', $angulo);
-        }
-
         $filtros = [...$filtros, ...$this->montarFiltrosTransformacao($ajustes)];
 
-        $filtroCrop = $this->montarFiltroProporcao($ajustes->proporcao);
+        $filtroCrop = $this->montarFiltroProporcao($ajustes);
         if (null !== $filtroCrop) {
             $filtros[] = $filtroCrop;
         }
@@ -147,6 +166,8 @@ final class MontadorFiltroFfmpegVideo
             $filtros[] = sprintf('crop=w=iw/%.4f:h=ih/%.4f', $fator, $fator);
         }
 
+        $filtros = [...$filtros, ...$this->montarFiltrosAcabamento($ajustes)];
+
         $filtroResolucao = $this->montarFiltroResolucao($ajustes->resolucaoSaida);
         if (null !== $filtroResolucao) {
             $filtros[] = $filtroResolucao;
@@ -155,6 +176,11 @@ final class MontadorFiltroFfmpegVideo
         $filtroTexto = $this->montarFiltroTexto($ajustes);
         if (null !== $filtroTexto) {
             $filtros[] = $filtroTexto;
+        }
+
+        $filtroCarimbo = $this->montarFiltroCarimbo($ajustes, $dataCarimbo);
+        if (null !== $filtroCarimbo) {
+            $filtros[] = $filtroCarimbo;
         }
 
         if (abs($ajustes->velocidade - self::VELOCIDADE_PADRAO) > 0.001) {
@@ -174,12 +200,24 @@ final class MontadorFiltroFfmpegVideo
     {
         $filtros = [];
 
-        if ($ajustes->volume !== self::VOLUME_PADRAO) {
+        if ($ajustes->reduzirRuido) {
+            $filtros[] = self::FILTRO_REDUZIR_RUIDO;
+        }
+
+        if ($ajustes->realcarVoz) {
+            $filtros[] = self::FILTRO_REALCAR_VOZ;
+        }
+
+        if (self::VOLUME_PADRAO !== $ajustes->volume) {
             $filtros[] = sprintf('volume=%.3f', $ajustes->volume / self::DIVISOR_PORCENTAGEM);
         }
 
         if (abs($ajustes->velocidade - self::VELOCIDADE_PADRAO) > 0.001) {
             $filtros = [...$filtros, ...$this->montarFiltrosAtempo($ajustes->velocidade)];
+        }
+
+        if ($ajustes->normalizarVolume) {
+            $filtros[] = self::FILTRO_NORMALIZAR_VOLUME;
         }
 
         return [...$filtros, ...$this->montarFiltrosFade('afade', $ajustes, $duracaoSaidaSegundos)];
@@ -196,6 +234,7 @@ final class MontadorFiltroFfmpegVideo
         bool $incluirAudio,
         float $duracaoSaidaSegundos = 0.0,
         ?PerfilCorVideoDTO $perfilCor = null,
+        ?\DateTimeImmutable $dataCarimbo = null,
     ): array {
         $partes = [];
         $entradasConcat = [];
@@ -230,7 +269,7 @@ final class MontadorFiltroFfmpegVideo
             $saidasConcat,
         );
 
-        $filtrosVideo = $this->montarFiltrosVideo($ajustes, $duracaoSaidaSegundos, $perfilCor);
+        $filtrosVideo = $this->montarFiltrosVideo($ajustes, $duracaoSaidaSegundos, $perfilCor, $dataCarimbo);
         $partes[] = sprintf('[vconcat]%s[vout]', implode(',', $filtrosVideo));
 
         if (!$incluirAudio) {
@@ -284,10 +323,6 @@ final class MontadorFiltroFfmpegVideo
 
     private function montarFiltroBrilhoExposicao(AjustesEdicaoVideoDTO $ajustes): ?string
     {
-        if (0 === $ajustes->brilho && 0 === $ajustes->exposicao) {
-            return null;
-        }
-
         $fator = max(
             self::BRILHO_FATOR_MINIMO,
             min(
@@ -295,16 +330,23 @@ final class MontadorFiltroFfmpegVideo
                 1.0 + ($ajustes->brilho / self::DIVISOR_BRILHO) + ($ajustes->exposicao / self::DIVISOR_EXPOSICAO),
             ),
         );
+        $temperatura = $ajustes->temperatura / self::DIVISOR_PORCENTAGEM;
+        $tonalidade = $ajustes->tonalidade / self::DIVISOR_PORCENTAGEM;
 
-        if (abs($fator - 1.0) < 0.001) {
+        $fatorVermelho = $fator * (1.0 + $temperatura * self::TEMPERATURA_VERMELHO) * (1.0 + $tonalidade * self::TONALIDADE_VERMELHO_AZUL);
+        $fatorVerde = $fator * (1.0 + $temperatura * self::TEMPERATURA_VERDE) * (1.0 - $tonalidade * self::TONALIDADE_VERDE);
+        $fatorAzul = $fator * (1.0 - $temperatura * self::TEMPERATURA_AZUL) * (1.0 + $tonalidade * self::TONALIDADE_VERMELHO_AZUL);
+
+        $neutro = abs($fatorVermelho - 1.0) < 0.001 && abs($fatorVerde - 1.0) < 0.001 && abs($fatorAzul - 1.0) < 0.001;
+        if ($neutro) {
             return null;
         }
 
         return sprintf(
             "lutrgb=r='clip(val*%.3f,0,255)':g='clip(val*%.3f,0,255)':b='clip(val*%.3f,0,255)'",
-            $fator,
-            $fator,
-            $fator,
+            $fatorVermelho,
+            $fatorVerde,
+            $fatorAzul,
         );
     }
 
@@ -333,20 +375,125 @@ final class MontadorFiltroFfmpegVideo
         return 'eq='.implode(':', $parametros);
     }
 
-    private function montarFiltroProporcao(string $proporcao): ?string
+    private function montarFiltroProporcao(AjustesEdicaoVideoDTO $ajustes): ?string
     {
-        if (!isset(self::MAPA_PROPORCOES[$proporcao])) {
+        if (!isset(self::MAPA_PROPORCOES[$ajustes->proporcao])) {
             return null;
         }
 
-        [$largura, $altura] = self::MAPA_PROPORCOES[$proporcao];
+        [$largura, $altura] = self::MAPA_PROPORCOES[$ajustes->proporcao];
+        $larguraCanvas = sprintf('max(iw\\,ih*%d/%d)', $largura, $altura);
+        $alturaCanvas = sprintf('max(ih\\,iw*%d/%d)', $altura, $largura);
+        $larguraCorte = sprintf('min(iw\\,ih*%d/%d)', $largura, $altura);
+        $alturaCorte = sprintf('min(ih\\,iw*%d/%d)', $altura, $largura);
+
+        if ('barras' === $ajustes->enquadramento) {
+            return sprintf(
+                'pad=w=trunc(%s/2)*2:h=trunc(%s/2)*2:x=(ow-iw)/2:y=(oh-ih)/2:color=black',
+                $larguraCanvas,
+                $alturaCanvas,
+            );
+        }
+
+        if ('desfocado' === $ajustes->enquadramento) {
+            return sprintf(
+                'split=3[edfundo][edfrente][edmolde];'
+                .'[edmolde]pad=w=trunc(%s/2)*2:h=trunc(%s/2)*2:x=(ow-iw)/2:y=(oh-ih)/2[edtela];'
+                .'[edfundo]scale=w=iw/%d:h=ih/%d:flags=fast_bilinear,%s[edpequeno];'
+                .'[edpequeno][edtela]scale2ref=w=iw:h=ih:force_original_aspect_ratio=increase:flags=fast_bilinear[edborrado][edtelaref];'
+                .'[edtelaref][edborrado]overlay=x=(W-w)/2:y=(H-h)/2[edbase];'
+                .'[edbase][edfrente]overlay=x=(W-w)/2:y=(H-h)/2',
+                $larguraCanvas,
+                $alturaCanvas,
+                self::REDUCAO_FUNDO_DESFOCADO,
+                self::REDUCAO_FUNDO_DESFOCADO,
+                self::DESFOQUE_FUNDO,
+            );
+        }
 
         return sprintf(
-            'crop=w=min(iw\,ih*%d/%d):h=min(ih\,iw*%d/%d)',
-            $largura,
-            $altura,
-            $altura,
-            $largura,
+            'crop=w=%s:h=%s:x=(iw-ow)*%.3f:y=(ih-oh)*%.3f',
+            $larguraCorte,
+            $alturaCorte,
+            (1 + $ajustes->posicaoCorteX / self::DIVISOR_PORCENTAGEM) / 2,
+            (1 + $ajustes->posicaoCorteY / self::DIVISOR_PORCENTAGEM) / 2,
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function montarFiltrosAcabamento(AjustesEdicaoVideoDTO $ajustes): array
+    {
+        $filtros = [];
+
+        if ($ajustes->desbotar > 0) {
+            $piso = (int) round(($ajustes->desbotar / self::DIVISOR_PORCENTAGEM) * self::CLARIDADE_MAXIMA_DESBOTAR);
+            $filtros[] = sprintf("lutrgb=r='max(val,%d)':g='max(val,%d)':b='max(val,%d)'", $piso, $piso, $piso);
+        }
+
+        if ($ajustes->vinheta > 0) {
+            $angulo = round(($ajustes->vinheta / self::DIVISOR_PORCENTAGEM) * self::ANGULO_VINHETA_MAXIMO, 3);
+            $filtros[] = sprintf('vignette=angle=%.3f', $angulo);
+        }
+
+        if ($ajustes->granulacao > 0) {
+            $forca = (int) max(1, round(($ajustes->granulacao / self::DIVISOR_PORCENTAGEM) * self::GRANULACAO_MAXIMA));
+            $filtros[] = sprintf('noise=alls=%d:allf=t', $forca);
+        }
+
+        if ($ajustes->linhasTv > 0) {
+            $opacidade = round(($ajustes->linhasTv / self::DIVISOR_PORCENTAGEM) * self::OPACIDADE_MAXIMA_LINHAS, 2);
+            $filtros[] = sprintf(
+                'drawgrid=w=iw:h=max(2\,ih/%d):t=max(1\,ih/%d):c=black@%.2f',
+                self::LINHAS_TV_POR_ALTURA,
+                self::LINHAS_TV_POR_ALTURA * 2,
+                $opacidade,
+            );
+        }
+
+        return $filtros;
+    }
+
+    private function montarFiltroCarimbo(AjustesEdicaoVideoDTO $ajustes, ?\DateTimeImmutable $data): ?string
+    {
+        if ('nenhum' === $ajustes->carimboData || null === $data) {
+            return null;
+        }
+
+        $caminhoFonte = $this->resolverCaminhoFonte();
+        if (null === $caminhoFonte) {
+            return null;
+        }
+
+        $texto = $data->format('data_hora' === $ajustes->carimboData ? self::FORMATO_CARIMBO_DATA_HORA : self::FORMATO_CARIMBO_DATA);
+        [$expressaoX, $expressaoY] = match ($ajustes->posicaoCarimbo) {
+            'sup_esq' => ['w*0.04', 'h*0.04'],
+            'sup_dir' => ['w-text_w-w*0.04', 'h*0.04'],
+            'inf_esq' => ['w*0.04', 'h-text_h-h*0.04'],
+            default => ['w-text_w-w*0.04', 'h-text_h-h*0.04'],
+        };
+
+        return 'drawtext='.implode(':', [
+            sprintf("fontfile='%s'", str_replace(['\\', ':'], ['\\\\', '\\:'], $caminhoFonte)),
+            sprintf("text='%s'", $this->escaparTextoDrawtext($texto)),
+            'expansion=none',
+            'fontsize=h*0.042',
+            sprintf('fontcolor=%s', self::COR_CARIMBO),
+            sprintf('x=%s', $expressaoX),
+            sprintf('y=%s', $expressaoY),
+            'shadowcolor=black@0.7',
+            'shadowx=2',
+            'shadowy=2',
+        ]);
+    }
+
+    private function escaparTextoDrawtext(string $texto): string
+    {
+        return str_replace(
+            ['\\', ':', "'", ',', ';'],
+            ['\\\\', '\\:', self::APOSTROFO_TIPOGRAFICO, '\\,', '\\;'],
+            $texto,
         );
     }
 
@@ -373,11 +520,7 @@ final class MontadorFiltroFfmpegVideo
             return null;
         }
 
-        $textoEscapado = str_replace(
-            ['\\', ':', "'", '%', ',', ';'],
-            ['\\\\', '\\:', "\\'", '\\%', '\\,', '\\;'],
-            $texto,
-        );
+        $textoEscapado = $this->escaparTextoDrawtext($texto);
         $fonteEscapada = str_replace(['\\', ':'], ['\\\\', '\\:'], $caminhoFonte);
         $corHex = ltrim($ajustes->corTexto, '#');
 
@@ -390,6 +533,7 @@ final class MontadorFiltroFfmpegVideo
         $parametros = [
             sprintf("fontfile='%s'", $fonteEscapada),
             sprintf("text='%s'", $textoEscapado),
+            'expansion=none',
             sprintf('fontsize=%d', max(18, min(72, $ajustes->tamanhoTexto))),
             sprintf('fontcolor=0x%s', $corHex),
             'x=(w-text_w)/2',
@@ -398,6 +542,11 @@ final class MontadorFiltroFfmpegVideo
             'shadowx=2',
             'shadowy=2',
         ];
+
+        if ($ajustes->contornoTexto) {
+            $parametros[] = 'borderw=3';
+            $parametros[] = 'bordercolor=black@0.85';
+        }
 
         if ($ajustes->fundoTexto) {
             $parametros[] = 'box=1';

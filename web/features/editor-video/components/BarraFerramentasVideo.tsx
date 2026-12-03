@@ -1,10 +1,11 @@
 import { Badge, Box, Flex, Text, VStack } from '@chakra-ui/react'
-import { Crop, Scissors, SlidersHorizontal, Type, Volume2 } from 'lucide-react'
+import { Crop, Scissors, SlidersHorizontal, Sparkles, Type, Volume2 } from 'lucide-react'
 import { memo } from 'react'
 import type { AbaFerramentaVideo, AjustesVideo } from '../types'
 import {
   contarAjustesAudioAtivos,
   contarAjustesCorAtivos,
+  contarAjustesEfeitosAtivos,
   contarAjustesQuadroAtivos,
   contarAjustesTextoAtivos,
 } from '../utils/filtrosVideo'
@@ -22,6 +23,7 @@ const ITENS_BARRA: Array<{
   icone: typeof Scissors
 }> = [
   { id: 'cor', rotulo: 'Cor', icone: SlidersHorizontal },
+  { id: 'efeitos', rotulo: 'Efeitos', icone: Sparkles },
   { id: 'cortes', rotulo: 'Cortes', icone: Scissors },
   { id: 'quadro', rotulo: 'Quadro', icone: Crop },
   { id: 'audio', rotulo: 'Áudio', icone: Volume2 },
@@ -36,6 +38,7 @@ export const BarraFerramentasVideo = memo(function BarraFerramentasVideo({
 }: BarraFerramentasVideoProps) {
   const contadores: Record<AbaFerramentaVideo, number> = {
     cor: contarAjustesCorAtivos(ajustes),
+    efeitos: contarAjustesEfeitosAtivos(ajustes),
     cortes: quantidadeTrechos > 1 ? quantidadeTrechos : 0,
     quadro: contarAjustesQuadroAtivos(ajustes),
     audio: contarAjustesAudioAtivos(ajustes),

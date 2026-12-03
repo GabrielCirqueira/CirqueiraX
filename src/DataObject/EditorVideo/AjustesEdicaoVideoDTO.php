@@ -58,6 +58,31 @@ final readonly class AjustesEdicaoVideoDTO
         public string $resolucaoSaida = 'original',
         #[Assert\Choice(choices: RegrasEditorVideo::QUALIDADES_SAIDA_PERMITIDAS)]
         public string $qualidadeSaida = 'equilibrada',
+        #[Assert\Range(min: -100, max: 100)]
+        public int $temperatura = 0,
+        #[Assert\Range(min: -100, max: 100)]
+        public int $tonalidade = 0,
+        #[Assert\Range(min: 0, max: 100)]
+        public int $desbotar = 0,
+        #[Assert\Range(min: 0, max: 100)]
+        public int $granulacao = 0,
+        #[Assert\Range(min: 0, max: 100)]
+        public int $linhasTv = 0,
+        public bool $estabilizar = false,
+        #[Assert\Choice(choices: RegrasEditorVideo::ENQUADRAMENTOS_PERMITIDOS)]
+        public string $enquadramento = 'preencher',
+        #[Assert\Range(min: -100, max: 100)]
+        public int $posicaoCorteX = 0,
+        #[Assert\Range(min: -100, max: 100)]
+        public int $posicaoCorteY = 0,
+        public bool $normalizarVolume = false,
+        public bool $reduzirRuido = false,
+        public bool $realcarVoz = false,
+        public bool $contornoTexto = false,
+        #[Assert\Choice(choices: RegrasEditorVideo::CARIMBOS_DATA_PERMITIDOS)]
+        public string $carimboData = 'nenhum',
+        #[Assert\Choice(choices: RegrasEditorVideo::POSICOES_CARIMBO_PERMITIDAS)]
+        public string $posicaoCarimbo = 'inf_dir',
     ) {
     }
 
@@ -94,6 +119,21 @@ final readonly class AjustesEdicaoVideoDTO
             'fundoTexto' => $this->fundoTexto,
             'resolucaoSaida' => $this->resolucaoSaida,
             'qualidadeSaida' => $this->qualidadeSaida,
+            'temperatura' => $this->temperatura,
+            'tonalidade' => $this->tonalidade,
+            'desbotar' => $this->desbotar,
+            'granulacao' => $this->granulacao,
+            'linhasTv' => $this->linhasTv,
+            'estabilizar' => $this->estabilizar,
+            'enquadramento' => $this->enquadramento,
+            'posicaoCorteX' => $this->posicaoCorteX,
+            'posicaoCorteY' => $this->posicaoCorteY,
+            'normalizarVolume' => $this->normalizarVolume,
+            'reduzirRuido' => $this->reduzirRuido,
+            'realcarVoz' => $this->realcarVoz,
+            'contornoTexto' => $this->contornoTexto,
+            'carimboData' => $this->carimboData,
+            'posicaoCarimbo' => $this->posicaoCarimbo,
         ];
     }
 
@@ -139,6 +179,34 @@ final readonly class AjustesEdicaoVideoDTO
             fundoTexto: (bool) ($dados['fundoTexto'] ?? true),
             resolucaoSaida: $resolucaoSegura,
             qualidadeSaida: $qualidadeSegura,
+            temperatura: self::limitar($dados['temperatura'] ?? 0, -100, 100),
+            tonalidade: self::limitar($dados['tonalidade'] ?? 0, -100, 100),
+            desbotar: self::limitar($dados['desbotar'] ?? 0, 0, 100),
+            granulacao: self::limitar($dados['granulacao'] ?? 0, 0, 100),
+            linhasTv: self::limitar($dados['linhasTv'] ?? 0, 0, 100),
+            estabilizar: (bool) ($dados['estabilizar'] ?? false),
+            enquadramento: self::escolher($dados['enquadramento'] ?? null, RegrasEditorVideo::ENQUADRAMENTOS_PERMITIDOS, 'preencher'),
+            posicaoCorteX: self::limitar($dados['posicaoCorteX'] ?? 0, -100, 100),
+            posicaoCorteY: self::limitar($dados['posicaoCorteY'] ?? 0, -100, 100),
+            normalizarVolume: (bool) ($dados['normalizarVolume'] ?? false),
+            reduzirRuido: (bool) ($dados['reduzirRuido'] ?? false),
+            realcarVoz: (bool) ($dados['realcarVoz'] ?? false),
+            contornoTexto: (bool) ($dados['contornoTexto'] ?? false),
+            carimboData: self::escolher($dados['carimboData'] ?? null, RegrasEditorVideo::CARIMBOS_DATA_PERMITIDOS, 'nenhum'),
+            posicaoCarimbo: self::escolher($dados['posicaoCarimbo'] ?? null, RegrasEditorVideo::POSICOES_CARIMBO_PERMITIDAS, 'inf_dir'),
         );
+    }
+
+    private static function limitar(mixed $valor, int $minimo, int $maximo): int
+    {
+        return max($minimo, min($maximo, is_numeric($valor) ? (int) round((float) $valor) : 0));
+    }
+
+    /**
+     * @param list<string> $permitidos
+     */
+    private static function escolher(mixed $valor, array $permitidos, string $padrao): string
+    {
+        return is_string($valor) && in_array($valor, $permitidos, true) ? $valor : $padrao;
     }
 }

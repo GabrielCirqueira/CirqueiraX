@@ -4,7 +4,13 @@ export type ModoExportacaoVideo = 'unir' | 'separar'
 
 export type DestinoExportacaoVideo = 'apenas_baixar' | 'salvar_biblioteca'
 
-export type AbaFerramentaVideo = 'cor' | 'cortes' | 'quadro' | 'audio' | 'texto'
+export type AbaFerramentaVideo = 'cor' | 'efeitos' | 'cortes' | 'quadro' | 'audio' | 'texto'
+
+export type EnquadramentoVideo = 'preencher' | 'desfocado' | 'barras'
+
+export type CarimboDataVideo = 'nenhum' | 'data' | 'data_hora'
+
+export type PosicaoCarimboVideo = 'inf_dir' | 'inf_esq' | 'sup_dir' | 'sup_esq'
 
 export type ProporcaoVideo = 'original' | '16:9' | '9:16' | '1:1' | '4:5'
 
@@ -35,9 +41,18 @@ export interface AjustesVideo {
   nitidez: number
   desfoque: number
   vinheta: number
+  temperatura: number
+  tonalidade: number
+  desbotar: number
+  granulacao: number
+  linhasTv: number
+  estabilizar: boolean
   pretoEBranco: boolean
   sepia: boolean
   proporcao: ProporcaoVideo
+  enquadramento: EnquadramentoVideo
+  posicaoCorteX: number
+  posicaoCorteY: number
   rotacao: RotacaoVideo
   zoom: number
   espelharHorizontal: boolean
@@ -47,11 +62,17 @@ export interface AjustesVideo {
   velocidade: VelocidadeVideo
   fadeInSegundos: number
   fadeOutSegundos: number
+  normalizarVolume: boolean
+  reduzirRuido: boolean
+  realcarVoz: boolean
   textoSobreposicao: string
   posicaoTexto: PosicaoTextoVideo
   tamanhoTexto: number
   corTexto: string
   fundoTexto: boolean
+  contornoTexto: boolean
+  carimboData: CarimboDataVideo
+  posicaoCarimbo: PosicaoCarimboVideo
   resolucaoSaida: ResolucaoSaidaVideo
   qualidadeSaida: QualidadeSaidaVideo
 }

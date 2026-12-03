@@ -18,6 +18,9 @@ final class RegrasEditorVideo
     public const array POSICOES_TEXTO_PERMITIDAS = ['topo', 'centro', 'rodape'];
     public const array RESOLUCOES_SAIDA_PERMITIDAS = ['original', '1080p', '720p', '480p'];
     public const array QUALIDADES_SAIDA_PERMITIDAS = ['alta', 'equilibrada', 'leve'];
+    public const array ENQUADRAMENTOS_PERMITIDOS = ['preencher', 'desfocado', 'barras'];
+    public const array CARIMBOS_DATA_PERMITIDOS = ['nenhum', 'data', 'data_hora'];
+    public const array POSICOES_CARIMBO_PERMITIDAS = ['inf_dir', 'inf_esq', 'sup_dir', 'sup_esq'];
 
     public const array MIMES_VIDEO_PERMITIDOS = [
         'video/mp4',

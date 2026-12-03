@@ -11,8 +11,6 @@ use App\DataObject\EditorVideo\TrechoEdicaoVideoDTO;
 use App\Domain\EditorVideo\MontadorFiltroFfmpegVideo;
 use App\Exception\EditorVideo\EditorVideoException;
 use App\Interface\RenderizadorVideoInterface;
-use DateTimeImmutable;
-use DateTimeZone;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Process\Process;
 
@@ -94,7 +92,7 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
         array $trechos,
         AjustesEdicaoVideoDTO $ajustes,
         bool $temAudioOrigem,
-        ?DateTimeImmutable $dataCaptura,
+        ?\DateTimeImmutable $dataCaptura,
         callable $aoProgredir,
     ): void {
         $incluirAudio = $temAudioOrigem && !$ajustes->mudo && $ajustes->volume > 0;
@@ -105,7 +103,7 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
         }
         $duracaoEsperada = max(0.1, $duracaoTotal / max(0.25, $ajustes->velocidade));
         $perfilCor = $this->inspecionarCor($caminhoOrigem);
-        $grafo = $this->montadorFiltro->montarFilterComplexUnido($trechos, $ajustes, $incluirAudio, $duracaoEsperada, $perfilCor);
+        $grafo = $this->montadorFiltro->montarFilterComplexUnido($trechos, $ajustes, $incluirAudio, $duracaoEsperada, $perfilCor, $dataCaptura);
 
         $comando = [
             'ffmpeg', '-y', '-v', 'error', '-nostats',
@@ -143,7 +141,7 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
         TrechoEdicaoVideoDTO $trecho,
         AjustesEdicaoVideoDTO $ajustes,
         bool $temAudioOrigem,
-        ?DateTimeImmutable $dataCaptura,
+        ?\DateTimeImmutable $dataCaptura,
         callable $aoProgredir,
     ): void {
         $incluirAudio = $temAudioOrigem && !$ajustes->mudo && $ajustes->volume > 0;
@@ -158,7 +156,7 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
             '-t', sprintf('%.3f', $duracaoTrecho),
             '-i', $caminhoOrigem,
             '-map', '0:v:0',
-            '-vf', implode(',', $this->montadorFiltro->montarFiltrosVideo($ajustes, $duracaoEsperada, $perfilCor)),
+            '-vf', implode(',', $this->montadorFiltro->montarFiltrosVideo($ajustes, $duracaoEsperada, $perfilCor, $dataCaptura)),
         ];
 
         if ($incluirAudio) {
@@ -251,7 +249,7 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
     /**
      * @return list<string>
      */
-    private function argumentosSaidaComuns(?DateTimeImmutable $dataCaptura, string $qualidadeSaida): array
+    private function argumentosSaidaComuns(?\DateTimeImmutable $dataCaptura, string $qualidadeSaida): array
     {
         $crf = $this->montadorFiltro->crfParaQualidade($qualidadeSaida);
         $args = [
@@ -269,7 +267,7 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
 
         if (null !== $dataCaptura) {
             $creationTime = $dataCaptura
-                ->setTimezone(new DateTimeZone(self::FUSO_HORARIO_PADRAO))
+                ->setTimezone(new \DateTimeZone(self::FUSO_HORARIO_PADRAO))
                 ->format(self::FORMATO_CREATION_TIME);
             $args[] = '-metadata';
             $args[] = 'creation_time='.$creationTime;
@@ -279,7 +277,7 @@ final readonly class RenderizadorFfmpegVideoClient implements RenderizadorVideoI
     }
 
     /**
-     * @param list<string> $comando
+     * @param list<string>        $comando
      * @param callable(int): void $aoProgredir
      */
     private function executarFfmpeg(array $comando, string $caminhoDestino, float $duracaoEsperada, callable $aoProgredir): void

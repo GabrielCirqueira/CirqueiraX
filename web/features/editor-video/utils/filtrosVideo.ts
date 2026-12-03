@@ -1,5 +1,8 @@
 import type {
   AjustesVideo,
+  CarimboDataVideo,
+  EnquadramentoVideo,
+  PosicaoCarimboVideo,
   PosicaoTextoVideo,
   PresetCorVideo,
   ProporcaoVideo,
@@ -17,9 +20,18 @@ export const AJUSTES_PADRAO_VIDEO: AjustesVideo = {
   nitidez: 0,
   desfoque: 0,
   vinheta: 0,
+  temperatura: 0,
+  tonalidade: 0,
+  desbotar: 0,
+  granulacao: 0,
+  linhasTv: 0,
+  estabilizar: false,
   pretoEBranco: false,
   sepia: false,
   proporcao: 'original',
+  enquadramento: 'preencher',
+  posicaoCorteX: 0,
+  posicaoCorteY: 0,
   rotacao: 0,
   zoom: 100,
   espelharHorizontal: false,
@@ -29,11 +41,17 @@ export const AJUSTES_PADRAO_VIDEO: AjustesVideo = {
   velocidade: 1,
   fadeInSegundos: 0,
   fadeOutSegundos: 0,
+  normalizarVolume: false,
+  reduzirRuido: false,
+  realcarVoz: false,
   textoSobreposicao: '',
   posicaoTexto: 'rodape',
   tamanhoTexto: 36,
   corTexto: '#FFFFFF',
   fundoTexto: true,
+  contornoTexto: false,
+  carimboData: 'nenhum',
+  posicaoCarimbo: 'inf_dir',
   resolucaoSaida: 'original',
   qualidadeSaida: 'equilibrada',
 }
@@ -92,7 +110,14 @@ export const OPCOES_QUALIDADE_SAIDA_VIDEO: Array<{
   { valor: 'leve', rotulo: 'Leve', detalhe: 'Ideal p/ WhatsApp' },
 ]
 
-export const PRESETS_COR_VIDEO: PresetCorVideo[] = [
+const NEUTRO_EFEITOS_COR: Partial<AjustesVideo> = {
+  temperatura: 0,
+  tonalidade: 0,
+  desbotar: 0,
+  granulacao: 0,
+}
+
+const PRESETS_COR_BASE: PresetCorVideo[] = [
   {
     id: 'original',
     rotulo: 'Original',
@@ -285,7 +310,67 @@ export const PRESETS_COR_VIDEO: PresetCorVideo[] = [
       sepia: true,
     },
   },
+  {
+    id: 'filme',
+    rotulo: 'Filme',
+    ajustes: {
+      brilho: 2,
+      contraste: 12,
+      saturacao: -10,
+      exposicao: 0,
+      matiz: 0,
+      nitidez: 0,
+      desfoque: 0,
+      vinheta: 22,
+      pretoEBranco: false,
+      sepia: false,
+      temperatura: 14,
+      desbotar: 22,
+      granulacao: 28,
+    },
+  },
+  {
+    id: 'dourado',
+    rotulo: 'Dourado',
+    ajustes: {
+      brilho: 6,
+      contraste: 10,
+      saturacao: 14,
+      exposicao: 4,
+      matiz: 0,
+      nitidez: 10,
+      desfoque: 0,
+      vinheta: 15,
+      pretoEBranco: false,
+      sepia: false,
+      temperatura: 45,
+      tonalidade: 6,
+    },
+  },
+  {
+    id: 'artico',
+    rotulo: 'Ártico',
+    ajustes: {
+      brilho: 4,
+      contraste: 14,
+      saturacao: -18,
+      exposicao: 6,
+      matiz: 0,
+      nitidez: 15,
+      desfoque: 0,
+      vinheta: 10,
+      pretoEBranco: false,
+      sepia: false,
+      temperatura: -45,
+      desbotar: 10,
+    },
+  },
 ]
+
+export const PRESETS_COR_VIDEO: PresetCorVideo[] = PRESETS_COR_BASE.map((preset) => ({
+  ...preset,
+  ajustes: { ...NEUTRO_EFEITOS_COR, ...preset.ajustes },
+}))
 
 export function normalizarAjustesVideo(parcial?: Partial<AjustesVideo> | null): AjustesVideo {
   if (!parcial) return { ...AJUSTES_PADRAO_VIDEO }
@@ -303,7 +388,30 @@ export function normalizarAjustesVideo(parcial?: Partial<AjustesVideo> | null): 
         : 36,
     corTexto: typeof parcial.corTexto === 'string' ? parcial.corTexto : '#FFFFFF',
     fundoTexto: typeof parcial.fundoTexto === 'boolean' ? parcial.fundoTexto : true,
+    temperatura: limitarNumero(parcial.temperatura, -100, 100, 0),
+    tonalidade: limitarNumero(parcial.tonalidade, -100, 100, 0),
+    desbotar: limitarNumero(parcial.desbotar, 0, 100, 0),
+    granulacao: limitarNumero(parcial.granulacao, 0, 100, 0),
+    linhasTv: limitarNumero(parcial.linhasTv, 0, 100, 0),
+    posicaoCorteX: limitarNumero(parcial.posicaoCorteX, -100, 100, 0),
+    posicaoCorteY: limitarNumero(parcial.posicaoCorteY, -100, 100, 0),
+    enquadramento: OPCOES_ENQUADRAMENTO_VIDEO.some((opcao) => opcao.valor === parcial.enquadramento)
+      ? (parcial.enquadramento as EnquadramentoVideo)
+      : 'preencher',
+    carimboData: OPCOES_CARIMBO_DATA_VIDEO.some((opcao) => opcao.valor === parcial.carimboData)
+      ? (parcial.carimboData as CarimboDataVideo)
+      : 'nenhum',
+    posicaoCarimbo: OPCOES_POSICAO_CARIMBO_VIDEO.some(
+      (opcao) => opcao.valor === parcial.posicaoCarimbo
+    )
+      ? (parcial.posicaoCarimbo as PosicaoCarimboVideo)
+      : 'inf_dir',
   }
+}
+
+function limitarNumero(valor: unknown, minimo: number, maximo: number, padrao: number): number {
+  if (typeof valor !== 'number' || !Number.isFinite(valor)) return padrao
+  return Math.max(minimo, Math.min(maximo, Math.round(valor)))
 }
 
 export function montarCssFilterVideo(ajustes: Partial<AjustesVideo>): string {
@@ -368,14 +476,27 @@ export function contarAjustesCorAtivos(ajustes: AjustesVideo): number {
   if (ajustes.nitidez !== 0) total += 1
   if (ajustes.desfoque !== 0) total += 1
   if (ajustes.vinheta !== 0) total += 1
+  if (ajustes.temperatura !== 0) total += 1
+  if (ajustes.tonalidade !== 0) total += 1
   if (ajustes.pretoEBranco) total += 1
   if (ajustes.sepia) total += 1
+  return total
+}
+
+export function contarAjustesEfeitosAtivos(ajustes: AjustesVideo): number {
+  let total = 0
+  if (ajustes.desbotar !== 0) total += 1
+  if (ajustes.granulacao !== 0) total += 1
+  if (ajustes.linhasTv !== 0) total += 1
+  if (ajustes.estabilizar) total += 1
   return total
 }
 
 export function contarAjustesQuadroAtivos(ajustes: AjustesVideo): number {
   let total = 0
   if (ajustes.proporcao !== 'original') total += 1
+  if (ajustes.proporcao !== 'original' && ajustes.enquadramento !== 'preencher') total += 1
+  if (ajustes.posicaoCorteX !== 0 || ajustes.posicaoCorteY !== 0) total += 1
   if (ajustes.rotacao !== 0) total += 1
   if (ajustes.zoom !== 100) total += 1
   if (ajustes.espelharHorizontal) total += 1
@@ -389,11 +510,16 @@ export function contarAjustesAudioAtivos(ajustes: AjustesVideo): number {
   if (ajustes.velocidade !== 1) total += 1
   if (ajustes.fadeInSegundos > 0) total += 1
   if (ajustes.fadeOutSegundos > 0) total += 1
+  if (ajustes.normalizarVolume) total += 1
+  if (ajustes.reduzirRuido) total += 1
+  if (ajustes.realcarVoz) total += 1
   return total
 }
 
 export function contarAjustesTextoAtivos(ajustes: AjustesVideo): number {
-  return ajustes.textoSobreposicao.trim().length > 0 ? 1 : 0
+  const texto = ajustes.textoSobreposicao.trim().length > 0 ? 1 : 0
+  const carimbo = ajustes.carimboData !== 'nenhum' ? 1 : 0
+  return texto + carimbo
 }
 
 export function presetAtivoAtual(ajustes: AjustesVideo): string | null {
@@ -404,4 +530,106 @@ export function presetAtivoAtual(ajustes: AjustesVideo): string | null {
     if (bate) return preset.id
   }
   return null
+}
+
+export const OPCOES_ENQUADRAMENTO_VIDEO: Array<{
+  valor: EnquadramentoVideo
+  rotulo: string
+  detalhe: string
+}> = [
+  { valor: 'preencher', rotulo: 'Cortar', detalhe: 'Preenche a tela cortando as bordas' },
+  { valor: 'desfocado', rotulo: 'Fundo desfocado', detalhe: 'Vídeo inteiro com o fundo borrado' },
+  { valor: 'barras', rotulo: 'Barras pretas', detalhe: 'Vídeo inteiro com faixas pretas' },
+]
+
+export const OPCOES_CARIMBO_DATA_VIDEO: Array<{ valor: CarimboDataVideo; rotulo: string }> = [
+  { valor: 'nenhum', rotulo: 'Sem data' },
+  { valor: 'data', rotulo: 'Data' },
+  { valor: 'data_hora', rotulo: 'Data e hora' },
+]
+
+export const OPCOES_POSICAO_CARIMBO_VIDEO: Array<{
+  valor: PosicaoCarimboVideo
+  rotulo: string
+}> = [
+  { valor: 'sup_esq', rotulo: 'Sup. esquerdo' },
+  { valor: 'sup_dir', rotulo: 'Sup. direito' },
+  { valor: 'inf_esq', rotulo: 'Inf. esquerdo' },
+  { valor: 'inf_dir', rotulo: 'Inf. direito' },
+]
+
+export const PARTES_RAPIDAS_SEGUNDOS = [15, 30, 60, 90]
+
+const COR_QUENTE = '#FF9A3C'
+const COR_FRIA = '#3C8DFF'
+const COR_MAGENTA = '#E040FB'
+const COR_VERDE = '#3DDC84'
+const OPACIDADE_MAXIMA_TOM = 0.55
+const CLARIDADE_MAXIMA_DESBOTAR = 70
+const OPACIDADE_MAXIMA_GRANULACAO = 0.55
+const OPACIDADE_MAXIMA_LINHAS = 0.5
+const LINHAS_TV_POR_ALTURA = 180
+
+export interface CamadaCorVideo {
+  cor: string
+  opacidade: number
+  mistura: 'soft-light' | 'lighten'
+}
+
+export function montarCamadasCorVideo(ajustes: Partial<AjustesVideo>): CamadaCorVideo[] {
+  const camadas: CamadaCorVideo[] = []
+  const temperatura = ajustes.temperatura ?? 0
+  const tonalidade = ajustes.tonalidade ?? 0
+  const desbotar = ajustes.desbotar ?? 0
+
+  if (temperatura !== 0) {
+    camadas.push({
+      cor: temperatura > 0 ? COR_QUENTE : COR_FRIA,
+      opacidade: (Math.abs(temperatura) / 100) * OPACIDADE_MAXIMA_TOM,
+      mistura: 'soft-light',
+    })
+  }
+  if (tonalidade !== 0) {
+    camadas.push({
+      cor: tonalidade > 0 ? COR_MAGENTA : COR_VERDE,
+      opacidade: (Math.abs(tonalidade) / 100) * OPACIDADE_MAXIMA_TOM,
+      mistura: 'soft-light',
+    })
+  }
+  if (desbotar > 0) {
+    const claridade = Math.round((desbotar / 100) * CLARIDADE_MAXIMA_DESBOTAR)
+    camadas.push({
+      cor: `rgb(${claridade}, ${claridade}, ${claridade})`,
+      opacidade: 1,
+      mistura: 'lighten',
+    })
+  }
+  return camadas
+}
+
+export function opacidadeGranulacao(granulacao: number): number {
+  return (granulacao / 100) * OPACIDADE_MAXIMA_GRANULACAO
+}
+
+export function montarFundoLinhasTv(linhasTv: number): string | null {
+  if (linhasTv <= 0) return null
+  const opacidade = ((linhasTv / 100) * OPACIDADE_MAXIMA_LINHAS).toFixed(2)
+  const passo = 100 / LINHAS_TV_POR_ALTURA
+  return `repeating-linear-gradient(to bottom, rgba(0,0,0,${opacidade}) 0, rgba(0,0,0,${opacidade}) ${(passo / 2).toFixed(4)}%, transparent ${(passo / 2).toFixed(4)}%, transparent ${passo.toFixed(4)}%)`
+}
+
+export function posicaoObjetoCorte(ajustes: AjustesVideo): string {
+  const x = 50 + ajustes.posicaoCorteX / 2
+  const y = 50 + ajustes.posicaoCorteY / 2
+  return `${x}% ${y}%`
+}
+
+export function formatarCarimboData(dataIso: string, formato: CarimboDataVideo): string {
+  if (formato === 'nenhum') return ''
+  const data = dataIso ? new Date(dataIso) : new Date()
+  const valida = Number.isNaN(data.getTime()) ? new Date() : data
+  const doisDigitos = (valor: number) => String(valor).padStart(2, '0')
+  const dia = `${doisDigitos(valida.getDate())}/${doisDigitos(valida.getMonth() + 1)}/${valida.getFullYear()}`
+  if (formato === 'data') return dia
+  return `${dia} ${doisDigitos(valida.getHours())}:${doisDigitos(valida.getMinutes())}`
 }

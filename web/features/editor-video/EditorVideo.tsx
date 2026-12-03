@@ -256,6 +256,7 @@ const EditorVideoView = memo(function EditorVideoView() {
                 onAlternarMudo={alternarMudo}
                 onAlterarVelocidade={editor.alterarVelocidade}
                 onCapturarFrame={editor.capturarFrameAtual}
+                dataCarimboIso={editor.origem.dataSugeridaIso}
               />
 
               <Box flexShrink={0}>
@@ -307,6 +308,7 @@ const EditorVideoView = memo(function EditorVideoView() {
               onAlterarLimiteTrecho={editor.alterarLimiteTrecho}
               onAtualizarDadosTrecho={editor.atualizarDadosTrecho}
               onAdicionarTrecho={editor.adicionarTrecho}
+              onDividirEmPartes={editor.dividirEmPartes}
               onDuplicarTrecho={editor.duplicarTrecho}
               onMoverTrecho={editor.moverTrecho}
               onRemoverTrecho={editor.removerTrecho}

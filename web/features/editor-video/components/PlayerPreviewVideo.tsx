@@ -16,11 +16,14 @@ import { type RefObject, memo, useRef } from 'react'
 import type { AjustesVideo, RelogioVideoControlador, VelocidadeVideo } from '../types'
 import {
   VELOCIDADES_VIDEO,
+  formatarCarimboData,
   montarCssFilterVideo,
   montarCssTransformVideo,
   obterAspectoCssProporcao,
+  posicaoObjetoCorte,
 } from '../utils/filtrosVideo'
 import { formatarTempoPreciso } from '../utils/tempoVideo'
+import { CamadasEfeitoVideo } from './CamadasEfeitoVideo'
 
 export interface PlayerPreviewVideoProps {
   videoRef: RefObject<HTMLVideoElement | null>
@@ -38,6 +41,32 @@ export interface PlayerPreviewVideoProps {
   onAlternarMudo: () => void
   onAlterarVelocidade: (velocidade: VelocidadeVideo) => void
   onCapturarFrame: () => void
+  dataCarimboIso: string
+}
+
+const LARGURA_FUNDO_PX = 64
+const ALTURA_FUNDO_PX = 36
+const INTERVALO_FUNDO_MS = 500
+
+const POSICOES_CARIMBO: Record<
+  string,
+  { top?: string; bottom?: string; left?: string; right?: string }
+> = {
+  sup_esq: { top: '4%', left: '4%' },
+  sup_dir: { top: '4%', right: '4%' },
+  inf_esq: { bottom: '4%', left: '4%' },
+  inf_dir: { bottom: '4%', right: '4%' },
+}
+
+function desenharFundo(video: HTMLVideoElement | null, canvas: HTMLCanvasElement | null) {
+  if (!video || !canvas || video.readyState < 2) return
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  try {
+    ctx.drawImage(video, 0, 0, LARGURA_FUNDO_PX, ALTURA_FUNDO_PX)
+  } catch {
+    return
+  }
 }
 
 const FUNDO_PALCO =
@@ -59,14 +88,22 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
   onAlternarMudo,
   onAlterarVelocidade,
   onCapturarFrame,
+  dataCarimboIso,
 }: PlayerPreviewVideoProps) {
   const palcoRef = useRef<HTMLDivElement | null>(null)
   const tempoDisplayRef = useRef<HTMLParagraphElement | null>(null)
+  const fundoRef = useRef<HTMLCanvasElement | null>(null)
+  const ultimoFundoRef = useRef(0)
 
   useMountEffect(() => {
     const atualizarTexto = (tempo: number) => {
       if (tempoDisplayRef.current) {
         tempoDisplayRef.current.textContent = formatarTempoPreciso(tempo)
+      }
+      const agora = performance.now()
+      if (fundoRef.current && agora - ultimoFundoRef.current > INTERVALO_FUNDO_MS) {
+        ultimoFundoRef.current = agora
+        desenharFundo(videoRef.current, fundoRef.current)
       }
     }
     atualizarTexto(relogio.obterTempo())
@@ -77,6 +114,11 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
   const transformAtual = comparandoOriginal ? 'none' : montarCssTransformVideo(ajustes)
   const aspectoProporcao = comparandoOriginal ? null : obterAspectoCssProporcao(ajustes.proporcao)
   const opacidadeVinheta = comparandoOriginal ? 0 : (ajustes.vinheta / 100) * 0.78
+  const encaixar = aspectoProporcao !== null && ajustes.enquadramento !== 'preencher'
+  const fundoDesfocado = encaixar && ajustes.enquadramento === 'desfocado'
+  const textoCarimbo = comparandoOriginal
+    ? ''
+    : formatarCarimboData(dataCarimboIso, ajustes.carimboData)
 
   function proximaVelocidade() {
     const indiceAtual = VELOCIDADES_VIDEO.indexOf(ajustes.velocidade)
@@ -154,7 +196,7 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
           shadow="2xl"
           borderWidth="1px"
           borderColor="cirqueira.grey.800"
-          bg="cirqueira.grey.950"
+          bg={encaixar ? 'black' : 'cirqueira.grey.950'}
           maxW="full"
           maxH="full"
           style={{
@@ -164,6 +206,25 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
           }}
           onClick={onAlternarPlay}
         >
+          {fundoDesfocado && (
+            <canvas
+              ref={(elemento) => {
+                fundoRef.current = elemento
+                desenharFundo(videoRef.current, elemento)
+              }}
+              width={LARGURA_FUNDO_PX}
+              height={ALTURA_FUNDO_PX}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                filter: `blur(14px) ${filtroAtual === 'none' ? '' : filtroAtual}`,
+                transform: 'scale(1.15)',
+              }}
+            />
+          )}
           <video
             ref={videoRef}
             src={urlPreview}
@@ -171,7 +232,12 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
             preload="metadata"
             onLoadedMetadata={onLoadedMetadata}
             onPlay={() => onPlayChange(true)}
-            onPause={() => onPlayChange(false)}
+            onPause={() => {
+              onPlayChange(false)
+              desenharFundo(videoRef.current, fundoRef.current)
+            }}
+            onSeeked={() => desenharFundo(videoRef.current, fundoRef.current)}
+            onLoadedData={() => desenharFundo(videoRef.current, fundoRef.current)}
             onEnded={() => onPlayChange(false)}
             style={{
               display: 'block',
@@ -179,7 +245,12 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
               height: aspectoProporcao ? '100%' : 'auto',
               maxWidth: '100%',
               maxHeight: aspectoProporcao ? '100%' : 'calc(100dvh - 340px)',
-              objectFit: aspectoProporcao ? 'cover' : 'contain',
+              objectFit: aspectoProporcao && !encaixar ? 'cover' : 'contain',
+              objectPosition:
+                aspectoProporcao && !encaixar && !comparandoOriginal
+                  ? posicaoObjetoCorte(ajustes)
+                  : undefined,
+              position: 'relative',
               filter: filtroAtual,
               transform: transformAtual,
               willChange: 'filter, transform',
@@ -187,6 +258,8 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
           >
             <track kind="captions" />
           </video>
+
+          {!comparandoOriginal && <CamadasEfeitoVideo ajustes={ajustes} />}
 
           {opacidadeVinheta > 0 && (
             <Box
@@ -228,11 +301,31 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
                   color: ajustes.corTexto,
                   backgroundColor: ajustes.fundoTexto ? 'rgba(0, 0, 0, 0.58)' : 'transparent',
                   textShadow: '0 2px 6px rgba(0, 0, 0, 0.75)',
+                  WebkitTextStroke: ajustes.contornoTexto ? '1.5px rgba(0, 0, 0, 0.85)' : undefined,
+                  paintOrder: 'stroke fill',
                 }}
               >
                 {ajustes.textoSobreposicao}
               </Text>
             </Flex>
+          )}
+
+          {textoCarimbo !== '' && (
+            <Text
+              position="absolute"
+              pointerEvents="none"
+              fontFamily="mono"
+              fontWeight="bold"
+              letterSpacing="wider"
+              fontSize={{ base: '11px', md: '15px' }}
+              style={{
+                ...POSICOES_CARIMBO[ajustes.posicaoCarimbo],
+                color: '#FFB547',
+                textShadow: '1px 1px 2px rgba(0, 0, 0, 0.8), 0 0 6px rgba(255, 140, 0, 0.45)',
+              }}
+            >
+              {textoCarimbo}
+            </Text>
           )}
         </Box>
       </Center>

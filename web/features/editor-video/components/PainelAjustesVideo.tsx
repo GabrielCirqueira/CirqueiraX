@@ -9,7 +9,6 @@ import {
   Image,
   Input,
   SimpleGrid,
-  Slider,
   Switch,
   Text,
   VStack,
@@ -41,6 +40,16 @@ import {
   presetAtivoAtual,
 } from '../utils/filtrosVideo'
 import { formatarTempoPreciso, interpretarTempoDigitado } from '../utils/tempoVideo'
+import { CamadasEfeitoVideo } from './CamadasEfeitoVideo'
+import { ControleSlider, ControleSliderDecimal, ControleSwitch } from './ControlesAjusteVideo'
+import {
+  AbaEfeitosVideo,
+  SecaoAudioInteligenteVideo,
+  SecaoCarimboVideo,
+  SecaoDividirPartesVideo,
+  SecaoEnquadramentoVideo,
+  SecaoTomCorVideo,
+} from './SecoesExtrasVideo'
 
 export interface PainelAjustesVideoProps {
   abaAtiva: AbaFerramentaVideo
@@ -73,6 +82,7 @@ export interface PainelAjustesVideoProps {
     alteracao: Partial<Pick<TrechoVideo, 'nomeArquivo' | 'dataCaptura'>>
   ) => void
   onAdicionarTrecho: () => void
+  onDividirEmPartes: (segundos: number) => void
   onDuplicarTrecho: (trechoId: string) => void
   onMoverTrecho: (trechoId: string, direcao: -1 | 1) => void
   onRemoverTrecho: (trechoId: string) => void
@@ -81,6 +91,7 @@ export interface PainelAjustesVideoProps {
 
 const TITULOS_ABA: Record<AbaFerramentaVideo, string> = {
   cor: 'Cor & Filtros',
+  efeitos: 'Efeitos & Correção',
   cortes: 'Cortes & Trechos',
   quadro: 'Enquadramento & Zoom',
   audio: 'Áudio, Velocidade & Fade',
@@ -107,6 +118,7 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
   onAlterarLimiteTrecho,
   onAtualizarDadosTrecho,
   onAdicionarTrecho,
+  onDividirEmPartes,
   onDuplicarTrecho,
   onMoverTrecho,
   onRemoverTrecho,
@@ -213,6 +225,7 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                             style={{ filter: filtroPreset }}
                           />
                         )}
+                        <CamadasEfeitoVideo ajustes={preset.ajustes} animarGranulacao={false} />
                       </Box>
                       <HStack px={2.5} py={1.5} justify="space-between">
                         <Text
@@ -316,6 +329,12 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
               />
             </VStack>
 
+            <SecaoTomCorVideo
+              ajustes={ajustes}
+              onRegistrarHistorico={onRegistrarHistorico}
+              onAtualizarAjuste={onAtualizarAjuste}
+            />
+
             <HStack justify="space-between" pt={2} borderTopWidth="1px" borderColor="border.subtle">
               <Switch.Root
                 size="sm"
@@ -350,6 +369,14 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
               </Switch.Root>
             </HStack>
           </VStack>
+        )}
+
+        {abaAtiva === 'efeitos' && (
+          <AbaEfeitosVideo
+            ajustes={ajustes}
+            onRegistrarHistorico={onRegistrarHistorico}
+            onAtualizarAjuste={onAtualizarAjuste}
+          />
         )}
 
         {abaAtiva === 'quadro' && (
@@ -418,6 +445,12 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 })}
               </SimpleGrid>
             </VStack>
+
+            <SecaoEnquadramentoVideo
+              ajustes={ajustes}
+              onRegistrarHistorico={onRegistrarHistorico}
+              onAtualizarAjuste={onAtualizarAjuste}
+            />
 
             <VStack
               gap={2.5}
@@ -575,6 +608,11 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 onChange={(valor) => onAtualizarAjuste('fadeOutSegundos', valor)}
               />
             </VStack>
+            <SecaoAudioInteligenteVideo
+              ajustes={ajustes}
+              onRegistrarHistorico={onRegistrarHistorico}
+              onAtualizarAjuste={onAtualizarAjuste}
+            />
           </VStack>
         )}
 
@@ -593,6 +631,8 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                   : 'Cada trecho abaixo será exportado como um arquivo MP4 separado, podendo ter nome e horário próprios.'}
               </Text>
             </Box>
+
+            <SecaoDividirPartesVideo onDividir={onDividirEmPartes} />
 
             {trechosMarcadosIds.length > 0 && trechos.length > 1 && (
               <Button
@@ -736,151 +776,25 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 Fundo escuro atrás do texto
               </Switch.Label>
             </Switch.Root>
+
+            <ControleSwitch
+              rotulo="Contorno nas letras"
+              detalhe="Borda preta que deixa o texto legível sobre fundo claro."
+              ligado={ajustes.contornoTexto}
+              onAlternar={(ligado) => onAtualizarAjuste('contornoTexto', ligado, true)}
+            />
+
+            <SecaoCarimboVideo
+              ajustes={ajustes}
+              onRegistrarHistorico={onRegistrarHistorico}
+              onAtualizarAjuste={onAtualizarAjuste}
+            />
           </VStack>
         )}
       </Box>
     </Box>
   )
 })
-
-interface ControleSliderProps {
-  rotulo: string
-  valor: number
-  min: number
-  max: number
-  padrao: number
-  sufixo?: string
-  desabilitado?: boolean
-  onIniciarArraste: () => void
-  onChange: (valor: number) => void
-}
-
-function ControleSlider({
-  rotulo,
-  valor,
-  min,
-  max,
-  padrao,
-  sufixo = '',
-  desabilitado = false,
-  onIniciarArraste,
-  onChange,
-}: ControleSliderProps) {
-  const alterado = valor !== padrao
-  const textoValor = `${valor > 0 && min < 0 ? '+' : ''}${valor}${sufixo}`
-
-  return (
-    <VStack gap={1} align="stretch" opacity={desabilitado ? 0.45 : 1}>
-      <HStack justify="space-between">
-        <Text fontSize="xs" color="fg.muted">
-          {rotulo}
-        </Text>
-        <Button
-          size="xs"
-          variant="ghost"
-          h="20px"
-          px={1.5}
-          fontSize="11px"
-          fontFamily="mono"
-          color={alterado ? 'cirqueira.brand.400' : 'fg.subtle'}
-          disabled={desabilitado}
-          title="Clique para restaurar padrão"
-          onClick={() => {
-            onIniciarArraste()
-            onChange(padrao)
-          }}
-        >
-          {textoValor}
-        </Button>
-      </HStack>
-
-      <Slider.Root
-        size="sm"
-        min={min}
-        max={max}
-        step={1}
-        value={[valor]}
-        disabled={desabilitado}
-        colorPalette="brand"
-        onPointerDown={onIniciarArraste}
-        onValueChange={(detalhe) => {
-          const proximo = detalhe.value[0]
-          if (typeof proximo === 'number') onChange(proximo)
-        }}
-      >
-        <Slider.Control>
-          <Slider.Track>
-            <Slider.Range />
-          </Slider.Track>
-          <Slider.Thumbs />
-        </Slider.Control>
-      </Slider.Root>
-    </VStack>
-  )
-}
-
-interface ControleSliderDecimalProps {
-  rotulo: string
-  valor: number
-  max: number
-  onIniciarArraste: () => void
-  onChange: (valor: number) => void
-}
-
-function ControleSliderDecimal({
-  rotulo,
-  valor,
-  max,
-  onIniciarArraste,
-  onChange,
-}: ControleSliderDecimalProps) {
-  const alterado = valor > 0
-  return (
-    <VStack gap={1} align="stretch">
-      <HStack justify="space-between">
-        <Text fontSize="xs" color="fg.muted">
-          {rotulo}
-        </Text>
-        <Button
-          size="xs"
-          variant="ghost"
-          h="20px"
-          px={1.5}
-          fontSize="11px"
-          fontFamily="mono"
-          color={alterado ? 'cirqueira.brand.400' : 'fg.subtle'}
-          onClick={() => {
-            onIniciarArraste()
-            onChange(0)
-          }}
-        >
-          {valor.toFixed(1)}s
-        </Button>
-      </HStack>
-
-      <Slider.Root
-        size="sm"
-        min={0}
-        max={max}
-        step={0.1}
-        value={[valor]}
-        colorPalette="brand"
-        onPointerDown={onIniciarArraste}
-        onValueChange={(detalhe) => {
-          const proximo = detalhe.value[0]
-          if (typeof proximo === 'number') onChange(Math.round(proximo * 10) / 10)
-        }}
-      >
-        <Slider.Control>
-          <Slider.Track>
-            <Slider.Range />
-          </Slider.Track>
-          <Slider.Thumbs />
-        </Slider.Control>
-      </Slider.Root>
-    </VStack>
-  )
-}
 
 interface CardTrechoEditavelProps {
   indice: number

@@ -20,6 +20,34 @@ O **Editor de Vídeo** (`/editor-video`) permite abrir vídeos grandes (até 10 
 - **Prévia inteligente e captura:** opção **Pular cortes** pula automaticamente as partes removidas durante a reprodução; botão **Original** mostra o vídeo sem filtros enquanto pressionado; botão **Capturar frame** baixa o quadro atual em PNG com os ajustes aplicados; tela cheia no player.
 - **Cor e efeitos:** 8 estilos prontos com prévia visual real do próprio vídeo, sliders de Brilho, Contraste, Saturação, Exposição, Matiz, Nitidez e Vinheta, switches de Preto e Branco e Sépia.
 - **Enquadramento, áudio e transições:** recorte central de proporção (`Original`, `16:9`, `9:16`, `1:1`, `4:5`), girar 90°/180°/270°, espelhar horizontal/vertical, volume (0% a 200%), mudo, velocidade (0,5× a 2×) e Fade In / Fade Out (0s a 3s) em vídeo e áudio.
+- **Tom da imagem (aba Cor):** Temperatura (quente/frio) e Tonalidade (verde/magenta), mais os estilos prontos **Filme**, **Dourado** e **Ártico**. Na exportação, os dois entram na mesma tabela de cor (`lutrgb`) do brilho: um filtro só, barato.
+- **Aba Efeitos:**
+  - **Desbotar:** clareia os pretos (`lutrgb max(val, piso)`, idêntico à prévia em `mix-blend-mode: lighten`).
+  - **Granulação:** `noise` temporal.
+  - **Linhas de TV:** `drawgrid` com espaçamento proporcional à altura.
+  - **Estabilizar:** `deshake`, só na exportação.
+  - A vinheta, o desbotar, a granulação e as linhas agora são aplicados depois do recorte, sobre o quadro final, como na prévia.
+- **Como encaixar (aba Quadro, com proporção diferente de Original):**
+  - **Cortar:** o recorte central de antes, agora com controles de posição horizontal e vertical para escolher o que fica visível.
+  - **Fundo desfocado:** o vídeo inteiro sobre uma cópia borrada dele mesmo, no estilo Reels. A tela ganha o tamanho exato com `pad`; o fundo é reduzido 8×, borrado com `boxblur`, ampliado com `scale2ref` até a tela e sobreposto.
+  - **Barras pretas:** `pad` preto.
+- **Melhorar o som (aba Áudio, só na exportação):**
+  - Normalizar volume: `loudnorm` I=-16, seguido de `aresample=48000`.
+  - Reduzir ruído: `afftdn`.
+  - Realçar voz: passa-alta, passa-baixa e compressor.
+- **Texto:**
+  - **Contorno nas letras:** `borderw`.
+  - **Carimbo de data:** data ou data e hora em laranja num dos 4 cantos, como câmera antiga. Usa a data escolhida na exportação; no modo Picotar, a data de cada clipe.
+  - Os textos usam `expansion=none`, então `%` não some mais. O apóstrofo `'` vira `’`.
+- **Dividir em partes iguais (aba Cortes):**
+  - 15s, 30s, 60s, 90s ou um tempo à escolha;
+  - corta os trechos atuais (respeitando o que já foi removido) e liga o modo Picotar;
+  - recusa se passar de 30 partes.
+- **Prévia leve:**
+  - temperatura, tonalidade, desbotar, granulação e linhas são camadas com `mix-blend-mode` sobre o `<video>`, compostas pela GPU sem reprocessar quadros;
+  - a granulação é uma textura de 160 px gerada uma vez e animada só com `transform`;
+  - o fundo desfocado é um `<canvas>` de 64×36 redesenhado no máximo 2 vezes por segundo, ao pausar e ao buscar;
+  - "Capturar frame" também aplica esses efeitos e o encaixe.
 - **Desempenho:** o envio em partes de 16 MB acontece sob demanda ao exportar (com throttle no progresso), sem travar o navegador enquanto você edita vídeos grandes.
 
 ---
@@ -49,4 +77,4 @@ POST /api/v1/editor-video/sessoes/{id}/exportar         (202 → fila editor_vid
 ## 4. Código
 
 - **Backend:** `EditorVideoController`, `GerenciarSessaoEditorVideoService`, `SolicitarExportacaoVideoService`, `ProcessarEdicaoVideoService`, `RenderizadorFfmpegVideoClient`, `ArmazemSessoesEditorVideoClient`, `MontadorFiltroFfmpegVideo`, `RegrasEditorVideo`, `ProcessarEdicaoVideoMessage` / `Handler`.
-- **Frontend:** `web/features/editor-video/`: `EditorVideo.tsx`, `api.ts`, `types.ts`, `hooks/{useEditorVideo,useBibliotecaVideosEditor}.ts`, `utils/{filtrosVideo,tempoVideo,envioVideoEmPartes,rotaEditorVideo}.ts`, `components/{ZonaAbrirVideo,ModalEscolherMidiaVideo,CabecalhoEditorVideo,PlayerPreviewVideo,TimelineCortesVideo,PainelAjustesVideo,ModalExportarVideo}.tsx`.
+- **Frontend:** `web/features/editor-video/`: `EditorVideo.tsx`, `api.ts`, `types.ts`, `hooks/{useEditorVideo,useBibliotecaVideosEditor}.ts`, `utils/{filtrosVideo,tempoVideo,envioVideoEmPartes,rotaEditorVideo}.ts`, `components/{ZonaAbrirVideo,ModalEscolherMidiaVideo,CabecalhoEditorVideo,PlayerPreviewVideo,TimelineCortesVideo,PainelAjustesVideo,ModalExportarVideo,CamadasEfeitoVideo,ControlesAjusteVideo,SecoesExtrasVideo}.tsx`.

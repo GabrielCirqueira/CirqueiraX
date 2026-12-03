@@ -1,5 +1,5 @@
 import type { AjustesVideo } from '../types'
-import { montarCssFilterVideo } from './filtrosVideo'
+import { montarCamadasCorVideo, montarCssFilterVideo, opacidadeGranulacao } from './filtrosVideo'
 
 const LARGURA_MINIATURA = 144
 const ALTURA_MINIATURA = 81
@@ -111,6 +111,103 @@ export async function gerarMiniaturasFilmstrip(
   return { quadros, quadroReferencia }
 }
 
+const MAPA_PROPORCOES_CAPTURA: Record<string, [number, number]> = {
+  '16:9': [16, 9],
+  '9:16': [9, 16],
+  '1:1': [1, 1],
+  '4:5': [4, 5],
+}
+const DESFOQUE_FUNDO_CAPTURA_PX = 40
+const LINHAS_TV_POR_ALTURA_CAPTURA = 180
+
+function desenharVideoTransformado(
+  ctx: CanvasRenderingContext2D,
+  video: HTMLVideoElement,
+  ajustes: AjustesVideo,
+  centroX: number,
+  centroY: number,
+  escala: number
+): void {
+  ctx.save()
+  ctx.translate(centroX, centroY)
+  if (ajustes.rotacao !== 0) ctx.rotate((ajustes.rotacao * Math.PI) / 180)
+  ctx.scale(
+    (ajustes.espelharHorizontal ? -1 : 1) * escala,
+    (ajustes.espelharVertical ? -1 : 1) * escala
+  )
+  ctx.drawImage(
+    video,
+    -video.videoWidth / 2,
+    -video.videoHeight / 2,
+    video.videoWidth,
+    video.videoHeight
+  )
+  ctx.restore()
+}
+
+function aplicarCamadasCaptura(
+  ctx: CanvasRenderingContext2D,
+  ajustes: AjustesVideo,
+  largura: number,
+  altura: number
+): void {
+  for (const camada of montarCamadasCorVideo(ajustes)) {
+    ctx.save()
+    ctx.globalCompositeOperation = camada.mistura
+    ctx.globalAlpha = camada.opacidade
+    ctx.fillStyle = camada.cor
+    ctx.fillRect(0, 0, largura, altura)
+    ctx.restore()
+  }
+
+  if (ajustes.vinheta > 0) {
+    const raio = Math.max(largura, altura) * 0.72
+    const grad = ctx.createRadialGradient(
+      largura / 2,
+      altura / 2,
+      raio * 0.35,
+      largura / 2,
+      altura / 2,
+      raio
+    )
+    grad.addColorStop(0, 'rgba(0,0,0,0)')
+    grad.addColorStop(1, `rgba(0,0,0,${((ajustes.vinheta / 100) * 0.78).toFixed(2)})`)
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, largura, altura)
+  }
+
+  const opacidadeGrao = opacidadeGranulacao(ajustes.granulacao)
+  if (opacidadeGrao > 0) {
+    const ruido = ctx.createImageData(largura, altura)
+    for (let i = 0; i < ruido.data.length; i += 4) {
+      const valor = Math.random() * 255
+      ruido.data[i] = valor
+      ruido.data[i + 1] = valor
+      ruido.data[i + 2] = valor
+      ruido.data[i + 3] = 255
+    }
+    const camadaRuido = document.createElement('canvas')
+    camadaRuido.width = largura
+    camadaRuido.height = altura
+    camadaRuido.getContext('2d')?.putImageData(ruido, 0, 0)
+    ctx.save()
+    ctx.globalCompositeOperation = 'overlay'
+    ctx.globalAlpha = opacidadeGrao
+    ctx.drawImage(camadaRuido, 0, 0)
+    ctx.restore()
+  }
+
+  if (ajustes.linhasTv > 0) {
+    const passo = Math.max(2, altura / LINHAS_TV_POR_ALTURA_CAPTURA)
+    ctx.save()
+    ctx.fillStyle = `rgba(0,0,0,${((ajustes.linhasTv / 100) * 0.5).toFixed(2)})`
+    for (let y = 0; y < altura; y += passo) {
+      ctx.fillRect(0, y, largura, passo / 2)
+    }
+    ctx.restore()
+  }
+}
+
 export function capturarFrameVideoComoPng(
   video: HTMLVideoElement,
   ajustes: AjustesVideo,
@@ -124,25 +221,16 @@ export function capturarFrameVideoComoPng(
   const larguraRot = rotacionado90 ? alturaOriginal : larguraOriginal
   const alturaRot = rotacionado90 ? larguraOriginal : alturaOriginal
 
-  let larguraFinal = larguraRot
-  let alturaFinal = alturaRot
+  const alvo = MAPA_PROPORCOES_CAPTURA[ajustes.proporcao]
+  const razao = alvo ? alvo[0] / alvo[1] : larguraRot / alturaRot
+  const encaixar = Boolean(alvo) && ajustes.enquadramento !== 'preencher'
 
-  const mapaProporcoes: Record<string, [number, number]> = {
-    '16:9': [16, 9],
-    '9:16': [9, 16],
-    '1:1': [1, 1],
-    '4:5': [4, 5],
-  }
-  const alvoProp = mapaProporcoes[ajustes.proporcao]
-  if (alvoProp) {
-    const razao = alvoProp[0] / alvoProp[1]
-    if (larguraRot / alturaRot > razao) {
-      larguraFinal = Math.round(alturaRot * razao)
-    }
-    if (larguraRot / alturaRot < razao) {
-      alturaFinal = Math.round(larguraRot / razao)
-    }
-  }
+  const larguraFinal = encaixar
+    ? Math.round(Math.max(larguraRot, alturaRot * razao))
+    : Math.round(Math.min(larguraRot, alturaRot * razao))
+  const alturaFinal = encaixar
+    ? Math.round(Math.max(alturaRot, larguraRot / razao))
+    : Math.round(Math.min(alturaRot, larguraRot / razao))
 
   const canvas = document.createElement('canvas')
   canvas.width = larguraFinal
@@ -150,31 +238,32 @@ export function capturarFrameVideoComoPng(
   const ctx = canvas.getContext('2d')
   if (!ctx) return false
 
-  ctx.save()
-  ctx.filter = montarCssFilterVideo(ajustes)
-  ctx.translate(larguraFinal / 2, alturaFinal / 2)
-  if (ajustes.rotacao !== 0) {
-    ctx.rotate((ajustes.rotacao * Math.PI) / 180)
-  }
-  ctx.scale(ajustes.espelharHorizontal ? -1 : 1, ajustes.espelharVertical ? -1 : 1)
-  ctx.drawImage(video, -larguraOriginal / 2, -alturaOriginal / 2, larguraOriginal, alturaOriginal)
-  ctx.restore()
+  const filtro = montarCssFilterVideo(ajustes)
 
-  if (ajustes.vinheta > 0) {
-    const raio = Math.max(larguraFinal, alturaFinal) * 0.72
-    const grad = ctx.createRadialGradient(
-      larguraFinal / 2,
-      alturaFinal / 2,
-      raio * 0.35,
-      larguraFinal / 2,
-      alturaFinal / 2,
-      raio
-    )
-    grad.addColorStop(0, 'rgba(0,0,0,0)')
-    grad.addColorStop(1, `rgba(0,0,0,${((ajustes.vinheta / 100) * 0.78).toFixed(2)})`)
-    ctx.fillStyle = grad
+  if (encaixar) {
+    ctx.fillStyle = '#000'
     ctx.fillRect(0, 0, larguraFinal, alturaFinal)
   }
+  if (encaixar && ajustes.enquadramento === 'desfocado') {
+    const escalaFundo = Math.max(larguraFinal / larguraRot, alturaFinal / alturaRot) * 1.1
+    ctx.filter = `blur(${DESFOQUE_FUNDO_CAPTURA_PX}px) ${filtro}`
+    desenharVideoTransformado(ctx, video, ajustes, larguraFinal / 2, alturaFinal / 2, escalaFundo)
+  }
+
+  const folgaX = (larguraRot - larguraFinal) / 2
+  const folgaY = (alturaRot - alturaFinal) / 2
+  const centroX = encaixar
+    ? larguraFinal / 2
+    : larguraFinal / 2 - (folgaX * ajustes.posicaoCorteX) / 100
+  const centroY = encaixar
+    ? alturaFinal / 2
+    : alturaFinal / 2 - (folgaY * ajustes.posicaoCorteY) / 100
+
+  ctx.filter = filtro
+  desenharVideoTransformado(ctx, video, ajustes, centroX, centroY, 1)
+  ctx.filter = 'none'
+
+  aplicarCamadasCaptura(ctx, ajustes, larguraFinal, alturaFinal)
 
   const link = document.createElement('a')
   const limpo = nomeBase.replace(/\.[^/.]+$/, '').trim() || 'frame_video'
