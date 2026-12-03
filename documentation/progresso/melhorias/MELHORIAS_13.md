@@ -32,3 +32,18 @@
   - documentação: `documentation/funcionalidades/EDITOR_VIDEO.md`
 
 ---
+
+### ✅ Melhoria 242 — Downloads do YouTube: Runtime JavaScript (Deno) para o yt-dlp
+
+- **Status**: Concluído
+- **Data**: 3 de dezembro de 2026
+- **Pedido**: o download de um vídeo do YouTube na Fila de Downloads falhava com "Requested format is not available".
+- **Causa**: o yt-dlp precisa de um runtime JavaScript para resolver o desafio "n" do player do YouTube. A imagem de produção não tinha nenhum (`JS runtimes: none`). Sem o desafio resolvido, o YouTube só entregava os storyboards (imagens). Nenhum formato de vídeo casava com `--format`.
+- **Solução**:
+  - `deno` instalado nas imagens PHP de produção e de desenvolvimento.
+  - O build confere com `deno --version`.
+  - O yt-dlp detecta o Deno sozinho e usa o script de solução que já vem com o `yt-dlp[default]` / `ejs:github`.
+- **Validação**: num container Alpine 3.24 descartável, com yt-dlp 2026.11.23, Deno e os mesmos cookies, o vídeo `6fJWgvZ8ANY` listou formatos até 1080p (H.264 + AAC). Sem o Deno, só apareciam os storyboards `sb0`–`sb3`.
+- **Arquivos**: `devops/php/Dockerfile.prod`, `devops/php/Dockerfile`
+
+---

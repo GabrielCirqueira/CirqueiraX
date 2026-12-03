@@ -4,7 +4,7 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 # Dependências do sistema
 ARG YTMUSICAPI_VERSAO=1.12.3
 RUN apk add --no-cache \
-    git bash libzip-dev icu-dev oniguruma-dev python3 py3-pip yt-dlp ffmpeg supervisor tzdata poppler-utils \
+    git bash libzip-dev icu-dev oniguruma-dev python3 py3-pip yt-dlp deno ffmpeg supervisor tzdata poppler-utils \
     && cp /usr/share/zoneinfo/America/Sao_Paulo /etc/localtime \
     && echo "America/Sao_Paulo" > /etc/timezone \
     && docker-php-ext-install pdo_mysql zip intl opcache \

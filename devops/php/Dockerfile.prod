@@ -64,12 +64,15 @@ RUN apk add --no-cache \
 
 # yt-dlp num ambiente próprio, sempre na versão mais nova do build, com curl_cffi para imitar o Chrome
 # (Instagram, Facebook e TikTok bloqueiam menos). Fica com o www-data para a atualização diária
-# (AtualizarYtDlpMessage) rodar sem root.
-RUN python3 -m venv /opt/yt-dlp \
+# (AtualizarYtDlpMessage) rodar sem root. O Deno resolve o desafio JavaScript do YouTube: sem ele
+# só sobram os storyboards e o download falha com "Requested format is not available".
+RUN apk add --no-cache deno \
+    && python3 -m venv /opt/yt-dlp \
     && /opt/yt-dlp/bin/pip install --no-cache-dir -U "yt-dlp[default]" curl_cffi \
     && ln -sf /opt/yt-dlp/bin/yt-dlp /usr/local/bin/yt-dlp \
     && chown -R www-data:www-data /opt/yt-dlp \
-    && yt-dlp --version
+    && yt-dlp --version \
+    && deno --version
 
 ARG PIPER_VERSAO=1.8.0
 ARG PIPER_ESPEAKBRIDGE_COMMIT=e34f0399ba81e4306508e4507d5315481186014c
