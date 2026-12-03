@@ -1,5 +1,5 @@
 import { Badge, Box, Flex, Text, VStack } from '@chakra-ui/react'
-import { Crop, Scissors, SlidersHorizontal, Sparkles, Type, Volume2 } from 'lucide-react'
+import { Crop, Palette, Scissors, SlidersHorizontal, Sparkles, Type, Volume2 } from 'lucide-react'
 import { memo } from 'react'
 import type { AbaFerramentaVideo, AjustesVideo } from '../types'
 import {
@@ -8,6 +8,7 @@ import {
   contarAjustesEfeitosAtivos,
   contarAjustesQuadroAtivos,
   contarAjustesTextoAtivos,
+  estiloAtivoAtual,
 } from '../utils/filtrosVideo'
 
 export interface BarraFerramentasVideoProps {
@@ -28,6 +29,7 @@ const ITENS_BARRA: Array<{
   { id: 'quadro', rotulo: 'Quadro', icone: Crop },
   { id: 'audio', rotulo: 'Áudio', icone: Volume2 },
   { id: 'texto', rotulo: 'Texto', icone: Type },
+  { id: 'estilos', rotulo: 'Estilos', icone: Palette },
 ]
 
 export const BarraFerramentasVideo = memo(function BarraFerramentasVideo({
@@ -36,7 +38,9 @@ export const BarraFerramentasVideo = memo(function BarraFerramentasVideo({
   quantidadeTrechos,
   onSelecionarAba,
 }: BarraFerramentasVideoProps) {
+  const estiloAtual = estiloAtivoAtual(ajustes)
   const contadores: Record<AbaFerramentaVideo, number> = {
+    estilos: estiloAtual !== null && estiloAtual.id !== 'original' ? 1 : 0,
     cor: contarAjustesCorAtivos(ajustes),
     efeitos: contarAjustesEfeitosAtivos(ajustes),
     cortes: quantidadeTrechos > 1 ? quantidadeTrechos : 0,
@@ -70,7 +74,7 @@ export const BarraFerramentasVideo = memo(function BarraFerramentasVideo({
             as="button"
             position="relative"
             w={{ base: 'auto', lg: '52px' }}
-            minW="52px"
+            minW={{ base: '44px', lg: '52px' }}
             py={2}
             px={2}
             borderRadius="xl"

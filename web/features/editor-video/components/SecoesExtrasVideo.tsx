@@ -1,8 +1,19 @@
 import { Box, Button, HStack, Input, SimpleGrid, Text, VStack } from '@chakra-ui/react'
-import { CalendarClock, Clapperboard, Info, Scissors, Wand2 } from 'lucide-react'
+import {
+  CalendarClock,
+  Clapperboard,
+  Frame,
+  Info,
+  Scissors,
+  SlidersVertical,
+  Wand2,
+} from 'lucide-react'
 import { memo, useState } from 'react'
 import type { AjustesVideo } from '../types'
 import {
+  CORES_MOLDURA_VIDEO,
+  GANHO_EQUALIZADOR_MAXIMO_DB,
+  MOLDURA_ESPESSURA_MAXIMA,
   OPCOES_CARIMBO_DATA_VIDEO,
   OPCOES_ENQUADRAMENTO_VIDEO,
   OPCOES_POSICAO_CARIMBO_VIDEO,
@@ -163,6 +174,12 @@ export const AbaEfeitosVideo = memo(function AbaEfeitosVideo({
           Desbotar clareia os pretos, como em foto antiga. Granulação e linhas dão cara de filme ou
           fita VHS.
         </Text>
+        <ControleSwitch
+          rotulo="Negativo"
+          detalhe="Inverte todas as cores, como o negativo de um filme fotográfico."
+          ligado={ajustes.inverterCores}
+          onAlternar={(ligado) => onAtualizarAjuste('inverterCores', ligado, true)}
+        />
       </VStack>
 
       <VStack gap={3} align="stretch" pt={2} borderTopWidth="1px" borderColor="border.subtle">
@@ -241,6 +258,101 @@ export const SecaoEnquadramentoVideo = memo(function SecaoEnquadramentoVideo({
             onChange={(valor) => onAtualizarAjuste('posicaoCorteY', valor)}
           />
         </VStack>
+      )}
+    </VStack>
+  )
+})
+
+export const SecaoMolduraVideo = memo(function SecaoMolduraVideo({
+  ajustes,
+  onRegistrarHistorico,
+  onAtualizarAjuste,
+}: SecaoAjustesProps) {
+  return (
+    <VStack gap={3} align="stretch" pt={2} borderTopWidth="1px" borderColor="border.subtle">
+      <HStack gap={1.5}>
+        <Frame size={13} />
+        <Text fontSize="xs" fontWeight="semibold" color="fg">
+          Moldura
+        </Text>
+      </HStack>
+      <ControleSlider
+        rotulo="Espessura"
+        valor={ajustes.molduraEspessura}
+        min={0}
+        max={MOLDURA_ESPESSURA_MAXIMA}
+        padrao={0}
+        onIniciarArraste={onRegistrarHistorico}
+        onChange={(valor) => onAtualizarAjuste('molduraEspessura', valor)}
+      />
+      {ajustes.molduraEspessura > 0 && (
+        <SimpleGrid columns={6} gap={2}>
+          {CORES_MOLDURA_VIDEO.map((cor) => {
+            const ativa = ajustes.molduraCor.toUpperCase() === cor.hex
+            return (
+              <Box
+                key={cor.hex}
+                as="button"
+                h="26px"
+                borderRadius="lg"
+                borderWidth="2px"
+                borderColor={ativa ? 'cirqueira.brand.400' : 'border.subtle'}
+                cursor="pointer"
+                title={cor.rotulo}
+                style={{ backgroundColor: cor.hex }}
+                onClick={() => onAtualizarAjuste('molduraCor', cor.hex, true)}
+              />
+            )
+          })}
+        </SimpleGrid>
+      )}
+      <Text fontSize="11px" color="fg.subtle" lineHeight="1.4">
+        Borda colorida em volta da imagem, por cima das beiradas do vídeo.
+      </Text>
+    </VStack>
+  )
+})
+
+export const SecaoEqualizadorVideo = memo(function SecaoEqualizadorVideo({
+  ajustes,
+  onRegistrarHistorico,
+  onAtualizarAjuste,
+}: SecaoAjustesProps) {
+  const alterado = ajustes.graves !== 0 || ajustes.agudos !== 0
+
+  return (
+    <VStack gap={3} align="stretch" pt={2} borderTopWidth="1px" borderColor="border.subtle">
+      <HStack gap={1.5}>
+        <SlidersVertical size={13} />
+        <Text fontSize="xs" fontWeight="semibold" color="fg">
+          Equalizador
+        </Text>
+      </HStack>
+      <ControleSlider
+        rotulo="Graves"
+        valor={ajustes.graves}
+        min={-GANHO_EQUALIZADOR_MAXIMO_DB}
+        max={GANHO_EQUALIZADOR_MAXIMO_DB}
+        padrao={0}
+        sufixo=" dB"
+        onIniciarArraste={onRegistrarHistorico}
+        onChange={(valor) => onAtualizarAjuste('graves', valor)}
+      />
+      <ControleSlider
+        rotulo="Agudos"
+        valor={ajustes.agudos}
+        min={-GANHO_EQUALIZADOR_MAXIMO_DB}
+        max={GANHO_EQUALIZADOR_MAXIMO_DB}
+        padrao={0}
+        sufixo=" dB"
+        onIniciarArraste={onRegistrarHistorico}
+        onChange={(valor) => onAtualizarAjuste('agudos', valor)}
+      />
+      <Text fontSize="11px" color="fg.subtle" lineHeight="1.4">
+        Mais graves deixam batidas e motores encorpados. Mais agudos deixam vozes mais claras.
+      </Text>
+      {alterado && (
+        <AvisoSoNaExportacao texto="O equalizador é aplicado no vídeo final. A prévia continua com o som original." />
       )}
     </VStack>
   )

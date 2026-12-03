@@ -6,7 +6,6 @@ import {
   Field,
   HStack,
   IconButton,
-  Image,
   Input,
   SimpleGrid,
   Switch,
@@ -24,7 +23,6 @@ import {
   Plus,
   RotateCcw,
   RotateCw,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react'
@@ -32,15 +30,14 @@ import { memo, useState } from 'react'
 import type { AbaFerramentaVideo, AjustesVideo, ModoExportacaoVideo, TrechoVideo } from '../types'
 import {
   CORES_TEXTO_VIDEO,
+  OPACIDADE_TEXTO_MINIMA,
+  OPCOES_ALINHAMENTO_TEXTO_VIDEO,
   OPCOES_POSICAO_TEXTO_VIDEO,
   OPCOES_PROPORCAO_VIDEO,
-  PRESETS_COR_VIDEO,
   VELOCIDADES_VIDEO,
-  montarCssFilterVideo,
-  presetAtivoAtual,
 } from '../utils/filtrosVideo'
 import { formatarTempoPreciso, interpretarTempoDigitado } from '../utils/tempoVideo'
-import { CamadasEfeitoVideo } from './CamadasEfeitoVideo'
+import { AbaEstilosVideo } from './AbaEstilosVideo'
 import { ControleSlider, ControleSliderDecimal, ControleSwitch } from './ControlesAjusteVideo'
 import {
   AbaEfeitosVideo,
@@ -48,6 +45,8 @@ import {
   SecaoCarimboVideo,
   SecaoDividirPartesVideo,
   SecaoEnquadramentoVideo,
+  SecaoEqualizadorVideo,
+  SecaoMolduraVideo,
   SecaoTomCorVideo,
 } from './SecoesExtrasVideo'
 
@@ -66,7 +65,7 @@ export interface PainelAjustesVideoProps {
     valor: AjustesVideo[K],
     salvarNoHistorico?: boolean
   ) => void
-  onAplicarPreset: (presetId: string) => void
+  onAplicarPreset: (presetId: string, intensidade?: number, salvarNoHistorico?: boolean) => void
   onGirar90: () => void
   onRestaurarAjustes: () => void
   onSelecionarTrecho: (id: string) => void
@@ -90,6 +89,7 @@ export interface PainelAjustesVideoProps {
 }
 
 const TITULOS_ABA: Record<AbaFerramentaVideo, string> = {
+  estilos: 'Estilos prontos',
   cor: 'Cor & Filtros',
   efeitos: 'Efeitos & Correção',
   cortes: 'Cortes & Trechos',
@@ -124,8 +124,6 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
   onRemoverTrecho,
   onRemoverSelecionados,
 }: PainelAjustesVideoProps) {
-  const presetAtual = presetAtivoAtual(ajustes)
-
   return (
     <Box
       w={{ base: 'full', lg: '316px' }}
@@ -176,75 +174,17 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
       </HStack>
 
       <Box flex={1} overflowY="auto" p={4}>
+        {abaAtiva === 'estilos' && (
+          <AbaEstilosVideo
+            ajustes={ajustes}
+            quadroReferencia={quadroReferencia}
+            onRegistrarHistorico={onRegistrarHistorico}
+            onAplicarEstilo={onAplicarPreset}
+          />
+        )}
+
         {abaAtiva === 'cor' && (
           <VStack gap={5} align="stretch">
-            <VStack gap={2} align="stretch">
-              <HStack gap={1.5}>
-                <Sparkles size={13} />
-                <Text fontSize="xs" fontWeight="semibold" color="fg">
-                  Estilos prontos
-                </Text>
-              </HStack>
-
-              <SimpleGrid columns={2} gap={2}>
-                {PRESETS_COR_VIDEO.map((preset) => {
-                  const ativo = presetAtual === preset.id
-                  const filtroPreset = montarCssFilterVideo(preset.ajustes)
-                  return (
-                    <Box
-                      key={preset.id}
-                      as="button"
-                      borderRadius="xl"
-                      overflow="hidden"
-                      borderWidth="1.5px"
-                      borderColor={ativo ? 'cirqueira.brand.500' : 'border.subtle'}
-                      bg="bg.canvas"
-                      cursor="pointer"
-                      textAlign="left"
-                      transition="all 0.14s ease"
-                      _hover={{ borderColor: ativo ? 'cirqueira.brand.500' : 'border' }}
-                      onClick={() => onAplicarPreset(preset.id)}
-                    >
-                      <Box h="44px" bg="cirqueira.grey.900" overflow="hidden" position="relative">
-                        {quadroReferencia ? (
-                          <Image
-                            src={quadroReferencia}
-                            alt={preset.rotulo}
-                            w="full"
-                            h="full"
-                            objectFit="cover"
-                            style={{ filter: filtroPreset }}
-                          />
-                        ) : (
-                          <Box
-                            w="full"
-                            h="full"
-                            bgGradient="to-r"
-                            gradientFrom="cirqueira.brand.700"
-                            gradientTo="cirqueira.orange.500"
-                            style={{ filter: filtroPreset }}
-                          />
-                        )}
-                        <CamadasEfeitoVideo ajustes={preset.ajustes} animarGranulacao={false} />
-                      </Box>
-                      <HStack px={2.5} py={1.5} justify="space-between">
-                        <Text
-                          fontSize="11px"
-                          fontWeight={ativo ? 'semibold' : 'medium'}
-                          color={ativo ? 'cirqueira.brand.400' : 'fg'}
-                        >
-                          {preset.rotulo}
-                        </Text>
-                        {ativo && (
-                          <Box boxSize={1.5} borderRadius="full" bg="cirqueira.brand.400" />
-                        )}
-                      </HStack>
-                    </Box>
-                  )
-                })}
-              </SimpleGrid>
-            </VStack>
-
             <VStack gap={3.5} align="stretch">
               <Text fontSize="xs" fontWeight="semibold" color="fg">
                 Ajuste fino
@@ -509,6 +449,12 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 onChange={(valor) => onAtualizarAjuste('zoom', valor)}
               />
             </VStack>
+
+            <SecaoMolduraVideo
+              ajustes={ajustes}
+              onRegistrarHistorico={onRegistrarHistorico}
+              onAtualizarAjuste={onAtualizarAjuste}
+            />
           </VStack>
         )}
 
@@ -608,6 +554,11 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 onChange={(valor) => onAtualizarAjuste('fadeOutSegundos', valor)}
               />
             </VStack>
+            <SecaoEqualizadorVideo
+              ajustes={ajustes}
+              onRegistrarHistorico={onRegistrarHistorico}
+              onAtualizarAjuste={onAtualizarAjuste}
+            />
             <SecaoAudioInteligenteVideo
               ajustes={ajustes}
               onRegistrarHistorico={onRegistrarHistorico}
@@ -725,6 +676,37 @@ export const PainelAjustesVideo = memo(function PainelAjustesVideo({
                 ))}
               </SimpleGrid>
             </VStack>
+
+            <VStack gap={2} align="stretch">
+              <Text fontSize="xs" fontWeight="semibold" color="fg">
+                Alinhamento
+              </Text>
+              <SimpleGrid columns={3} gap={1.5}>
+                {OPCOES_ALINHAMENTO_TEXTO_VIDEO.map((opcao) => (
+                  <Button
+                    key={opcao.valor}
+                    size="xs"
+                    variant={ajustes.alinhamentoTexto === opcao.valor ? 'solid' : 'outline'}
+                    colorPalette={ajustes.alinhamentoTexto === opcao.valor ? 'brand' : undefined}
+                    borderRadius="lg"
+                    onClick={() => onAtualizarAjuste('alinhamentoTexto', opcao.valor, true)}
+                  >
+                    {opcao.rotulo}
+                  </Button>
+                ))}
+              </SimpleGrid>
+            </VStack>
+
+            <ControleSlider
+              rotulo="Opacidade"
+              valor={ajustes.opacidadeTexto}
+              min={OPACIDADE_TEXTO_MINIMA}
+              max={100}
+              padrao={100}
+              sufixo="%"
+              onIniciarArraste={onRegistrarHistorico}
+              onChange={(valor) => onAtualizarAjuste('opacidadeTexto', valor)}
+            />
 
             <ControleSlider
               rotulo="Tamanho da fonte"

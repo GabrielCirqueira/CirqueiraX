@@ -9,6 +9,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class AjustesEdicaoVideoDTO
 {
+    private const string COR_PADRAO = '#FFFFFF';
+    private const string PADRAO_COR_HEX = '/^#[0-9A-Fa-f]{6}$/';
+
     public function __construct(
         #[Assert\Range(min: -100, max: 100)]
         public int $brilho = 0,
@@ -83,6 +86,19 @@ final readonly class AjustesEdicaoVideoDTO
         public string $carimboData = 'nenhum',
         #[Assert\Choice(choices: RegrasEditorVideo::POSICOES_CARIMBO_PERMITIDAS)]
         public string $posicaoCarimbo = 'inf_dir',
+        public bool $inverterCores = false,
+        #[Assert\Range(min: 0, max: RegrasEditorVideo::MOLDURA_ESPESSURA_MAXIMA)]
+        public int $molduraEspessura = 0,
+        #[Assert\Regex(pattern: '/^#[0-9A-Fa-f]{6}$/')]
+        public string $molduraCor = '#FFFFFF',
+        #[Assert\Range(min: RegrasEditorVideo::OPACIDADE_TEXTO_MINIMA, max: RegrasEditorVideo::OPACIDADE_TEXTO_MAXIMA)]
+        public int $opacidadeTexto = 100,
+        #[Assert\Choice(choices: RegrasEditorVideo::ALINHAMENTOS_TEXTO_PERMITIDOS)]
+        public string $alinhamentoTexto = 'centro',
+        #[Assert\Range(min: -RegrasEditorVideo::GANHO_EQUALIZADOR_MAXIMO_DB, max: RegrasEditorVideo::GANHO_EQUALIZADOR_MAXIMO_DB)]
+        public int $graves = 0,
+        #[Assert\Range(min: -RegrasEditorVideo::GANHO_EQUALIZADOR_MAXIMO_DB, max: RegrasEditorVideo::GANHO_EQUALIZADOR_MAXIMO_DB)]
+        public int $agudos = 0,
     ) {
     }
 
@@ -134,6 +150,13 @@ final readonly class AjustesEdicaoVideoDTO
             'contornoTexto' => $this->contornoTexto,
             'carimboData' => $this->carimboData,
             'posicaoCarimbo' => $this->posicaoCarimbo,
+            'inverterCores' => $this->inverterCores,
+            'molduraEspessura' => $this->molduraEspessura,
+            'molduraCor' => $this->molduraCor,
+            'opacidadeTexto' => $this->opacidadeTexto,
+            'alinhamentoTexto' => $this->alinhamentoTexto,
+            'graves' => $this->graves,
+            'agudos' => $this->agudos,
         ];
     }
 
@@ -142,8 +165,7 @@ final readonly class AjustesEdicaoVideoDTO
      */
     public static function deArray(array $dados): self
     {
-        $corBruta = is_string($dados['corTexto'] ?? null) ? trim($dados['corTexto']) : '#FFFFFF';
-        $corSegura = 1 === preg_match('/^#[0-9A-Fa-f]{6}$/', $corBruta) ? $corBruta : '#FFFFFF';
+        $corSegura = self::corHex($dados['corTexto'] ?? null);
         $posicaoBruta = is_string($dados['posicaoTexto'] ?? null) ? $dados['posicaoTexto'] : 'rodape';
         $posicaoSegura = in_array($posicaoBruta, RegrasEditorVideo::POSICOES_TEXTO_PERMITIDAS, true) ? $posicaoBruta : 'rodape';
         $resolucaoBruta = is_string($dados['resolucaoSaida'] ?? null) ? $dados['resolucaoSaida'] : 'original';
@@ -194,7 +216,21 @@ final readonly class AjustesEdicaoVideoDTO
             contornoTexto: (bool) ($dados['contornoTexto'] ?? false),
             carimboData: self::escolher($dados['carimboData'] ?? null, RegrasEditorVideo::CARIMBOS_DATA_PERMITIDOS, 'nenhum'),
             posicaoCarimbo: self::escolher($dados['posicaoCarimbo'] ?? null, RegrasEditorVideo::POSICOES_CARIMBO_PERMITIDAS, 'inf_dir'),
+            inverterCores: (bool) ($dados['inverterCores'] ?? false),
+            molduraEspessura: self::limitar($dados['molduraEspessura'] ?? 0, 0, RegrasEditorVideo::MOLDURA_ESPESSURA_MAXIMA),
+            molduraCor: self::corHex($dados['molduraCor'] ?? null),
+            opacidadeTexto: self::limitar($dados['opacidadeTexto'] ?? RegrasEditorVideo::OPACIDADE_TEXTO_MAXIMA, RegrasEditorVideo::OPACIDADE_TEXTO_MINIMA, RegrasEditorVideo::OPACIDADE_TEXTO_MAXIMA),
+            alinhamentoTexto: self::escolher($dados['alinhamentoTexto'] ?? null, RegrasEditorVideo::ALINHAMENTOS_TEXTO_PERMITIDOS, 'centro'),
+            graves: self::limitar($dados['graves'] ?? 0, -RegrasEditorVideo::GANHO_EQUALIZADOR_MAXIMO_DB, RegrasEditorVideo::GANHO_EQUALIZADOR_MAXIMO_DB),
+            agudos: self::limitar($dados['agudos'] ?? 0, -RegrasEditorVideo::GANHO_EQUALIZADOR_MAXIMO_DB, RegrasEditorVideo::GANHO_EQUALIZADOR_MAXIMO_DB),
         );
+    }
+
+    private static function corHex(mixed $valor): string
+    {
+        $bruta = is_string($valor) ? trim($valor) : self::COR_PADRAO;
+
+        return 1 === preg_match(self::PADRAO_COR_HEX, $bruta) ? strtoupper($bruta) : self::COR_PADRAO;
     }
 
     private static function limitar(mixed $valor, int $minimo, int $maximo): int

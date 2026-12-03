@@ -70,6 +70,14 @@ function desenharFundo(video: HTMLVideoElement | null, canvas: HTMLCanvasElement
   }
 }
 
+const JUSTIFICACAO_TEXTO: Record<AjustesVideo['alinhamentoTexto'], string> = {
+  esquerda: 'flex-start',
+  centro: 'center',
+  direita: 'flex-end',
+}
+const MARGEM_LATERAL_TEXTO = '5%'
+const DIVISOR_MOLDURA_CQW = 2
+
 const FUNDO_PALCO =
   'radial-gradient(circle, rgba(255, 255, 255, 0.06) 1px, transparent 1px) 0 0 / 20px 20px'
 
@@ -277,14 +285,31 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
             />
           )}
 
+          {!comparandoOriginal && ajustes.molduraEspessura > 0 && (
+            <Box
+              position="absolute"
+              inset={0}
+              pointerEvents="none"
+              style={{ containerType: 'inline-size' }}
+            >
+              <Box
+                position="absolute"
+                inset={0}
+                style={{
+                  border: `${(ajustes.molduraEspessura / DIVISOR_MOLDURA_CQW).toFixed(2)}cqw solid ${ajustes.molduraCor}`,
+                }}
+              />
+            </Box>
+          )}
+
           {!comparandoOriginal && ajustes.textoSobreposicao.trim().length > 0 && (
             <Flex
               position="absolute"
               inset={0}
-              px={5}
               py={5}
               pointerEvents="none"
-              justify="center"
+              justify={JUSTIFICACAO_TEXTO[ajustes.alinhamentoTexto]}
+              style={{ paddingLeft: MARGEM_LATERAL_TEXTO, paddingRight: MARGEM_LATERAL_TEXTO }}
               align={
                 ajustes.posicaoTexto === 'topo'
                   ? 'flex-start'
@@ -302,6 +327,7 @@ export const PlayerPreviewVideo = memo(function PlayerPreviewVideo({
                 maxW="90%"
                 wordBreak="break-word"
                 style={{
+                  opacity: ajustes.opacidadeTexto / 100,
                   fontSize: `${Math.max(12, Math.round(ajustes.tamanhoTexto * 0.52))}px`,
                   color: ajustes.corTexto,
                   backgroundColor: ajustes.fundoTexto ? 'rgba(0, 0, 0, 0.58)' : 'transparent',

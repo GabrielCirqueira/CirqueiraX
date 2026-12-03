@@ -55,6 +55,11 @@ final class MontadorFiltroFfmpegVideo
     private const string FILTRO_REALCAR_VOZ = 'highpass=f=90,lowpass=f=9000,acompressor=threshold=0.089:ratio=3:attack=20:release=250';
     private const string FILTRO_NORMALIZAR_VOLUME = 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000';
     private const string COR_CARIMBO = '0xFFB547';
+    private const string FILTRO_INVERTER_CORES = 'negate';
+    private const float DIVISOR_MOLDURA = 200.0;
+    private const float OPACIDADE_SOMBRA_TEXTO = 0.65;
+    private const float OPACIDADE_FUNDO_TEXTO = 0.55;
+    private const string MARGEM_LATERAL_TEXTO = 'w*0.05';
     private const string APOSTROFO_TIPOGRAFICO = '’';
     private const string FORMATO_CARIMBO_DATA = 'd/m/Y';
     private const string FORMATO_CARIMBO_DATA_HORA = 'd/m/Y H:i';
@@ -164,6 +169,10 @@ final class MontadorFiltroFfmpegVideo
             $filtros[] = self::FILTRO_SEPIA;
         }
 
+        if ($ajustes->inverterCores) {
+            $filtros[] = self::FILTRO_INVERTER_CORES;
+        }
+
         if ($ajustes->nitidez > 0) {
             $forca = round(($ajustes->nitidez / self::DIVISOR_PORCENTAGEM) * self::NITIDEZ_MAXIMA, 3);
             $filtros[] = sprintf('unsharp=5:5:%.3f:5:5:0.0', $forca);
@@ -191,6 +200,11 @@ final class MontadorFiltroFfmpegVideo
         $filtroResolucao = $this->montarFiltroResolucao($ajustes->resolucaoSaida);
         if (null !== $filtroResolucao) {
             $filtros[] = $filtroResolucao;
+        }
+
+        $filtroMoldura = $this->montarFiltroMoldura($ajustes);
+        if (null !== $filtroMoldura) {
+            $filtros[] = $filtroMoldura;
         }
 
         $filtroTexto = $this->montarFiltroTexto($ajustes);
@@ -226,6 +240,14 @@ final class MontadorFiltroFfmpegVideo
 
         if ($ajustes->realcarVoz) {
             $filtros[] = self::FILTRO_REALCAR_VOZ;
+        }
+
+        if (0 !== $ajustes->graves) {
+            $filtros[] = sprintf('bass=g=%d', $ajustes->graves);
+        }
+
+        if (0 !== $ajustes->agudos) {
+            $filtros[] = sprintf('treble=g=%d', $ajustes->agudos);
         }
 
         if (self::VOLUME_PADRAO !== $ajustes->volume) {
@@ -561,15 +583,22 @@ final class MontadorFiltroFfmpegVideo
             default => 'h-text_h-(h*0.08)',
         };
 
+        $expressaoX = match ($ajustes->alinhamentoTexto) {
+            'esquerda' => self::MARGEM_LATERAL_TEXTO,
+            'direita' => 'w-text_w-'.self::MARGEM_LATERAL_TEXTO,
+            default => '(w-text_w)/2',
+        };
+        $opacidade = $ajustes->opacidadeTexto / self::DIVISOR_PORCENTAGEM;
+
         $parametros = [
             sprintf("fontfile='%s'", $fonteEscapada),
             sprintf("text='%s'", $textoEscapado),
             'expansion=none',
             sprintf('fontsize=%d', max(18, min(72, $ajustes->tamanhoTexto))),
-            sprintf('fontcolor=0x%s', $corHex),
-            'x=(w-text_w)/2',
+            sprintf('fontcolor=0x%s@%.2f', $corHex, $opacidade),
+            sprintf('x=%s', $expressaoX),
             sprintf('y=%s', $expressaoY),
-            'shadowcolor=black@0.65',
+            sprintf('shadowcolor=black@%.2f', self::OPACIDADE_SOMBRA_TEXTO * $opacidade),
             'shadowx=2',
             'shadowy=2',
         ];
@@ -581,11 +610,24 @@ final class MontadorFiltroFfmpegVideo
 
         if ($ajustes->fundoTexto) {
             $parametros[] = 'box=1';
-            $parametros[] = 'boxcolor=black@0.55';
+            $parametros[] = sprintf('boxcolor=black@%.2f', self::OPACIDADE_FUNDO_TEXTO * $opacidade);
             $parametros[] = 'boxborderw=14';
         }
 
         return 'drawtext='.implode(':', $parametros);
+    }
+
+    private function montarFiltroMoldura(AjustesEdicaoVideoDTO $ajustes): ?string
+    {
+        if ($ajustes->molduraEspessura <= 0) {
+            return null;
+        }
+
+        return sprintf(
+            'drawbox=x=0:y=0:w=iw:h=ih:t=max(1\\,trunc(iw*%.4f)):color=0x%s@1',
+            $ajustes->molduraEspessura / self::DIVISOR_MOLDURA,
+            ltrim($ajustes->molduraCor, '#'),
+        );
     }
 
     private function resolverCaminhoFonte(): ?string

@@ -4,7 +4,16 @@ export type ModoExportacaoVideo = 'unir' | 'separar'
 
 export type DestinoExportacaoVideo = 'apenas_baixar' | 'salvar_biblioteca'
 
-export type AbaFerramentaVideo = 'cor' | 'efeitos' | 'cortes' | 'quadro' | 'audio' | 'texto'
+export type AbaFerramentaVideo =
+  | 'estilos'
+  | 'cor'
+  | 'efeitos'
+  | 'cortes'
+  | 'quadro'
+  | 'audio'
+  | 'texto'
+
+export type AlinhamentoTextoVideo = 'esquerda' | 'centro' | 'direita'
 
 export type EnquadramentoVideo = 'preencher' | 'desfocado' | 'barras'
 
@@ -73,6 +82,13 @@ export interface AjustesVideo {
   contornoTexto: boolean
   carimboData: CarimboDataVideo
   posicaoCarimbo: PosicaoCarimboVideo
+  inverterCores: boolean
+  molduraEspessura: number
+  molduraCor: string
+  opacidadeTexto: number
+  alinhamentoTexto: AlinhamentoTextoVideo
+  graves: number
+  agudos: number
   resolucaoSaida: ResolucaoSaidaVideo
   qualidadeSaida: QualidadeSaidaVideo
 }

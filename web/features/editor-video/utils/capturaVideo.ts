@@ -208,6 +208,23 @@ function aplicarCamadasCaptura(
   }
 }
 
+function desenharMolduraCaptura(
+  ctx: CanvasRenderingContext2D,
+  ajustes: AjustesVideo,
+  largura: number,
+  altura: number
+): void {
+  if (ajustes.molduraEspessura <= 0) return
+  const espessura = Math.max(1, Math.trunc((largura * ajustes.molduraEspessura) / 200))
+  ctx.save()
+  ctx.fillStyle = ajustes.molduraCor
+  ctx.fillRect(0, 0, largura, espessura)
+  ctx.fillRect(0, altura - espessura, largura, espessura)
+  ctx.fillRect(0, 0, espessura, altura)
+  ctx.fillRect(largura - espessura, 0, espessura, altura)
+  ctx.restore()
+}
+
 export function capturarFrameVideoComoPng(
   video: HTMLVideoElement,
   ajustes: AjustesVideo,
@@ -264,6 +281,7 @@ export function capturarFrameVideoComoPng(
   ctx.filter = 'none'
 
   aplicarCamadasCaptura(ctx, ajustes, larguraFinal, alturaFinal)
+  desenharMolduraCaptura(ctx, ajustes, larguraFinal, alturaFinal)
 
   const link = document.createElement('a')
   const limpo = nomeBase.replace(/\.[^/.]+$/, '').trim() || 'frame_video'

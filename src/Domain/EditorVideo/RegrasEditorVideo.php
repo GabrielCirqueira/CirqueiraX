@@ -21,6 +21,11 @@ final class RegrasEditorVideo
     public const array ENQUADRAMENTOS_PERMITIDOS = ['preencher', 'desfocado', 'barras'];
     public const array CARIMBOS_DATA_PERMITIDOS = ['nenhum', 'data', 'data_hora'];
     public const array POSICOES_CARIMBO_PERMITIDAS = ['inf_dir', 'inf_esq', 'sup_dir', 'sup_esq'];
+    public const array ALINHAMENTOS_TEXTO_PERMITIDOS = ['esquerda', 'centro', 'direita'];
+    public const int MOLDURA_ESPESSURA_MAXIMA = 20;
+    public const int OPACIDADE_TEXTO_MINIMA = 10;
+    public const int OPACIDADE_TEXTO_MAXIMA = 100;
+    public const int GANHO_EQUALIZADOR_MAXIMO_DB = 12;
 
     public const array MIMES_VIDEO_PERMITIDOS = [
         'video/mp4',

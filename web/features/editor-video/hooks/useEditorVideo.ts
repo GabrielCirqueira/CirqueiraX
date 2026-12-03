@@ -39,6 +39,7 @@ import {
 import {
   AJUSTES_PADRAO_VIDEO,
   PRESETS_COR_VIDEO,
+  ajustesDoEstilo,
   normalizarAjustesVideo,
 } from '../utils/filtrosVideo'
 import {
@@ -858,11 +859,12 @@ export function useEditorVideo() {
   )
 
   const aplicarPresetCor = useCallback(
-    (presetId: string) => {
+    (presetId: string, intensidade?: number, salvarNoHistorico = true) => {
       const preset = PRESETS_COR_VIDEO.find((item) => item.id === presetId)
       if (!preset) return
-      registrarHistorico()
-      setAjustesEstado((anterior) => ({ ...anterior, ...preset.ajustes }))
+      if (salvarNoHistorico) registrarHistorico()
+      const ajustesEstilo = ajustesDoEstilo(preset, intensidade)
+      setAjustesEstado((anterior) => ({ ...anterior, ...ajustesEstilo }))
     },
     [registrarHistorico]
   )

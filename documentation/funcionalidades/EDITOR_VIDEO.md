@@ -18,7 +18,7 @@ O **Editor de Vídeo** (`/editor-video`) permite abrir vídeos grandes (até 10 
   - **Unir em 1 vídeo:** remove o que ficou fora dos trechos e concatena o restante em um único MP4.
   - **Picotar clipes:** exporta cada trecho como um arquivo MP4 independente, com nome e horário opcionais por clipe (ou intervalo automático em minutos entre eles).
 - **Prévia inteligente e captura:** opção **Pular cortes** pula automaticamente as partes removidas durante a reprodução; botão **Original** mostra o vídeo sem filtros enquanto pressionado; botão **Capturar frame** baixa o quadro atual em PNG com os ajustes aplicados; tela cheia no player.
-- **Cor e efeitos:** 8 estilos prontos com prévia visual real do próprio vídeo, sliders de Brilho, Contraste, Saturação, Exposição, Matiz, Nitidez e Vinheta, switches de Preto e Branco e Sépia.
+- **Cor e efeitos:** estilos prontos (aba Estilos) com prévia visual real do próprio vídeo, sliders de Brilho, Contraste, Saturação, Exposição, Matiz, Nitidez e Vinheta, switches de Preto e Branco e Sépia.
 - **Enquadramento, áudio e transições:** recorte central de proporção (`Original`, `16:9`, `9:16`, `1:1`, `4:5`), girar 90°/180°/270°, espelhar horizontal/vertical, volume (0% a 200%), mudo, velocidade (0,5× a 2×) e Fade In / Fade Out (0s a 3s) em vídeo e áudio.
 - **Tom da imagem (aba Cor):** Temperatura (quente/frio) e Tonalidade (verde/magenta), mais os estilos prontos **Filme**, **Dourado** e **Ártico**. Na exportação, os dois entram na mesma tabela de cor (`lutrgb`) do brilho: um filtro só, barato.
 - **Aba Efeitos:**
@@ -54,6 +54,18 @@ O **Editor de Vídeo** (`/editor-video`) permite abrir vídeos grandes (até 10 
   - O editor consulta o progresso a cada 2s. Quando a prévia fica pronta, o player troca para ela mantendo o tempo e a reprodução, e as miniaturas da linha do tempo e dos estilos são refeitas com as cores certas. As dimensões mostradas continuam as do vídeo original.
   - Arquivo local: o navegador detecta HDR pelo `VideoFrame.colorSpace.transfer` (WebCodecs). O aviso oferece "Preparar prévia com as cores finais", que inicia o envio; a prévia é gerada quando o envio termina.
 - **Contraste igual à prévia:** o contraste deixou de usar o `eq` (que mexe só na luz e tirava cor) e entrou na mesma tabela `lutrgb` do brilho, canal a canal, com a fórmula do CSS `contrast()`.
+- **Aba Estilos (último item da barra):**
+  - Os estilos prontos saíram do topo da aba Cor. São 20: os 12 anteriores mais Neon, Pôr do sol, Blockbuster, Tropical, Fosco, VHS, Noir e Negativo.
+  - **Intensidade** (10–100%, passo 5): multiplica os valores numéricos do estilo pelo fator e liga as opções (P&B, sépia, negativo) a partir de 50%.
+    - `estiloAtivoAtual` reconhece o estilo e a intensidade aplicados comparando com cada combinação.
+    - Mexer à mão num ajuste do estilo o transforma em "personalizado".
+- **Negativo (aba Efeitos):** `invert(1)` na prévia e `negate` na exportação, na mesma posição da cadeia de cor (depois da sépia, antes da nitidez).
+- **Moldura (aba Quadro):**
+  - espessura de 0 a 20, cada lado com `largura × espessura / 200`, em 6 cores;
+  - desenhada por cima das beiradas, depois do recorte e da resolução e antes do texto;
+  - prévia com borda em `cqw` (container `inline-size`), exportação com `drawbox` e captura de frame com 4 retângulos.
+- **Texto: alinhamento e opacidade.** Esquerda, centro ou direita, com margem de 5% da largura. A opacidade (10–100%) vale para letra, sombra e fundo (`fontcolor=0xRRGGBB@a`).
+- **Equalizador (aba Áudio, só na exportação):** graves e agudos de −12 a +12 dB (`bass=g` / `treble=g`), aplicados antes do volume.
 - **Prévia leve:**
   - temperatura, tonalidade, desbotar, granulação e linhas são camadas com `mix-blend-mode` sobre o `<video>`, compostas pela GPU sem reprocessar quadros;
   - a granulação é uma textura de 160 px gerada uma vez e animada só com `transform`;

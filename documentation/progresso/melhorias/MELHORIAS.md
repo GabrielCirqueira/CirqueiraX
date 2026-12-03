@@ -19,6 +19,7 @@
 > - **M181–M200** → [MELHORIAS_10.md](MELHORIAS_10.md)
 > - **M201–M220** → [MELHORIAS_11.md](MELHORIAS_11.md)
 > - **M221–M240** → [MELHORIAS_12.md](MELHORIAS_12.md)
+> - **M241–M260** → [MELHORIAS_13.md](MELHORIAS_13.md)
 
 | ID | Melhoria / Tarefa | Status | Data | Detalhes |
 |---|---|---|---|---|
@@ -262,3 +263,4 @@
 | M238 | Azure DevOps: Filtros de Tipo, Responsável, Sprint e Tag com Seleção Múltipla | ✅ Concluído | 02/12/2026 | [ver](MELHORIAS_12.md#melhoria-238--azure-devops-filtros-de-tipo-responsável-sprint-e-tag-com-seleção-múltipla) |
 | M239 | Editor de Vídeo: Aba Efeitos, Tom da Imagem, Fundo Desfocado, Som Melhorado, Carimbo de Data e Dividir em Partes | ✅ Concluído | 03/12/2026 | [ver](MELHORIAS_12.md#melhoria-239--editor-de-vídeo-aba-efeitos-tom-da-imagem-fundo-desfocado-som-melhorado-carimbo-de-data-e-dividir-em-partes) |
 | M240 | Editor de Vídeo: Cores da Exportação Iguais às da Edição (HDR e Contraste) | ✅ Concluído | 03/12/2026 | [ver](MELHORIAS_12.md#melhoria-240--editor-de-vídeo-cores-da-exportação-iguais-às-da-edição-hdr-e-contraste) |
+| M241 | Editor de Vídeo: Aba Estilos com Intensidade, Novos Estilos, Negativo, Moldura, Texto e Equalizador | ✅ Concluído | 03/12/2026 | [ver](MELHORIAS_13.md#melhoria-241--editor-de-vídeo-aba-estilos-com-intensidade-novos-estilos-negativo-moldura-texto-e-equalizador) |

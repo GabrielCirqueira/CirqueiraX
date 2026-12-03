@@ -1,5 +1,6 @@
 import type {
   AjustesVideo,
+  AlinhamentoTextoVideo,
   CarimboDataVideo,
   EnquadramentoVideo,
   PosicaoCarimboVideo,
@@ -52,6 +53,13 @@ export const AJUSTES_PADRAO_VIDEO: AjustesVideo = {
   contornoTexto: false,
   carimboData: 'nenhum',
   posicaoCarimbo: 'inf_dir',
+  inverterCores: false,
+  molduraEspessura: 0,
+  molduraCor: '#FFFFFF',
+  opacidadeTexto: 100,
+  alinhamentoTexto: 'centro',
+  graves: 0,
+  agudos: 0,
   resolucaoSaida: 'original',
   qualidadeSaida: 'equilibrada',
 }
@@ -110,11 +118,35 @@ export const OPCOES_QUALIDADE_SAIDA_VIDEO: Array<{
   { valor: 'leve', rotulo: 'Leve', detalhe: 'Ideal p/ WhatsApp' },
 ]
 
+export const OPCOES_ALINHAMENTO_TEXTO_VIDEO: Array<{
+  valor: AlinhamentoTextoVideo
+  rotulo: string
+}> = [
+  { valor: 'esquerda', rotulo: 'Esquerda' },
+  { valor: 'centro', rotulo: 'Centro' },
+  { valor: 'direita', rotulo: 'Direita' },
+]
+
+export const CORES_MOLDURA_VIDEO: Array<{ hex: string; rotulo: string }> = [
+  { hex: '#FFFFFF', rotulo: 'Branco' },
+  { hex: '#111111', rotulo: 'Preto' },
+  { hex: '#F5E6C8', rotulo: 'Creme' },
+  { hex: '#FACC15', rotulo: 'Amarelo' },
+  { hex: '#EC4899', rotulo: 'Rosa' },
+  { hex: '#38BDF8', rotulo: 'Azul' },
+]
+
+export const MOLDURA_ESPESSURA_MAXIMA = 20
+export const GANHO_EQUALIZADOR_MAXIMO_DB = 12
+export const OPACIDADE_TEXTO_MINIMA = 10
+
 const NEUTRO_EFEITOS_COR: Partial<AjustesVideo> = {
   temperatura: 0,
   tonalidade: 0,
   desbotar: 0,
   granulacao: 0,
+  linhasTv: 0,
+  inverterCores: false,
 }
 
 const PRESETS_COR_BASE: PresetCorVideo[] = [
@@ -367,10 +399,171 @@ const PRESETS_COR_BASE: PresetCorVideo[] = [
   },
 ]
 
-export const PRESETS_COR_VIDEO: PresetCorVideo[] = PRESETS_COR_BASE.map((preset) => ({
-  ...preset,
-  ajustes: { ...NEUTRO_EFEITOS_COR, ...preset.ajustes },
-}))
+const PRESETS_COR_EXTRAS: PresetCorVideo[] = [
+  {
+    id: 'neon',
+    rotulo: 'Neon',
+    ajustes: {
+      brilho: -4,
+      contraste: 30,
+      saturacao: 45,
+      nitidez: 20,
+      vinheta: 25,
+      temperatura: -15,
+      tonalidade: 30,
+    },
+  },
+  {
+    id: 'por_do_sol',
+    rotulo: 'Pôr do sol',
+    ajustes: {
+      brilho: 4,
+      contraste: 10,
+      saturacao: 20,
+      vinheta: 20,
+      temperatura: 55,
+      tonalidade: 18,
+    },
+  },
+  {
+    id: 'blockbuster',
+    rotulo: 'Blockbuster',
+    ajustes: {
+      contraste: 22,
+      saturacao: 10,
+      matiz: -6,
+      nitidez: 15,
+      vinheta: 18,
+      temperatura: 20,
+      tonalidade: -12,
+    },
+  },
+  {
+    id: 'tropical',
+    rotulo: 'Tropical',
+    ajustes: {
+      brilho: 6,
+      contraste: 12,
+      saturacao: 40,
+      matiz: 6,
+      nitidez: 10,
+      temperatura: 18,
+    },
+  },
+  {
+    id: 'matte',
+    rotulo: 'Fosco',
+    ajustes: {
+      brilho: 4,
+      contraste: -14,
+      saturacao: -20,
+      desbotar: 35,
+    },
+  },
+  {
+    id: 'vhs',
+    rotulo: 'VHS',
+    ajustes: {
+      contraste: -6,
+      saturacao: 20,
+      desfoque: 8,
+      temperatura: 8,
+      desbotar: 18,
+      granulacao: 30,
+      linhasTv: 45,
+    },
+  },
+  {
+    id: 'noir',
+    rotulo: 'Noir',
+    ajustes: {
+      brilho: -8,
+      contraste: 45,
+      saturacao: -100,
+      nitidez: 20,
+      vinheta: 55,
+      pretoEBranco: true,
+      granulacao: 18,
+    },
+  },
+  {
+    id: 'negativo',
+    rotulo: 'Negativo',
+    ajustes: {
+      contraste: 10,
+      inverterCores: true,
+    },
+  },
+]
+
+const NEUTRO_COR_BASE: Partial<AjustesVideo> = {
+  brilho: 0,
+  contraste: 0,
+  saturacao: 0,
+  exposicao: 0,
+  matiz: 0,
+  nitidez: 0,
+  desfoque: 0,
+  vinheta: 0,
+  pretoEBranco: false,
+  sepia: false,
+}
+
+export const PRESETS_COR_VIDEO: PresetCorVideo[] = [...PRESETS_COR_BASE, ...PRESETS_COR_EXTRAS].map(
+  (preset) => ({
+    ...preset,
+    ajustes: { ...NEUTRO_COR_BASE, ...NEUTRO_EFEITOS_COR, ...preset.ajustes },
+  })
+)
+
+export const INTENSIDADE_ESTILO_MINIMA = 10
+export const PASSO_INTENSIDADE_ESTILO = 5
+const INTENSIDADE_ESTILO_MAXIMA = 100
+const LIMIAR_LIGAR_OPCAO_ESTILO = 50
+
+export function ajustesDoEstilo(
+  preset: PresetCorVideo,
+  intensidade: number = INTENSIDADE_ESTILO_MAXIMA
+): Partial<AjustesVideo> {
+  const fator = intensidade / INTENSIDADE_ESTILO_MAXIMA
+  const resultado: Record<string, unknown> = {}
+  for (const [chave, valor] of Object.entries(preset.ajustes)) {
+    if (typeof valor === 'number') {
+      resultado[chave] = Math.round(valor * fator)
+      continue
+    }
+    if (typeof valor === 'boolean') {
+      resultado[chave] = valor && intensidade >= LIMIAR_LIGAR_OPCAO_ESTILO
+      continue
+    }
+    resultado[chave] = valor
+  }
+  return resultado as Partial<AjustesVideo>
+}
+
+function bateComEstilo(ajustes: AjustesVideo, alvo: Partial<AjustesVideo>): boolean {
+  return Object.entries(alvo).every(
+    ([chave, valor]) => ajustes[chave as keyof AjustesVideo] === valor
+  )
+}
+
+export function estiloAtivoAtual(
+  ajustes: AjustesVideo
+): { id: string; intensidade: number } | null {
+  for (
+    let intensidade = INTENSIDADE_ESTILO_MAXIMA;
+    intensidade >= INTENSIDADE_ESTILO_MINIMA;
+    intensidade -= PASSO_INTENSIDADE_ESTILO
+  ) {
+    for (const preset of PRESETS_COR_VIDEO) {
+      if (preset.id === 'original' && intensidade < INTENSIDADE_ESTILO_MAXIMA) continue
+      if (bateComEstilo(ajustes, ajustesDoEstilo(preset, intensidade))) {
+        return { id: preset.id, intensidade }
+      }
+    }
+  }
+  return null
+}
 
 export function normalizarAjustesVideo(parcial?: Partial<AjustesVideo> | null): AjustesVideo {
   if (!parcial) return { ...AJUSTES_PADRAO_VIDEO }
@@ -401,12 +594,38 @@ export function normalizarAjustesVideo(parcial?: Partial<AjustesVideo> | null): 
     carimboData: OPCOES_CARIMBO_DATA_VIDEO.some((opcao) => opcao.valor === parcial.carimboData)
       ? (parcial.carimboData as CarimboDataVideo)
       : 'nenhum',
+    inverterCores: typeof parcial.inverterCores === 'boolean' ? parcial.inverterCores : false,
+    molduraEspessura: limitarNumero(parcial.molduraEspessura, 0, MOLDURA_ESPESSURA_MAXIMA, 0),
+    molduraCor: corHexValida(parcial.molduraCor),
+    opacidadeTexto: limitarNumero(parcial.opacidadeTexto, OPACIDADE_TEXTO_MINIMA, 100, 100),
+    alinhamentoTexto: OPCOES_ALINHAMENTO_TEXTO_VIDEO.some(
+      (opcao) => opcao.valor === parcial.alinhamentoTexto
+    )
+      ? (parcial.alinhamentoTexto as AlinhamentoTextoVideo)
+      : 'centro',
+    graves: limitarNumero(
+      parcial.graves,
+      -GANHO_EQUALIZADOR_MAXIMO_DB,
+      GANHO_EQUALIZADOR_MAXIMO_DB,
+      0
+    ),
+    agudos: limitarNumero(
+      parcial.agudos,
+      -GANHO_EQUALIZADOR_MAXIMO_DB,
+      GANHO_EQUALIZADOR_MAXIMO_DB,
+      0
+    ),
     posicaoCarimbo: OPCOES_POSICAO_CARIMBO_VIDEO.some(
       (opcao) => opcao.valor === parcial.posicaoCarimbo
     )
       ? (parcial.posicaoCarimbo as PosicaoCarimboVideo)
       : 'inf_dir',
   }
+}
+
+function corHexValida(valor: unknown): string {
+  if (typeof valor !== 'string' || !/^#[0-9A-Fa-f]{6}$/.test(valor)) return '#FFFFFF'
+  return valor.toUpperCase()
 }
 
 function limitarNumero(valor: unknown, minimo: number, maximo: number, padrao: number): number {
@@ -439,6 +658,9 @@ export function montarCssFilterVideo(ajustes: Partial<AjustesVideo>): string {
   }
   if (sepia && !pretoEBranco) {
     filtros.push('sepia(0.9)')
+  }
+  if (ajustes.inverterCores) {
+    filtros.push('invert(1)')
   }
   if (desfoque > 0) {
     const px = ((desfoque / 100) * 8).toFixed(2)
@@ -489,6 +711,7 @@ export function contarAjustesEfeitosAtivos(ajustes: AjustesVideo): number {
   if (ajustes.granulacao !== 0) total += 1
   if (ajustes.linhasTv !== 0) total += 1
   if (ajustes.estabilizar) total += 1
+  if (ajustes.inverterCores) total += 1
   return total
 }
 
@@ -501,6 +724,7 @@ export function contarAjustesQuadroAtivos(ajustes: AjustesVideo): number {
   if (ajustes.zoom !== 100) total += 1
   if (ajustes.espelharHorizontal) total += 1
   if (ajustes.espelharVertical) total += 1
+  if (ajustes.molduraEspessura > 0) total += 1
   return total
 }
 
@@ -513,6 +737,7 @@ export function contarAjustesAudioAtivos(ajustes: AjustesVideo): number {
   if (ajustes.normalizarVolume) total += 1
   if (ajustes.reduzirRuido) total += 1
   if (ajustes.realcarVoz) total += 1
+  if (ajustes.graves !== 0 || ajustes.agudos !== 0) total += 1
   return total
 }
 
@@ -520,16 +745,6 @@ export function contarAjustesTextoAtivos(ajustes: AjustesVideo): number {
   const texto = ajustes.textoSobreposicao.trim().length > 0 ? 1 : 0
   const carimbo = ajustes.carimboData !== 'nenhum' ? 1 : 0
   return texto + carimbo
-}
-
-export function presetAtivoAtual(ajustes: AjustesVideo): string | null {
-  for (const preset of PRESETS_COR_VIDEO) {
-    const bate = Object.entries(preset.ajustes).every(
-      ([chave, valor]) => ajustes[chave as keyof AjustesVideo] === valor
-    )
-    if (bate) return preset.id
-  }
-  return null
 }
 
 export const OPCOES_ENQUADRAMENTO_VIDEO: Array<{

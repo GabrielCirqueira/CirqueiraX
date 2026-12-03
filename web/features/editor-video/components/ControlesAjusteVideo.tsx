@@ -7,6 +7,7 @@ export interface ControleSliderProps {
   max: number
   padrao: number
   sufixo?: string
+  passo?: number
   desabilitado?: boolean
   onIniciarArraste: () => void
   onChange: (valor: number) => void
@@ -19,6 +20,7 @@ export function ControleSlider({
   max,
   padrao,
   sufixo = '',
+  passo = 1,
   desabilitado = false,
   onIniciarArraste,
   onChange,
@@ -55,7 +57,7 @@ export function ControleSlider({
         size="sm"
         min={min}
         max={max}
-        step={1}
+        step={passo}
         value={[valor]}
         disabled={desabilitado}
         colorPalette="brand"
