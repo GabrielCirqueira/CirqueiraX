@@ -17,13 +17,16 @@ import {
   FilePlus2,
   FolderOpen,
   ImagePlus,
+  Images,
   PenLine,
   Redo2,
   Save,
   Undo2,
 } from 'lucide-react'
 import { memo } from 'react'
+import { Link } from 'react-router-dom'
 import type { FormatoExportacao } from '../utils/exportacaoImagem'
+import { ROTA_EDITOR_LOTE } from '../utils/rotaEditor'
 
 export interface CabecalhoEditorProps {
   descricaoImagem: string | null
@@ -169,6 +172,19 @@ export const CabecalhoEditor = memo(function CabecalhoEditor({
               {totalProjetosSalvos}
             </Badge>
           )}
+        </Button>
+        <Button
+          asChild
+          size="sm"
+          variant="ghost"
+          borderRadius="lg"
+          color="fg.muted"
+          title="Editar várias fotos de uma vez e exportar em ZIP ou para uma categoria"
+        >
+          <Link to={ROTA_EDITOR_LOTE}>
+            <Images size={15} />
+            Várias fotos
+          </Link>
         </Button>
         <IconButton
           size="sm"

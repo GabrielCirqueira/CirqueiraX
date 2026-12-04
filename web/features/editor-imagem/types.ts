@@ -323,6 +323,54 @@ export interface SalvarEdicaoInput {
   nomeArquivo: string
   categoriaId: string | null
   mediaItemOrigemUuid: string | null
+  dataCaptura?: string | null
+  signal?: AbortSignal
+}
+
+export interface PresetAjusteImagem {
+  uuid: string
+  nome: string
+  ajustes: AjustesImagem
+  criadoEm: string
+  atualizadoEm: string
+}
+
+export interface SalvarPresetAjusteInput {
+  nome: string
+  ajustes: AjustesImagem
+}
+
+export type FonteDataFotoLote = 'exif' | 'nome' | 'arquivo' | 'manual'
+
+export type SituacaoFotoLote = 'carregando' | 'pronta' | 'erro'
+
+export interface FotoLote {
+  id: string
+  arquivo: File
+  nome: string
+  tipoMime: string
+  largura: number
+  altura: number
+  miniaturaBase: Blob | null
+  miniaturaBaseUrl: string | null
+  miniaturaUrl: string | null
+  ajustes: AjustesImagem
+  dataCaptura: string
+  fonteData: FonteDataFotoLote
+  dataOriginal: string
+  fonteDataOriginal: FonteDataFotoLote
+  situacao: SituacaoFotoLote
+  erro: string | null
+}
+
+export interface ProgressoExportacaoLote {
+  destino: 'zip' | 'categoria'
+  total: number
+  concluidas: number
+  falhas: Array<{ id: string; nome: string; erro: string }>
+  atualNome: string | null
+  finalizada: boolean
+  cancelada: boolean
 }
 
 export interface EstadoCenaProjeto {

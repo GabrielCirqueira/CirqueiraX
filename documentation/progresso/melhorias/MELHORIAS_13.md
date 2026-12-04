@@ -90,3 +90,55 @@
   - `documentation/funcionalidades/EDITOR_IMAGEM.md`
 
 ---
+
+### ✅ Melhoria 244 — Editor de Imagem: Ajustes Salvos e Edição de Várias Fotos com Exportação em ZIP ou para Categoria
+
+- **Status**: Concluído
+- **Data**: 4 de dezembro de 2026
+- **Pedido**: salvar os ajustes para não repetir a mesma configuração; jogar várias fotos (ex.: 10) de uma vez, aplicar o ajuste salvo em todas, ajustar cada uma à mão, mudar data e hora (cada foto vem com a data de origem) e exportar tudo em ZIP ou para uma categoria do Google Fotos. Limite alto e só fotos passam.
+- **Solução**:
+  - **Meus ajustes** (aba Ajustes, no editor normal e no lote):
+    - **Salvar atuais** guarda a configuração com um nome. Fica na conta, então vale em qualquer aparelho.
+    - Cada item mostra miniatura da foto com o ajuste. Clicar aplica.
+    - O menu de cada item tem trocar pelos ajustes atuais, renomear e apagar.
+    - Backend: entidade `PresetAjusteImagem` (tabela `preset_ajuste_imagem`), rotas `GET/POST /api/v1/editor-imagem/presets-ajuste` e `PUT/DELETE …/{uuid}`, permissão `editor_imagem`, até 100 por usuário. O servidor só guarda chaves simples com número, sim/não ou cor.
+  - **Várias fotos** (`/editor-imagem/lote`, botão no cabeçalho do editor):
+    - Entrada por arrastar arquivos ou pastas, escolher arquivos ou pasta, ou Ctrl+V. Só fotos entram (JPG, PNG, WebP, GIF, BMP, AVIF, HEIC). Vídeos e outros arquivos ficam de fora com aviso, e repetidos são ignorados. Limite de 1000 fotos.
+    - **Data de cada foto**: EXIF da câmera (`DateTimeOriginal`), senão a data no nome do arquivo, senão a data de modificação. O cartão mostra a data e a origem dela.
+    - **Grade**: miniaturas com os ajustes, selo com o número de ajustes, seleção por caixa, Ctrl/Shift + clique e Ctrl+A.
+      - **Aplicar ajustes**: meus ajustes, estilos prontos ou tirar tudo. Vale para as selecionadas ou, sem seleção, para todas.
+      - **Data e horário** usa o mesmo modal do Upload Manual: mesma data, distribuir horários ou adiantar/atrasar.
+    - **Uma foto**: clicar abre a foto grande com faixa de miniaturas, setas ← →, Esc para voltar e campo de data e hora com botão para voltar à data de origem.
+      - **Copiar ajustes** desta foto para todas ou para as selecionadas.
+    - O painel de ajustes ao lado avisa para quem os ajustes valem: esta foto, as selecionadas ou todas. Desfazer/refazer com Ctrl+Z/Ctrl+Y.
+    - **Exportar**:
+      - **ZIP**: arquivos em tamanho real, gerados um por vez em fluxo (`client-zip`). No Chrome, salva direto no arquivo escolhido. JPG sai com a data no EXIF (data, data original e fuso), e o ZIP também guarda a data. Foto sem ajuste e com a data de origem sai igual ao original.
+      - **Categoria**: cada foto vai para `POST /api/v1/media-itens/edicoes` com `dataCaptura`, 2 por vez. Categoria com álbum sobe para o Google Fotos (com permissão `google_fotos`).
+      - Barra de progresso, cancelar, lista de erros e **Tentar as com erro de novo**.
+  - **Edição salva na Central de Mídias**:
+    - Aceita `dataCaptura` (`DetectorDataCapturaService`, fonte `manual`).
+    - Não é mais juntada a uma mídia "parecida" pelo hash visual (`IngestarMediaDTO::ignorarSemelhancaVisual`). Antes, uma foto só com filtro podia ser descartada como duplicada da original. Cópia byte a byte continua sendo reconhecida.
+- **Validação**:
+  - Frontend:
+    - tsc e Biome sem erros novos; build completo do Vite ok.
+    - Tela do lote isolada no Chromium (Playwright), com o servidor simulado. Foram 9 arquivos: 5 JPG com EXIF, um deles de 4000 × 3000, um print com data no nome, um PNG transparente, um .txt e um .mp4.
+      - Entraram 7 fotos. As datas vieram do EXIF, do nome e da modificação.
+      - Estilo Filme aplicado em todas. A foto_2 ajustada à mão e salva como "Meu teste". Esse ajuste aplicado em 2 selecionadas.
+      - Mesma data para 2 fotos e data manual em outra.
+      - Desfazer/refazer conferidos pelos valores de cada foto.
+      - O ZIP saiu com 7 fotos em tamanho real, EXIF com a data certa (-03:00), data no ZIP e PNG ainda transparente.
+      - Envio para categoria: 7 pedidos com `dataCaptura` e `categoriaId` certos.
+      - Sem erros no console. Layout conferido também em 390 px de largura.
+    - "Meus ajustes" no editor de uma imagem aplicou o ajuste salvo.
+  - Backend, num container descartável com MySQL de teste:
+    - `php -l`, rotas, mapeamento e a migration aplicada sem diferença para o mapeamento.
+    - CRUD de ajustes salvos com limpeza de chaves inválidas, 404 e 422.
+    - Metadados da edição com `dataCaptura`.
+- **Arquivos**:
+  - `src/Entity/PresetAjusteImagem.php`, `src/Repository/PresetAjusteImagemRepository.php`, `src/Controller/EditorImagem/PresetAjusteImagemController.php`, `src/Service/EditorImagem/PresetAjusteImagemService.php`, `src/Serializer/PresetAjusteImagemSerializer.php`, `src/DataObject/EditorImagem/SalvarPresetAjusteImagemDTO.php`, `src/Exception/EditorImagem/PresetAjusteImagemException.php`, `migrations/Version20261204120000.php` (novos)
+  - `src/DataObject/{SalvarEdicaoImagemDTO,IngestarMediaDTO}.php`, `src/Service/MediaItem/SalvarEdicaoImagemService.php`, `src/Service/Ingestao/IngestarMediaService.php`
+  - `web/features/editor-imagem/EditorImagemLote.tsx`, `components/lote/*`, `components/{SecaoMeusAjustes,OpcaoCategoria}.tsx`, `hooks/{useLoteImagens,useExportacaoLote,usePresetsAjuste,usePreviaFotoLote,useBitmapDoBlob}.ts`, `utils/{loteImagens,exifData}.ts` (novos)
+  - `web/features/editor-imagem/{api.ts,types.ts}`, `components/{PainelAjustesImagem,CabecalhoEditor,ModalSalvarEdicao}.tsx`, `utils/{processamentoImagem,rotaEditor}.ts`, `web/App.tsx`
+  - `web/features/upload-manual/components/ModalDataHorarioFila.tsx` (aceita qualquer item com id, nome e data)
+  - `documentation/funcionalidades/EDITOR_IMAGEM.md`, `documentation/stack/FRONTEND.md`
+

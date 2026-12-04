@@ -14,6 +14,7 @@ use App\Exception\MediaItem\EdicaoImagemException;
 use App\Interface\ArmazenamentoInterface;
 use App\Repository\MediaItemRepository;
 use App\Service\Ingestao\IngestarMediaService;
+use App\Service\MediaItem\Upload\DetectorDataCapturaService;
 use App\Support\MetadataKeys;
 use App\Support\TextoUtil;
 use DateTimeImmutable;
@@ -38,6 +39,7 @@ final readonly class SalvarEdicaoImagemService
         private IngestarMediaService $ingestarMediaService,
         private ClassificarMediaItemService $classificarMediaItemService,
         private ArmazenamentoInterface $armazenamentoClient,
+        private DetectorDataCapturaService $detectorDataCaptura,
     ) {}
 
     public function executar(SalvarEdicaoImagemDTO $dto, Usuario $usuario): MediaItem
@@ -55,7 +57,8 @@ final readonly class SalvarEdicaoImagemService
             usuario: $usuario,
             caminhoArquivo: $caminhoArquivo,
             origem: $midiaOrigem?->origem() ?? OrigemMedia::MANUAL,
-            metadata: $this->montarMetadata($dto, $midiaOrigem, $extensao),
+            metadata: $this->montarMetadata($dto, $midiaOrigem, $extensao, $caminhoArquivo),
+            ignorarSemelhancaVisual: true,
         ));
 
         if (TextoUtil::estaEmBranco($dto->categoriaId())) {
@@ -108,7 +111,7 @@ final readonly class SalvarEdicaoImagemService
     /**
      * @return array<string, mixed>
      */
-    private function montarMetadata(SalvarEdicaoImagemDTO $dto, ?MediaItem $midiaOrigem, string $extensao): array
+    private function montarMetadata(SalvarEdicaoImagemDTO $dto, ?MediaItem $midiaOrigem, string $extensao, string $caminhoArquivo): array
     {
         $nomeArquivo = $dto->nomeArquivo() ?? sprintf(self::FORMATO_NOME_PADRAO, date(self::FORMATO_DATA_SUFIXO), $extensao);
 
@@ -116,6 +119,14 @@ final readonly class SalvarEdicaoImagemService
             MetadataKeys::NOME_ORIGINAL => $nomeArquivo,
             MetadataKeys::TITULO => pathinfo($nomeArquivo, PATHINFO_FILENAME),
         ];
+
+        if (null !== $dto->dataCaptura()) {
+            return array_merge(
+                $metadata,
+                array_filter([MetadataKeys::EDITADO_DE_UUID => $midiaOrigem?->uuid()?->toString()]),
+                $this->detectorDataCaptura->detectar($caminhoArquivo, $nomeArquivo, null, $dto->dataCaptura()),
+            );
+        }
 
         if (null === $midiaOrigem) {
             return $metadata;

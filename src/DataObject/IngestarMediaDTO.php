@@ -22,6 +22,7 @@ final readonly class IngestarMediaDTO
         OrigemMedia|string $origem,
         public array $metadata = [],
         public ?string $hash = null,
+        public bool $ignorarSemelhancaVisual = false,
     ) {
         $this->origem = is_string($origem) ? (OrigemMedia::tryFrom($origem) ?? OrigemMedia::MANUAL) : $origem;
     }
@@ -47,6 +48,11 @@ final readonly class IngestarMediaDTO
     public function metadata(): array
     {
         return $this->metadata;
+    }
+
+    public function isIgnorarSemelhancaVisual(): bool
+    {
+        return $this->ignorarSemelhancaVisual;
     }
 
     public function hash(): ?string

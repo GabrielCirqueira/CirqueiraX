@@ -42,7 +42,7 @@ final readonly class IngestarMediaService
             is_string($md5) ? $md5 : null,
             is_int($tamanho) ? $tamanho : null,
             is_string($urlOriginal) ? $urlOriginal : null,
-            is_string($hashVisual) ? $hashVisual : null
+            is_string($hashVisual) && !$dto->isIgnorarSemelhancaVisual() ? $hashVisual : null
         );
 
         if (null !== $existente) {

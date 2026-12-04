@@ -31,6 +31,7 @@ import {
   temAjustesAtivos,
 } from '../utils/ajustesImagem'
 import { gerarAmostraAjustes, obterAmostraPadrao } from '../utils/processamentoImagem'
+import { SecaoMeusAjustes } from './SecaoMeusAjustes'
 import { AmostraCor, SeletorCor } from './SeletorCor'
 
 const ID_ESTILO_ORIGINAL = 'original'
@@ -181,6 +182,7 @@ export interface PainelAjustesImagemProps {
   onAplicar: (parcial: Partial<AjustesImagem>) => void
   onRestaurar: () => void
   onComparar: (ativo: boolean) => void
+  aviso?: ReactNode
 }
 
 export const PainelAjustesImagem = memo(function PainelAjustesImagem({
@@ -192,6 +194,7 @@ export const PainelAjustesImagem = memo(function PainelAjustesImagem({
   onAplicar,
   onRestaurar,
   onComparar,
+  aviso,
 }: PainelAjustesImagemProps) {
   const miniaturas = useMemo(() => {
     const fonte = fonteMiniatura ?? obterAmostraPadrao()
@@ -272,6 +275,10 @@ export const PainelAjustesImagem = memo(function PainelAjustesImagem({
         </Button>
       </HStack>
 
+      {aviso}
+
+      <SecaoMeusAjustes ajustes={ajustes} fonteMiniatura={fonteMiniatura} onAplicar={onAplicar} />
+
       {modoTela && (
         <Text fontSize="xs" color="fg.subtle" lineHeight="1.5">
           Na tela em branco, cor e detalhes valem para as imagens coladas. Vinheta, granulação,
@@ -343,13 +350,7 @@ export const PainelAjustesImagem = memo(function PainelAjustesImagem({
               >
                 <Box h="52px" bg="bg.muted" overflow="hidden">
                   {miniatura && (
-                    <Image
-                      src={miniatura}
-                      alt=""
-                      w="full"
-                      h="full"
-                      objectFit="cover"
-                    />
+                    <Image src={miniatura} alt="" w="full" h="full" objectFit="cover" />
                   )}
                 </Box>
                 <HStack px={1.5} py={1} justify="space-between" gap={1}>

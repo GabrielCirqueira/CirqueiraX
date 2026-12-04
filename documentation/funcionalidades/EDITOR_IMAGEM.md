@@ -77,7 +77,67 @@ Formas (botão com seta na barra): retângulo, círculo, triângulo, losango, es
   - Saem em copiar, baixar, salvar na Central de Mídias e na miniatura do projeto.
   - Ficam no projeto salvo (`estadoCena.ajustes`, só quando há algum ajuste). Projetos antigos abrem sem ajustes.
 
+**Meus ajustes** (M244): no topo da aba Ajustes.
+- **Salvar atuais** guarda a configuração com um nome. Fica na conta (`PresetAjusteImagem`), então aparece em qualquer aparelho e também no modo Várias fotos.
+- Clicar num item aplica todos os valores. O menu do item tem trocar pelos ajustes atuais, renomear e apagar.
+- API: `GET/POST /api/v1/editor-imagem/presets-ajuste` e `PUT/DELETE /api/v1/editor-imagem/presets-ajuste/{uuid}` (permissão `editor_imagem`, até 100 por usuário). O servidor só guarda chaves com número, sim/não ou cor (`#RRGGBB`); o navegador completa o resto com `normalizarAjustesImagem`.
+
 Valores de tamanho ficam relativos a uma imagem de 1200 px (`calcularFatorEscala`). As preferências de cada ferramenta ficam no `localStorage`.
+
+---
+
+## Várias fotos (M244)
+
+Tela `/editor-imagem/lote`, aberta pelo botão **Várias fotos** no cabeçalho do editor. Ajusta um lote de fotos de uma vez e exporta tudo junto. Tudo roda no navegador até a exportação.
+
+### Entrada
+
+- Arrastar arquivos ou pastas, **Escolher fotos**, **Escolher pasta** ou Ctrl+V.
+- Só fotos entram: JPG, PNG, WebP, GIF, BMP, AVIF e HEIC (HEIC só abre no Safari; nos outros navegadores o cartão mostra o erro e a foto fica fora da exportação). Vídeos e outros arquivos ficam de fora com aviso, e o mesmo arquivo não entra duas vezes.
+- Até 1000 fotos (`LIMITE_FOTOS_LOTE`). As miniaturas (360 px) são geradas 2 por vez.
+
+### Data de cada foto
+
+Ordem: EXIF da câmera (`DateTimeOriginal`, lido em `utils/exifData.ts`) → data no nome do arquivo → data de modificação (`detectarDataCaptura` do Upload Manual). O cartão mostra a data e, no texto de ajuda, a origem dela.
+
+- **Data e horário** (grade): mesmo modal do Upload Manual (`ModalDataHorarioFila`), para as selecionadas ou todas: mesma data, distribuir horários ou adiantar/atrasar.
+- Uma foto aberta tem o campo de data e hora e um botão para voltar à data de origem.
+
+### Ajustes
+
+- O painel é a mesma aba Ajustes do editor (estilos, controles e Meus ajustes). Um aviso no topo diz para quem os ajustes valem:
+  - foto aberta → só ela;
+  - grade com seleção → as selecionadas;
+  - grade sem seleção → todas.
+- **Aplicar ajustes** (grade): meus ajustes, estilos prontos ou tirar todos os ajustes.
+- **Copiar ajustes** (foto aberta): para todas ou para as selecionadas.
+- Seleção por caixa, Ctrl/Shift + clique e Ctrl+A. Na foto aberta: setas ← →, Esc volta para a grade, faixa de miniaturas embaixo.
+- Desfazer/refazer (Ctrl+Z / Ctrl+Y) para os ajustes, até 60 passos.
+- **Segure p/ comparar** mostra as originais (na grade, todas as miniaturas).
+- A prévia grande usa uma cópia de até 1800 px; as miniaturas são refeitas em segundo plano quando os ajustes mudam.
+
+### Exportar
+
+| Destino | Como funciona |
+| :--- | :--- |
+| **ZIP** | Gera uma foto por vez em tamanho real e monta o ZIP em fluxo (`client-zip`). No Chrome/Edge pergunta onde salvar e grava direto no arquivo, sem segurar tudo na memória; nos outros navegadores baixa no fim. |
+| **Categoria** | Cada foto vai para `POST /api/v1/media-itens/edicoes` com `categoriaId` e `dataCaptura`, 2 por vez. Vai para a Central de Mídias e, se a categoria tem álbum e a conta tem `google_fotos`, sobe para o Google Fotos com a data da foto. |
+
+- JPG sai com qualidade 0,92 e com a data no EXIF (`DateTime`, `DateTimeOriginal`, `DateTimeDigitized` e `OffsetTimeOriginal`); a entrada do ZIP também leva a data. PNG continua PNG (mantém transparência); os outros formatos saem em JPG.
+- Foto sem ajuste e com a data de origem sai igual ao arquivo original (mantém qualidade e os dados da câmera).
+- Quando a foto é gerada de novo (com ajuste ou data mudada), só a data vai para o EXIF; câmera, GPS e outros dados não são copiados.
+- Progresso, **Cancelar**, lista de erros e **Tentar as com erro de novo**.
+
+### Edição enviada à Central de Mídias
+
+- `POST /api/v1/media-itens/edicoes` aceita `dataCaptura` (`AAAA-MM-DD HH:MM:SS`, horário de Brasília). Ela vira `data`, `horario`, `data_criacao_arquivo` e `fonte_data: manual`.
+- Edições não são mais juntadas a outra mídia só por parecerem iguais (hash visual): `IngestarMediaDTO::ignorarSemelhancaVisual`. Assim uma foto com filtro não é descartada como duplicada da original. Arquivo idêntico byte a byte continua sendo reconhecido.
+
+### Código
+
+- `EditorImagemLote.tsx`, `components/lote/` (`CabecalhoLote`, `AreaSoltarFotosLote`, `GradeFotosLote`, `CartaoFotoLote`, `VisualizadorFotoLote`, `MenuAplicarAjustesLote`, `ModalExportarLote`).
+- `hooks/useLoteImagens.ts` (fotos, filas de miniaturas, seleção, histórico), `hooks/useExportacaoLote.ts`, `hooks/usePreviaFotoLote.ts`, `hooks/useBitmapDoBlob.ts`, `hooks/usePresetsAjuste.ts`.
+- `utils/loteImagens.ts` (filtro de fotos, miniaturas, arquivo final) e `utils/exifData.ts` (ler e gravar a data no EXIF).
 
 ---
 

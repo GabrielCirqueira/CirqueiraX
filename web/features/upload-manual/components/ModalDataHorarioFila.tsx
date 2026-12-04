@@ -42,14 +42,16 @@ const MODOS: Array<{ id: ModoData; titulo: string; descricao: string }> = [
 
 const ITENS_NA_PREVIA = 8
 
+export type ItemDataHorario = Pick<ArquivoFilaUpload, 'id' | 'nome' | 'dataCaptura'>
+
 interface ModalDataHorarioFilaProps {
   aberto: boolean
-  itens: ArquivoFilaUpload[]
+  itens: ItemDataHorario[]
   onFechar: () => void
   onAplicar: (datas: Record<string, string>) => void
 }
 
-function ordenar(itens: ArquivoFilaUpload[], ordem: OrdemDistribuicao): ArquivoFilaUpload[] {
+function ordenar(itens: ItemDataHorario[], ordem: OrdemDistribuicao): ItemDataHorario[] {
   if (ordem === 'fila') return itens
   return [...itens].sort((a, b) =>
     ordem === 'nome'
@@ -76,7 +78,7 @@ export const ModalDataHorarioFila = memo(function ModalDataHorarioFila({
   const [horasDeslocar, setHorasDeslocar] = useState(-3)
   const [minutosDeslocar, setMinutosDeslocar] = useState(0)
 
-  const resultado = useMemo<Array<{ item: ArquivoFilaUpload; nova: string }>>(() => {
+  const resultado = useMemo<Array<{ item: ItemDataHorario; nova: string }>>(() => {
     if (itens.length === 0) return []
     if (modo === 'mesma') {
       const nova = doInputDataHora(dataHora)

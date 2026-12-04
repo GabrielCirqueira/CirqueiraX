@@ -18,6 +18,7 @@ Arquitetura, estrutura e convenções do frontend React do CirqueiraX.
 | **Axios** | Cliente HTTP com renovação de token |
 | **Recharts 2** | Gráficos do Dashboard |
 | **zod** e **lucide-react** | Validação e ícones |
+| **client-zip** | ZIP gerado em fluxo no navegador (exportação em lote do Editor de Imagem) |
 | **Biome 1.9** | Lint e formatação |
 
 Fontes: Lato e Poppins.

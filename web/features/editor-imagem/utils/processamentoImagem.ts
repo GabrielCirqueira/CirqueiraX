@@ -418,3 +418,55 @@ export function obterAmostraPadrao(): FonteComTamanho {
   }
   return { fonte: amostraPadrao, largura: amostraPadrao.width, altura: amostraPadrao.height }
 }
+
+export interface OpcoesFotoAjustada {
+  ladoMaximo?: number
+  corFundo?: string | null
+  rapido?: boolean
+}
+
+function fonteParaFotoAjustada(
+  fonte: FonteComTamanho,
+  ajustes: AjustesImagem,
+  largura: number,
+  altura: number,
+  rapido: boolean
+): CanvasImageSource {
+  if (rapido) return obterFonteAjustada(fonte, ajustes, true)
+  if (!temAjustesDePixel(ajustes)) return fonte.fonte
+  return processarPixels(fonte.fonte, largura, altura, ajustes)
+}
+
+export function desenharFotoAjustada(
+  fonte: FonteComTamanho,
+  ajustes: AjustesImagem,
+  { ladoMaximo, corFundo = null, rapido = false }: OpcoesFotoAjustada = {}
+): HTMLCanvasElement {
+  const escala = ladoMaximo ? Math.min(1, ladoMaximo / Math.max(fonte.largura, fonte.altura, 1)) : 1
+  const largura = Math.max(1, Math.round(fonte.largura * escala))
+  const altura = Math.max(1, Math.round(fonte.altura * escala))
+  const canvas = criarCanvas(largura, altura)
+  const contexto = canvas.getContext('2d')
+  if (!contexto) return canvas
+
+  const processada = fonteParaFotoAjustada(fonte, ajustes, largura, altura, rapido)
+  const area = { x: 0, y: 0, largura, altura }
+
+  if (corFundo) {
+    contexto.fillStyle = corFundo
+    contexto.fillRect(0, 0, largura, altura)
+  }
+  contexto.imageSmoothingEnabled = true
+  contexto.imageSmoothingQuality = 'high'
+  contexto.globalAlpha = ajustes.opacidade / 100
+  contexto.drawImage(processada, 0, 0, largura, altura)
+  contexto.globalAlpha = 1
+  desenharEfeitosDeArea(contexto, area, ajustes)
+  desenharMoldura(contexto, area, ajustes)
+  return canvas
+}
+
+export function liberarCanvas(canvas: HTMLCanvasElement) {
+  canvas.width = 0
+  canvas.height = 0
+}

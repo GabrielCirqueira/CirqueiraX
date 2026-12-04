@@ -24,6 +24,11 @@ final readonly class SalvarEdicaoImagemDTO
         public ?string $categoriaId = null,
         #[Assert\Length(max: 255, maxMessage: 'O nome da imagem deve ter no máximo 255 caracteres.')]
         public ?string $nomeArquivo = null,
+        #[Assert\Regex(
+            pattern: '/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/',
+            message: 'A data da foto deve estar no formato AAAA-MM-DD HH:MM:SS.'
+        )]
+        public ?string $dataCaptura = null,
     ) {}
 
     public static function fromRequest(Request $request): self
@@ -36,6 +41,7 @@ final readonly class SalvarEdicaoImagemDTO
             mediaItemOrigemUuid: self::textoOuNulo($request->request->get('mediaItemOrigemUuid')),
             categoriaId: self::textoOuNulo($request->request->get('categoriaId')),
             nomeArquivo: self::textoOuNulo($request->request->get('nomeArquivo')),
+            dataCaptura: self::textoOuNulo($request->request->get('dataCaptura')),
         );
     }
 
@@ -57,6 +63,11 @@ final readonly class SalvarEdicaoImagemDTO
     public function nomeArquivo(): ?string
     {
         return $this->nomeArquivo;
+    }
+
+    public function dataCaptura(): ?string
+    {
+        return $this->dataCaptura;
     }
 
     private static function textoOuNulo(mixed $valor): ?string

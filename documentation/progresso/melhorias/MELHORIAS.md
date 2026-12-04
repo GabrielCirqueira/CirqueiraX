@@ -266,3 +266,4 @@
 | M241 | Editor de Vídeo: Aba Estilos com Intensidade, Novos Estilos, Negativo, Moldura, Texto e Equalizador | ✅ Concluído | 03/12/2026 | [ver](MELHORIAS_13.md#melhoria-241--editor-de-vídeo-aba-estilos-com-intensidade-novos-estilos-negativo-moldura-texto-e-equalizador) |
 | M242 | Downloads do YouTube: Runtime JavaScript (Deno) para o yt-dlp | ✅ Concluído | 03/12/2026 | [ver](MELHORIAS_13.md#melhoria-242--downloads-do-youtube-runtime-javascript-deno-para-o-yt-dlp) |
 | M243 | Editor de Imagem: Aba Ajustes com Filtros, Estilos Prontos, Efeitos e Moldura | ✅ Concluído | 04/12/2026 | [ver](MELHORIAS_13.md#melhoria-243--editor-de-imagem-aba-ajustes-com-filtros-estilos-prontos-efeitos-e-moldura) |
+| M244 | Editor de Imagem: Ajustes Salvos e Edição de Várias Fotos com Exportação em ZIP ou para Categoria | ✅ Concluído | 04/12/2026 | [ver](MELHORIAS_13.md#melhoria-244--editor-de-imagem-ajustes-salvos-e-edição-de-várias-fotos-com-exportação-em-zip-ou-para-categoria) |

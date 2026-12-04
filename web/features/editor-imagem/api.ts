@@ -3,9 +3,11 @@ import type { MediaItem } from '@/features/downloads-video/types'
 import type { RespostaApi, RespostaPaginada } from '@/shared/types/api'
 import type {
   PaginaProjetosImagem,
+  PresetAjusteImagem,
   ProjetoEditorImagemDetalhe,
   ProjetoEditorImagemResumo,
   SalvarEdicaoInput,
+  SalvarPresetAjusteInput,
   SalvarProjetoImagemInput,
 } from './types'
 
@@ -14,21 +16,54 @@ export async function salvarEdicaoImagem({
   nomeArquivo,
   categoriaId,
   mediaItemOrigemUuid,
+  dataCaptura,
+  signal,
 }: SalvarEdicaoInput): Promise<MediaItem> {
   const formulario = new FormData()
   formulario.append('arquivo', arquivo, nomeArquivo)
   formulario.append('nomeArquivo', nomeArquivo)
   if (categoriaId) formulario.append('categoriaId', categoriaId)
   if (mediaItemOrigemUuid) formulario.append('mediaItemOrigemUuid', mediaItemOrigemUuid)
+  if (dataCaptura) formulario.append('dataCaptura', dataCaptura)
 
   const { data } = await api.post<RespostaApi<MediaItem>>(
     '/api/v1/media-itens/edicoes',
     formulario,
     {
       headers: { 'Content-Type': 'multipart/form-data' },
+      signal,
     }
   )
   return data.data
+}
+
+const ROTA_PRESETS_AJUSTE = '/api/v1/editor-imagem/presets-ajuste'
+
+export async function listarPresetsAjuste(): Promise<PresetAjusteImagem[]> {
+  const { data } = await api.get<RespostaApi<PresetAjusteImagem[]>>(ROTA_PRESETS_AJUSTE)
+  return data.data
+}
+
+export async function criarPresetAjuste(
+  entrada: SalvarPresetAjusteInput
+): Promise<PresetAjusteImagem> {
+  const { data } = await api.post<RespostaApi<PresetAjusteImagem>>(ROTA_PRESETS_AJUSTE, entrada)
+  return data.data
+}
+
+export async function atualizarPresetAjuste(
+  uuid: string,
+  entrada: SalvarPresetAjusteInput
+): Promise<PresetAjusteImagem> {
+  const { data } = await api.put<RespostaApi<PresetAjusteImagem>>(
+    `${ROTA_PRESETS_AJUSTE}/${uuid}`,
+    entrada
+  )
+  return data.data
+}
+
+export async function apagarPresetAjuste(uuid: string): Promise<void> {
+  await api.delete(`${ROTA_PRESETS_AJUSTE}/${uuid}`)
 }
 
 export async function detalharMidiaParaEdicao(uuid: string): Promise<MediaItem> {
