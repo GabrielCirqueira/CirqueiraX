@@ -1,4 +1,4 @@
-import type { Anotacao, ImagemEditor, MapaRecursosImagem } from '../types'
+import type { AjustesImagem, Anotacao, ImagemEditor, MapaRecursosImagem } from '../types'
 import {
   COR_FUNDO_TELA_PADRAO,
   EXTENSAO_IMAGEM_EXPORTADA,
@@ -47,7 +47,8 @@ export async function gerarImagemEditada(
   imagem: ImagemEditor,
   anotacoes: Anotacao[],
   formato: FormatoExportacao = 'png',
-  recursosImagem?: MapaRecursosImagem
+  recursosImagem?: MapaRecursosImagem,
+  ajustes?: AjustesImagem
 ): Promise<Blob> {
   await aguardarFontes(anotacoes)
   const canvas = document.createElement('canvas')
@@ -58,7 +59,8 @@ export async function gerarImagemEditada(
     anotacoes,
     obterRecorteAtivo(imagem, anotacoes),
     fundo,
-    recursosImagem
+    recursosImagem,
+    ajustes ? { ajustes, rapido: false } : undefined
   )
 
   return converterCanvasParaBlob(canvas, TIPO_POR_FORMATO[formato], QUALIDADE_JPG)
@@ -67,12 +69,21 @@ export async function gerarImagemEditada(
 export async function gerarMiniaturaProjeto(
   imagem: ImagemEditor,
   anotacoes: Anotacao[],
-  recursosImagem?: MapaRecursosImagem
+  recursosImagem?: MapaRecursosImagem,
+  ajustes?: AjustesImagem
 ): Promise<Blob> {
   await aguardarFontes(anotacoes)
   const completo = document.createElement('canvas')
   const recorte = obterRecorteAtivo(imagem, anotacoes)
-  renderizarCena(completo, imagem, anotacoes, recorte, null, recursosImagem)
+  renderizarCena(
+    completo,
+    imagem,
+    anotacoes,
+    recorte,
+    null,
+    recursosImagem,
+    ajustes ? { ajustes, rapido: false } : undefined
+  )
 
   const maiorLado = Math.max(completo.width, completo.height, 1)
   const fator = Math.min(1, LADO_MAXIMO_MINIATURA / maiorLado)

@@ -52,6 +52,31 @@ Formas (botão com seta na barra): retângulo, círculo, triângulo, losango, es
 - Guias magnéticas ao mover (`utils/encaixeAlinhamento.ts`), `Alt` desliga.
 - Camadas podem ser escondidas (`oculta`, não sai na exportação) e bloqueadas (`bloqueada`, sem clique nem movimento).
 
+**Aba Ajustes** (M243): filtros de foto parecidos com os do Editor de Vídeo.
+- **Estilos prontos**: 25 estilos com miniatura gerada da própria imagem. Exemplos: Vívido, Retrato, Paisagem, Comida, Dramático, Cinema, Filme, Pôr do sol, Noir e Negativo.
+  - **Intensidade** de 10% a 100% (passo 5): multiplica os valores do estilo e liga P&B, sépia e negativo a partir de 50%.
+  - `estiloAtivoAtual` reconhece o estilo e a intensidade aplicados; mexer à mão vira "Ajuste personalizado".
+- **Luz**: Exposição, Brilho, Contraste, Realces e Sombras.
+- **Cor**: Saturação, Temperatura, Tonalidade e Matiz.
+- **Detalhes**: Nitidez e Desfoque.
+- **Efeitos**: Vinheta, Desbotar, Granulação, Preto e branco, Sépia e Negativo.
+- **Imagem**: Opacidade (5% a 100%).
+- **Moldura**: espessura de 0 a 20 (`largura × espessura / 200` por lado), 6 cores rápidas ou qualquer cor.
+- Barra fixa no topo do painel com **Segure p/ comparar** (mostra o original enquanto pressionado) e **Restaurar**. Clicar duas vezes no nome de um ajuste zera o valor.
+- Como funciona:
+  - `utils/processamentoImagem.ts` processa os pixels:
+    - tabela por canal com exposição, brilho, contraste, realces/sombras, temperatura e tonalidade;
+    - matriz 3×3 de saturação, matiz e sépia (as mesmas fórmulas do CSS);
+    - no fim, negativo e desbotar.
+  - Nitidez é máscara de nitidez; desfoque reduz e amplia a imagem. Vinheta, granulação e moldura são desenhadas por cima.
+  - Os ajustes de cor e detalhe valem para a foto e para as imagens coladas. Numa tela em branco, valem só para as imagens coladas; vinheta, granulação, opacidade e moldura valem para a tela toda. Setas, formas e textos não mudam.
+  - O resultado fica em cache por imagem (`WeakMap`).
+    - Ao arrastar um controle, a prévia usa uma cópia de até 1280 px.
+    - Ao soltar, a tela mostra essa cópia na hora e troca para a resolução completa 350 ms depois.
+- Os ajustes ficam no histórico junto com as camadas (`EstadoEdicao`), então desfazer e refazer valem para eles.
+  - Saem em copiar, baixar, salvar na Central de Mídias e na miniatura do projeto.
+  - Ficam no projeto salvo (`estadoCena.ajustes`, só quando há algum ajuste). Projetos antigos abrem sem ajustes.
+
 Valores de tamanho ficam relativos a uma imagem de 1200 px (`calcularFatorEscala`). As preferências de cada ferramenta ficam no `localStorage`.
 
 ---

@@ -1,4 +1,5 @@
 import type {
+  AjustesImagem,
   Anotacao,
   AnotacaoArraste,
   AnotacaoImagem,
@@ -21,6 +22,17 @@ import {
   TAMANHO_BLOCO_DESFOQUE,
 } from './constantesEditor'
 import { calcularFatorEscala, normalizarRetangulo } from './geometria'
+import {
+  desenharEfeitosDeArea,
+  desenharMoldura,
+  fonteAjustadaPronta,
+  obterFonteAjustada,
+} from './processamentoImagem'
+
+export interface OpcoesAjusteRender {
+  ajustes: AjustesImagem
+  rapido: boolean
+}
 
 const COR_CONTORNO_CLARO = 'rgba(255, 255, 255, 0.95)'
 const COR_CONTORNO_ESCURO = 'rgba(0, 0, 0, 0.75)'
@@ -437,7 +449,8 @@ function criarCaminhoRetanguloImagem(area: Retangulo, raioCanto: number): Path2D
 function desenharImagemCamada(
   contexto: CanvasRenderingContext2D,
   anotacao: AnotacaoImagem,
-  recursosImagem?: MapaRecursosImagem
+  recursosImagem?: MapaRecursosImagem,
+  opcoesAjuste?: OpcoesAjusteRender
 ) {
   const area = normalizarRetangulo(anotacao.inicio, anotacao.fim)
   if (area.largura < 1 || area.altura < 1) return
@@ -458,7 +471,14 @@ function desenharImagemCamada(
   if (recurso) {
     contexto.imageSmoothingEnabled = true
     contexto.imageSmoothingQuality = 'high'
-    contexto.drawImage(recurso.bitmap, area.x, area.y, area.largura, area.altura)
+    const fonte = opcoesAjuste
+      ? obterFonteAjustada(
+          { fonte: recurso.bitmap, largura: recurso.largura, altura: recurso.altura },
+          opcoesAjuste.ajustes,
+          opcoesAjuste.rapido
+        )
+      : recurso.bitmap
+    contexto.drawImage(fonte, area.x, area.y, area.largura, area.altura)
   } else {
     contexto.fillStyle = 'rgba(148, 163, 184, 0.25)'
     contexto.fillRect(area.x, area.y, area.largura, area.altura)
@@ -481,7 +501,8 @@ export function desenharAnotacao(
   recorte: Retangulo,
   fatorEscala: number,
   fontePixelizacao: CanvasImageSource,
-  recursosImagem?: MapaRecursosImagem
+  recursosImagem?: MapaRecursosImagem,
+  opcoesAjuste?: OpcoesAjusteRender
 ) {
   if (anotacao.tipo === 'recorte') return
   if (anotacao.tipo === 'desfoque') {
@@ -509,7 +530,7 @@ export function desenharAnotacao(
       desenharNumero(contexto, anotacao)
       break
     case 'imagem':
-      desenharImagemCamada(contexto, anotacao, recursosImagem)
+      desenharImagemCamada(contexto, anotacao, recursosImagem, opcoesAjuste)
       break
     default:
       desenharForma(contexto, anotacao)
@@ -542,7 +563,8 @@ export function renderizarCena(
   anotacoes: Anotacao[],
   recorte: Retangulo,
   corFundoExportacao: string | null = null,
-  recursosImagem?: MapaRecursosImagem
+  recursosImagem?: MapaRecursosImagem,
+  opcoesAjuste?: OpcoesAjusteRender
 ) {
   ajustarTamanhoCanvas(canvas, recorte)
   const contexto = prepararContexto(canvas, recorte)
@@ -554,9 +576,49 @@ export function renderizarCena(
   }
 
   const fatorEscala = calcularFatorEscala(imagem)
-  contexto.drawImage(imagem.bitmap, 0, 0)
+  desenharImagemBase(contexto, imagem, opcoesAjuste)
+  if (opcoesAjuste) desenharEfeitosDeArea(contexto, recorte, opcoesAjuste.ajustes)
   for (const anotacao of anotacoes) {
     if (anotacao.oculta) continue
-    desenharAnotacao(contexto, anotacao, recorte, fatorEscala, canvas, recursosImagem)
+    desenharAnotacao(contexto, anotacao, recorte, fatorEscala, canvas, recursosImagem, opcoesAjuste)
   }
+  if (opcoesAjuste) desenharMoldura(contexto, recorte, opcoesAjuste.ajustes)
+}
+
+export function cenaAjustadaPronta(
+  imagem: ImagemEditor,
+  anotacoes: Anotacao[],
+  ajustes: AjustesImagem,
+  recursosImagem?: MapaRecursosImagem
+): boolean {
+  if (!imagem.tela && !fonteAjustadaPronta(imagem.bitmap, ajustes)) return false
+  return anotacoes.every((anotacao) => {
+    if (anotacao.tipo !== 'imagem' || anotacao.oculta) return true
+    const recurso = recursosImagem?.get(anotacao.imagemId)
+    return !recurso || fonteAjustadaPronta(recurso.bitmap, ajustes)
+  })
+}
+
+function desenharImagemBase(
+  contexto: CanvasRenderingContext2D,
+  imagem: ImagemEditor,
+  opcoesAjuste?: OpcoesAjusteRender
+) {
+  if (!opcoesAjuste) {
+    contexto.drawImage(imagem.bitmap, 0, 0)
+    return
+  }
+  const fonte = imagem.tela
+    ? imagem.bitmap
+    : obterFonteAjustada(
+        { fonte: imagem.bitmap, largura: imagem.largura, altura: imagem.altura },
+        opcoesAjuste.ajustes,
+        opcoesAjuste.rapido
+      )
+  contexto.save()
+  contexto.globalAlpha = opcoesAjuste.ajustes.opacidade / 100
+  contexto.imageSmoothingEnabled = true
+  contexto.imageSmoothingQuality = 'high'
+  contexto.drawImage(fonte, 0, 0, imagem.largura, imagem.altura)
+  contexto.restore()
 }

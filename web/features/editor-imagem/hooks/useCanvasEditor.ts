@@ -1,6 +1,7 @@
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react'
 import type {
   AcaoHistorico,
+  AjustesImagem,
   Anotacao,
   GuiaAlinhamento,
   HistoricoAnotacoes,
@@ -8,10 +9,12 @@ import type {
   InteracaoPonteiro,
   RecursoImagemCamada,
 } from '../types'
-import { carregarFontesFaltantes, renderizarCena } from '../utils/desenhoCanvas'
+import { carregarFontesFaltantes, cenaAjustadaPronta, renderizarCena } from '../utils/desenhoCanvas'
 import { renderizarSobreposicao } from '../utils/desenhoSelecao'
 import { escalaDaTela, obterRecorteAtivo } from '../utils/geometria'
 import { HISTORICO_VAZIO, aplicarAcaoHistorico } from '../utils/historicoAnotacoes'
+
+const ESPERA_QUALIDADE_COMPLETA_MS = 350
 
 function substituirAnotacao(anotacoes: Anotacao[], substituta: Anotacao | null): Anotacao[] {
   if (!substituta) return anotacoes
@@ -35,6 +38,8 @@ export function useCanvasEditor(
   const guiasRef = useRef<GuiaAlinhamento[]>([])
   const quadroPendenteRef = useRef<number | null>(null)
   const baseDesatualizadaRef = useRef(false)
+  const ajustesPreviaRef = useRef<AjustesImagem | null>(null)
+  const temporizadorQualidadeRef = useRef<number | null>(null)
 
   const recorte = useMemo(
     () => (imagem ? obterRecorteAtivo(imagem, historico.anotacoes) : null),
@@ -57,7 +62,17 @@ export function useCanvasEditor(
     return idOculto ? anotacoes.filter((anotacao) => anotacao.id !== idOculto) : anotacoes
   }
 
-  function desenharAgora(redesenharBase: boolean) {
+  function agendarQualidadeCompleta() {
+    if (temporizadorQualidadeRef.current !== null) {
+      window.clearTimeout(temporizadorQualidadeRef.current)
+    }
+    temporizadorQualidadeRef.current = window.setTimeout(() => {
+      temporizadorQualidadeRef.current = null
+      if (ajustesPreviaRef.current === null) desenharAgora(true, true)
+    }, ESPERA_QUALIDADE_COMPLETA_MS)
+  }
+
+  function desenharAgora(redesenharBase: boolean, qualidadeCompleta = false) {
     const canvasBase = canvasBaseRef.current
     if (!imagem || !canvasBase) return
     const recorteAtual = obterRecorteAtivo(imagem, historicoRef.current.anotacoes)
@@ -65,7 +80,16 @@ export function useCanvasEditor(
     const recursos = recursosImagemRef.current
 
     if (redesenharBase) {
-      renderizarCena(canvasBase, imagem, visiveis, recorteAtual, null, recursos)
+      const ajustesPrevia = ajustesPreviaRef.current
+      const ajustes = ajustesPrevia ?? historicoRef.current.ajustes
+      const pronta =
+        qualidadeCompleta ||
+        (ajustesPrevia === null && cenaAjustadaPronta(imagem, visiveis, ajustes, recursos))
+      if (!pronta) agendarQualidadeCompleta()
+      renderizarCena(canvasBase, imagem, visiveis, recorteAtual, null, recursos, {
+        ajustes,
+        rapido: !pronta,
+      })
       carregarFontesFaltantes(visiveis, () => agendarDesenho(true))
     }
 
@@ -134,6 +158,18 @@ export function useCanvasEditor(
     agendarDesenho(true)
   }
 
+  function previsualizarAjustes(ajustes: AjustesImagem | null) {
+    ajustesPreviaRef.current = ajustes
+    agendarDesenho(true)
+  }
+
+  function confirmarAjustes(ajustes: AjustesImagem) {
+    ajustesPreviaRef.current = null
+    const antes = historicoRef.current
+    aplicarNoHistorico({ tipo: 'ajustar', ajustes })
+    if (historicoRef.current === antes) desenharAgora(true)
+  }
+
   function definirGuias(guias: GuiaAlinhamento[]) {
     if (guias.length === 0 && guiasRef.current.length === 0) return
     guiasRef.current = guias
@@ -154,10 +190,16 @@ export function useCanvasEditor(
     substitutaRef.current = null
     idOcultoRef.current = null
     guiasRef.current = []
+    ajustesPreviaRef.current = null
   }
 
-  function carregarAnotacoes(anotacoes: Anotacao[]) {
-    const proximo = aplicarAcaoHistorico(HISTORICO_VAZIO, { tipo: 'carregar', anotacoes })
+  function carregarAnotacoes(anotacoes: Anotacao[], ajustes?: AjustesImagem) {
+    ajustesPreviaRef.current = null
+    const proximo = aplicarAcaoHistorico(HISTORICO_VAZIO, {
+      tipo: 'carregar',
+      anotacoes,
+      ajustes,
+    })
     historicoRef.current = proximo
     setHistorico(proximo)
     selecionadaIdRef.current = null
@@ -190,6 +232,8 @@ export function useCanvasEditor(
     selecionar,
     aplicarNoHistorico,
     previsualizar,
+    previsualizarAjustes,
+    confirmarAjustes,
     definirGuias,
     ocultarDuranteEdicao,
     reiniciar,

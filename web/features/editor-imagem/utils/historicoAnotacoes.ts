@@ -1,13 +1,34 @@
-import type { AcaoHistorico, Anotacao, HistoricoAnotacoes } from '../types'
+import type {
+  AcaoHistorico,
+  AjustesImagem,
+  Anotacao,
+  EstadoEdicao,
+  HistoricoAnotacoes,
+} from '../types'
+import { AJUSTES_PADRAO_IMAGEM, ajustesIguais } from './ajustesImagem'
 
 const LIMITE_PASSOS_HISTORICO = 100
 
-export const HISTORICO_VAZIO: HistoricoAnotacoes = { anotacoes: [], passado: [], futuro: [] }
+export const HISTORICO_VAZIO: HistoricoAnotacoes = {
+  anotacoes: [],
+  ajustes: AJUSTES_PADRAO_IMAGEM,
+  passado: [],
+  futuro: [],
+}
 
-function registrar(historico: HistoricoAnotacoes, anotacoes: Anotacao[]): HistoricoAnotacoes {
+function estadoAtual(historico: HistoricoAnotacoes): EstadoEdicao {
+  return { anotacoes: historico.anotacoes, ajustes: historico.ajustes }
+}
+
+function registrar(
+  historico: HistoricoAnotacoes,
+  anotacoes: Anotacao[],
+  ajustes: AjustesImagem = historico.ajustes
+): HistoricoAnotacoes {
   return {
     anotacoes,
-    passado: [...historico.passado, historico.anotacoes].slice(-LIMITE_PASSOS_HISTORICO),
+    ajustes,
+    passado: [...historico.passado, estadoAtual(historico)].slice(-LIMITE_PASSOS_HISTORICO),
     futuro: [],
   }
 }
@@ -76,17 +97,17 @@ export function aplicarAcaoHistorico(
       const anterior = historico.passado.at(-1)
       if (!anterior) return historico
       return {
-        anotacoes: anterior,
+        ...anterior,
         passado: historico.passado.slice(0, -1),
-        futuro: [...historico.futuro, historico.anotacoes],
+        futuro: [...historico.futuro, estadoAtual(historico)],
       }
     }
     case 'refazer': {
       const proximo = historico.futuro.at(-1)
       if (!proximo) return historico
       return {
-        anotacoes: proximo,
-        passado: [...historico.passado, historico.anotacoes],
+        ...proximo,
+        passado: [...historico.passado, estadoAtual(historico)],
         futuro: historico.futuro.slice(0, -1),
       }
     }
@@ -96,7 +117,15 @@ export function aplicarAcaoHistorico(
     case 'reiniciar':
       return HISTORICO_VAZIO
     case 'carregar':
-      return { anotacoes: acao.anotacoes, passado: [], futuro: [] }
+      return {
+        anotacoes: acao.anotacoes,
+        ajustes: acao.ajustes ?? AJUSTES_PADRAO_IMAGEM,
+        passado: [],
+        futuro: [],
+      }
+    case 'ajustar':
+      if (ajustesIguais(historico.ajustes, acao.ajustes)) return historico
+      return registrar(historico, historico.anotacoes, acao.ajustes)
   }
 }
 

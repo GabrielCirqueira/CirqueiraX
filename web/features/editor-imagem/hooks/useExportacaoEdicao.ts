@@ -1,6 +1,6 @@
 import { addToast } from '@/shared/components/ui/toaster'
 import { useState } from 'react'
-import type { Anotacao, ImagemEditor, MapaRecursosImagem } from '../types'
+import type { AjustesImagem, Anotacao, ImagemEditor, MapaRecursosImagem } from '../types'
 import {
   baixarArquivo,
   copiarImagemParaAreaTransferencia,
@@ -19,7 +19,8 @@ export function useExportacaoEdicao() {
   async function copiar(
     imagem: ImagemEditor,
     anotacoes: Anotacao[],
-    recursosImagem?: MapaRecursosImagem
+    recursosImagem?: MapaRecursosImagem,
+    ajustes?: AjustesImagem
   ) {
     if (!isAreaTransferenciaDisponivel()) {
       addToast({
@@ -27,14 +28,14 @@ export function useExportacaoEdicao() {
         description: 'A imagem foi baixada no lugar. Copiar exige HTTPS.',
         color: 'warning',
       })
-      await baixar(imagem, anotacoes, 'png', recursosImagem)
+      await baixar(imagem, anotacoes, 'png', recursosImagem, ajustes)
       return
     }
 
     setCopiando(true)
     try {
       await copiarImagemParaAreaTransferencia(
-        () => gerarImagemEditada(imagem, anotacoes, 'png', recursosImagem),
+        () => gerarImagemEditada(imagem, anotacoes, 'png', recursosImagem, ajustes),
         TIPO_IMAGEM_EXPORTADA
       )
       addToast({
@@ -57,9 +58,10 @@ export function useExportacaoEdicao() {
     imagem: ImagemEditor,
     anotacoes: Anotacao[],
     formato: FormatoExportacao = 'png',
-    recursosImagem?: MapaRecursosImagem
+    recursosImagem?: MapaRecursosImagem,
+    ajustes?: AjustesImagem
   ) {
-    const conteudo = await gerarImagemEditada(imagem, anotacoes, formato, recursosImagem)
+    const conteudo = await gerarImagemEditada(imagem, anotacoes, formato, recursosImagem, ajustes)
     baixarArquivo(conteudo, sugerirNomeArquivo(imagem, formato))
   }
 

@@ -47,3 +47,46 @@
 - **Arquivos**: `devops/php/Dockerfile.prod`, `devops/php/Dockerfile`
 
 ---
+
+### ✅ Melhoria 243 — Editor de Imagem: Aba Ajustes com Filtros, Estilos Prontos, Efeitos e Moldura
+
+- **Status**: Concluído
+- **Data**: 4 de dezembro de 2026
+- **Pedido**: levar para o editor de fotos as melhorias do editor de vídeo: filtros como saturação, brilho, opacidade, contraste e outros.
+- **Solução**:
+  - Nova aba **Ajustes** no painel lateral, com um contador de ajustes ativos.
+  - **Estilos prontos**: 25 estilos com miniaturas geradas da própria imagem. Entre eles, os novos Retrato, Paisagem, Comida e Dramático.
+    - Controle de intensidade de 10% a 100%.
+    - A aba reconhece o estilo aplicado; mexer à mão vira "personalizado".
+  - **Controles**:
+    - Luz: Exposição, Brilho, Contraste, Realces e Sombras.
+    - Cor: Saturação, Temperatura, Tonalidade e Matiz.
+    - Detalhes: Nitidez e Desfoque.
+    - Efeitos: Vinheta, Desbotar, Granulação, P&B, Sépia e Negativo.
+    - Imagem: Opacidade.
+    - Moldura: espessura e cor.
+  - **Segure p/ comparar** e **Restaurar** numa barra fixa no topo do painel. Clicar duas vezes no nome de um ajuste zera o valor.
+  - O processamento de pixels roda no navegador (`utils/processamentoImagem.ts`), com tabelas por canal e matriz de cor, e fica em cache por imagem.
+    - Durante o arraste, a prévia usa uma cópia de até 1280 px.
+    - A resolução completa é calculada logo depois de soltar o controle.
+  - Os ajustes entram no desfazer/refazer, em copiar, baixar, salvar na Central de Mídias, na miniatura do projeto e no projeto salvo (`estadoCena.ajustes`).
+  - Valem para a foto e para as imagens coladas. Setas, formas e textos não mudam.
+- **Validação**:
+  - tsc e Biome sem erros no editor.
+  - Montei o próprio `EditorImagem` isolado num Chromium (Playwright), com uma imagem sintética de 4000 × 3000. Testei:
+    - abrir a imagem e a aba Ajustes;
+    - aplicar o estilo Filme e baixar a intensidade pelo teclado;
+    - Ctrl+Z, negativo e moldura;
+    - segurar "comparar", que mostrou o pixel original exato;
+    - baixar o PNG, que saiu em 4000 × 3000 com todos os efeitos.
+  - Nenhum erro no console.
+  - Salvar e abrir projeto não foi testado: o harness não tem backend.
+- **Arquivos**:
+  - `web/features/editor-imagem/components/PainelAjustesImagem.tsx` (novo)
+  - `web/features/editor-imagem/utils/{ajustesImagem,processamentoImagem}.ts` (novos)
+  - `web/features/editor-imagem/utils/{desenhoCanvas,exportacaoImagem,historicoAnotacoes,projetosImagem}.ts`
+  - `web/features/editor-imagem/hooks/{useCanvasEditor,useEditorImagem,useEditorImagemApi,useExportacaoEdicao}.ts`
+  - `web/features/editor-imagem/{EditorImagem.tsx,types.ts}`
+  - `documentation/funcionalidades/EDITOR_IMAGEM.md`
+
+---

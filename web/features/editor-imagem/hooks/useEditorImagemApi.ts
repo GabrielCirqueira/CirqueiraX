@@ -18,6 +18,7 @@ import {
   salvarProjetoImagem,
 } from '../api'
 import type {
+  AjustesImagem,
   Anotacao,
   ImagemEditor,
   ProjetoEditorImagemDetalhe,
@@ -25,6 +26,7 @@ import type {
   SalvarEdicaoInput,
   SalvarProjetoImagemInput,
 } from '../types'
+import { normalizarAjustesImagem } from '../utils/ajustesImagem'
 import { baixarArquivo } from '../utils/areaTransferencia'
 import {
   criarImagemEditor,
@@ -43,6 +45,7 @@ export interface ProjetoCarregado {
   imagem: ImagemEditor
   anotacoes: Anotacao[]
   recursos: RecursoImagemCamada[]
+  ajustes: AjustesImagem
 }
 
 export function useImagemDaMidia(uuid: string | null) {
@@ -115,7 +118,7 @@ async function montarProjetoCarregado(uuid: string): Promise<ProjetoCarregado> {
   })
 
   const [imagem, recursos] = await Promise.all([promessaImagem, Promise.all(promessasCamadas)])
-  return { projeto, imagem, anotacoes, recursos }
+  return { projeto, imagem, anotacoes, recursos, ajustes: normalizarAjustesImagem(cena.ajustes) }
 }
 
 export function useAbrirProjetoImagem() {

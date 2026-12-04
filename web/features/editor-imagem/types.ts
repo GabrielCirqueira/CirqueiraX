@@ -160,10 +160,57 @@ export interface ImagemPendenteEscolha {
   nome: string
 }
 
-export interface HistoricoAnotacoes {
+export interface AjustesImagem {
+  exposicao: number
+  brilho: number
+  contraste: number
+  realces: number
+  sombras: number
+  saturacao: number
+  temperatura: number
+  tonalidade: number
+  matiz: number
+  nitidez: number
+  desfoque: number
+  vinheta: number
+  desbotar: number
+  granulacao: number
+  pretoEBranco: boolean
+  sepia: boolean
+  inverterCores: boolean
+  opacidade: number
+  molduraEspessura: number
+  molduraCor: string
+}
+
+export type ChaveAjusteNumerico = {
+  [Chave in keyof AjustesImagem]: AjustesImagem[Chave] extends number ? Chave : never
+}[keyof AjustesImagem]
+
+export type ChaveAjusteBooleano = {
+  [Chave in keyof AjustesImagem]: AjustesImagem[Chave] extends boolean ? Chave : never
+}[keyof AjustesImagem]
+
+export interface EstiloAjusteImagem {
+  id: string
+  rotulo: string
+  ajustes: Partial<AjustesImagem>
+}
+
+export interface FonteMiniaturaAjustes {
+  fonte: ImageBitmap
+  largura: number
+  altura: number
+}
+
+export interface EstadoEdicao {
   anotacoes: Anotacao[]
-  passado: Anotacao[][]
-  futuro: Anotacao[][]
+  ajustes: AjustesImagem
+}
+
+export interface HistoricoAnotacoes extends EstadoEdicao {
+  passado: EstadoEdicao[]
+  futuro: EstadoEdicao[]
 }
 
 export type AcaoHistorico =
@@ -178,7 +225,8 @@ export type AcaoHistorico =
   | { tipo: 'refazer' }
   | { tipo: 'limpar' }
   | { tipo: 'reiniciar' }
-  | { tipo: 'carregar'; anotacoes: Anotacao[] }
+  | { tipo: 'carregar'; anotacoes: Anotacao[]; ajustes?: AjustesImagem }
+  | { tipo: 'ajustar'; ajustes: AjustesImagem }
 
 export type FerramentaComPreferencias = Exclude<FerramentaEditor, 'selecionar' | 'recorte'>
 
@@ -284,6 +332,7 @@ export interface EstadoCenaProjeto {
   altura: number
   tela: ConfiguracaoTela | null
   anotacoes: Anotacao[]
+  ajustes?: AjustesImagem
 }
 
 export interface ProjetoEditorImagemResumo {

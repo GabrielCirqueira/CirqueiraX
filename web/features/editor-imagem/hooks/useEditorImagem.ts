@@ -3,6 +3,7 @@ import { useLocalStorageState } from '@/shared/hooks'
 import { CHAVES_STORAGE } from '@/shared/utils/localStorageService'
 import { type MouseEvent, type PointerEvent, useMemo, useRef, useState } from 'react'
 import type {
+  AjustesImagem,
   AlteracaoAnotacao,
   AlvoPainel,
   Anotacao,
@@ -12,6 +13,7 @@ import type {
   EixoAlinhamento,
   EstiloExibido,
   FerramentaEditor,
+  FonteMiniaturaAjustes,
   ImagemEditor,
   NivelEspessura,
   Ponto,
@@ -20,6 +22,7 @@ import type {
   RecursoImagemCamada,
   TextoEmEdicao,
 } from '../types'
+import { AJUSTES_PADRAO_IMAGEM } from '../utils/ajustesImagem'
 import { serializarAnotacao } from '../utils/areaTransferenciaAnotacoes'
 import {
   criarImagemEditor,
@@ -160,6 +163,24 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
   const imagem = imagemLocal ?? imagemDaMidia
   const canvas = useCanvasEditor(imagem, recursosImagemRef)
   const { historico, historicoRef, interacaoRef, recorte } = canvas
+
+  const idPrimeiraCamadaImagem = imagem?.tela
+    ? (historico.anotacoes.find((anotacao) => anotacao.tipo === 'imagem' && !anotacao.oculta)?.id ??
+      null)
+    : null
+  const fonteMiniaturaAjustes = useMemo<FonteMiniaturaAjustes | null>(() => {
+    if (!imagem) return null
+    if (!imagem.tela) {
+      return { fonte: imagem.bitmap, largura: imagem.largura, altura: imagem.altura }
+    }
+    const camada = historicoRef.current.anotacoes.find(
+      (anotacao) => anotacao.id === idPrimeiraCamadaImagem
+    )
+    const recurso =
+      camada?.tipo === 'imagem' ? recursosImagemRef.current.get(camada.imagemId) : undefined
+    if (!recurso) return null
+    return { fonte: recurso.bitmap, largura: recurso.largura, altura: recurso.altura }
+  }, [imagem, idPrimeiraCamadaImagem, historicoRef])
 
   function fator(): number {
     return imagem ? calcularFatorEscala(imagem) : 1
@@ -795,7 +816,8 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
   function carregarProjetoSalvo(
     novaImagem: ImagemEditor,
     anotacoes: Anotacao[],
-    recursos: RecursoImagemCamada[]
+    recursos: RecursoImagemCamada[],
+    ajustes?: AjustesImagem
   ) {
     imagemLocal?.bitmap.close()
     limparRecursosImagem()
@@ -803,7 +825,7 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
       recursosImagemRef.current.set(recurso.id, recurso)
     }
     setTextoEmEdicao(null)
-    canvas.carregarAnotacoes(anotacoes)
+    canvas.carregarAnotacoes(anotacoes, ajustes)
     setImagemLocal(novaImagem)
     setFerramenta('selecionar')
   }
@@ -829,6 +851,22 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
 
   function obterRecursosImagem() {
     return recursosImagemRef.current
+  }
+
+  function obterAjustes(): AjustesImagem {
+    return historicoRef.current.ajustes
+  }
+
+  function previsualizarAjustes(parcial: Partial<AjustesImagem>) {
+    canvas.previsualizarAjustes({ ...historicoRef.current.ajustes, ...parcial })
+  }
+
+  function aplicarAjustes(parcial: Partial<AjustesImagem>) {
+    canvas.confirmarAjustes({ ...historicoRef.current.ajustes, ...parcial })
+  }
+
+  function compararComOriginal(ativo: boolean) {
+    canvas.previsualizarAjustes(ativo ? AJUSTES_PADRAO_IMAGEM : null)
   }
 
   function selecionarFerramenta(proxima: FerramentaEditor) {
@@ -887,6 +925,13 @@ export function useEditorImagem(imagemDaMidia: ImagemEditor | null) {
     atualizarTexto,
     obterAnotacoesConfirmadas,
     obterRecursosImagem,
+    obterAjustes,
+    ajustes: historico.ajustes,
+    previsualizarAjustes,
+    aplicarAjustes,
+    restaurarAjustes: () => canvas.confirmarAjustes(AJUSTES_PADRAO_IMAGEM),
+    compararComOriginal,
+    fonteMiniaturaAjustes,
     carregarArquivoColado: (arquivo: File) =>
       carregarArquivo(arquivo, nomeDoArquivoColado(arquivo)),
     adicionarImagemColadaNaTela: (arquivo: File) =>

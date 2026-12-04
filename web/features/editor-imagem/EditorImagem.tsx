@@ -1,7 +1,14 @@
 import { useCategorias } from '@/features/downloads-video/hooks/useDownloadsVideo'
 import { useMountEffect, useSEO } from '@/shared/hooks'
 import { Box, Button, Flex, Tabs, Text, VStack } from '@chakra-ui/react'
-import { Frame, ImageOff, Layers, MousePointerClick, SlidersHorizontal } from 'lucide-react'
+import {
+  Frame,
+  ImageOff,
+  Layers,
+  MousePointerClick,
+  SlidersHorizontal,
+  SunMedium,
+} from 'lucide-react'
 import { type ChangeEvent, type DragEvent, memo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AreaEdicaoCanvas } from './components/AreaEdicaoCanvas'
@@ -13,6 +20,7 @@ import { ListaCamadas } from './components/ListaCamadas'
 import { ModalEscolhaImagemColada } from './components/ModalEscolhaImagemColada'
 import { ModalHistoricoProjetos } from './components/ModalHistoricoProjetos'
 import { type DadosSalvarEdicao, ModalSalvarEdicao } from './components/ModalSalvarEdicao'
+import { PainelAjustesImagem } from './components/PainelAjustesImagem'
 import { PainelPropriedades } from './components/PainelPropriedades'
 import { PainelTela } from './components/PainelTela'
 import { ZonaColarImagem } from './components/ZonaColarImagem'
@@ -30,6 +38,7 @@ import {
 import { useExportacaoEdicao } from './hooks/useExportacaoEdicao'
 import { useZoomEditor } from './hooks/useZoomEditor'
 import type { AlteracaoAnotacao, Anotacao, ComandoAtalho, ImagemPendenteEscolha } from './types'
+import { contarAjustesAtivos } from './utils/ajustesImagem'
 import { extrairImagemDaTransferencia } from './utils/areaTransferencia'
 import { descreverImagem, prepararPreviaImagemColada } from './utils/carregamentoImagem'
 import {
@@ -51,7 +60,7 @@ const PARAMETRO_MIDIA = 'midia'
 const PARAMETRO_PROJETO = 'projeto'
 const TIPOS_ACEITOS = 'image/png,image/jpeg,image/webp,image/gif'
 
-type AbaPainel = 'estilo' | 'camadas' | 'tela'
+type AbaPainel = 'estilo' | 'ajustes' | 'camadas' | 'tela'
 
 interface ProjetoAtivo {
   uuid: string
@@ -122,7 +131,12 @@ const EditorImagemView = memo(function EditorImagemView() {
   }
 
   function aplicarProjetoCarregado(carregado: ProjetoCarregado) {
-    editor.carregarProjetoSalvo(carregado.imagem, carregado.anotacoes, carregado.recursos)
+    editor.carregarProjetoSalvo(
+      carregado.imagem,
+      carregado.anotacoes,
+      carregado.recursos,
+      carregado.ajustes
+    )
     setProjetoAtual({ uuid: carregado.projeto.uuid, titulo: carregado.projeto.titulo })
     camadasNoServidorRef.current = new Set(carregado.projeto.camadasImagemIds)
     baseNoServidorIdRef.current = carregado.projeto.temImagemBase ? carregado.imagem.id : null
@@ -198,7 +212,12 @@ const EditorImagemView = memo(function EditorImagemView() {
 
   function copiar() {
     if (!imagem) return
-    exportacao.copiar(imagem, editor.obterAnotacoesConfirmadas(), editor.obterRecursosImagem())
+    exportacao.copiar(
+      imagem,
+      editor.obterAnotacoesConfirmadas(),
+      editor.obterRecursosImagem(),
+      editor.obterAjustes()
+    )
   }
 
   function baixar(formato: FormatoExportacao) {
@@ -207,7 +226,8 @@ const EditorImagemView = memo(function EditorImagemView() {
       imagem,
       editor.obterAnotacoesConfirmadas(),
       formato,
-      editor.obterRecursosImagem()
+      editor.obterRecursosImagem(),
+      editor.obterAjustes()
     )
   }
 
@@ -221,8 +241,9 @@ const EditorImagemView = memo(function EditorImagemView() {
     if (!imagem) return
     const anotacoes = editor.obterAnotacoesConfirmadas()
     const recursos = editor.obterRecursosImagem()
-    const miniatura = await gerarMiniaturaProjeto(imagem, anotacoes, recursos)
-    const estadoCena = montarEstadoCena(imagem, anotacoes, titulo)
+    const ajustes = editor.obterAjustes()
+    const miniatura = await gerarMiniaturaProjeto(imagem, anotacoes, recursos, ajustes)
+    const estadoCena = montarEstadoCena(imagem, anotacoes, titulo, ajustes)
     const mesmoProjeto = Boolean(projetoUuidAlvo && projetoUuidAlvo === projetoAtual?.uuid)
     const camadasJaEnviadas = mesmoProjeto ? camadasNoServidorRef.current : new Set<string>()
     const camadasNovas = coletarCamadasNovasParaEnvio(anotacoes, recursos, camadasJaEnviadas)
@@ -263,7 +284,8 @@ const EditorImagemView = memo(function EditorImagemView() {
           imagem,
           editor.obterAnotacoesConfirmadas(),
           'png',
-          editor.obterRecursosImagem()
+          editor.obterRecursosImagem(),
+          editor.obterAjustes()
         )
         await salvarEdicao.mutateAsync({
           arquivo,
@@ -372,6 +394,7 @@ const EditorImagemView = memo(function EditorImagemView() {
   const carregando = editor.carregandoImagem || consultaMidia.isLoading || abrirProjeto.isPending
   const alvo = editor.alvoPainel
   const totalCamadas = editor.historico.anotacoes.filter((item) => item.tipo !== 'recorte').length
+  const totalAjustes = contarAjustesAtivos(editor.ajustes)
   const totalProjetosSalvos = consultaProjetosResumo.data?.total ?? 0
   const salvandoGeral = salvarProjeto.isPending || salvarEdicao.isPending
 
@@ -558,6 +581,22 @@ const EditorImagemView = memo(function EditorImagemView() {
                   <SlidersHorizontal size={14} />
                   Estilo
                 </Tabs.Trigger>
+                <Tabs.Trigger value="ajustes" flex="1" justifyContent="center">
+                  <SunMedium size={14} />
+                  Ajustes
+                  {totalAjustes > 0 && (
+                    <Box
+                      as="span"
+                      px={1.5}
+                      borderRadius="full"
+                      bg="cirqueira.brand.500/15"
+                      fontSize="2xs"
+                      color="cirqueira.brand.400"
+                    >
+                      {totalAjustes}
+                    </Box>
+                  )}
+                </Tabs.Trigger>
                 <Tabs.Trigger value="camadas" flex="1" justifyContent="center">
                   <Layers size={14} />
                   Camadas
@@ -609,6 +648,18 @@ const EditorImagemView = memo(function EditorImagemView() {
                       </Text>
                     </VStack>
                   )}
+                </Tabs.Content>
+                <Tabs.Content value="ajustes" p={4}>
+                  <PainelAjustesImagem
+                    ajustes={editor.ajustes}
+                    fonteMiniatura={editor.fonteMiniaturaAjustes}
+                    modoTela={Boolean(imagem.tela)}
+                    coresRecentes={coresRecentes}
+                    onPrevisualizar={editor.previsualizarAjustes}
+                    onAplicar={editor.aplicarAjustes}
+                    onRestaurar={editor.restaurarAjustes}
+                    onComparar={editor.compararComOriginal}
+                  />
                 </Tabs.Content>
                 <Tabs.Content value="camadas" p={3}>
                   <ListaCamadas

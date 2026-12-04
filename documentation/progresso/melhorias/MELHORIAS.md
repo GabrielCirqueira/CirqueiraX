@@ -265,3 +265,4 @@
 | M240 | Editor de Vídeo: Cores da Exportação Iguais às da Edição (HDR e Contraste) | ✅ Concluído | 03/12/2026 | [ver](MELHORIAS_12.md#melhoria-240--editor-de-vídeo-cores-da-exportação-iguais-às-da-edição-hdr-e-contraste) |
 | M241 | Editor de Vídeo: Aba Estilos com Intensidade, Novos Estilos, Negativo, Moldura, Texto e Equalizador | ✅ Concluído | 03/12/2026 | [ver](MELHORIAS_13.md#melhoria-241--editor-de-vídeo-aba-estilos-com-intensidade-novos-estilos-negativo-moldura-texto-e-equalizador) |
 | M242 | Downloads do YouTube: Runtime JavaScript (Deno) para o yt-dlp | ✅ Concluído | 03/12/2026 | [ver](MELHORIAS_13.md#melhoria-242--downloads-do-youtube-runtime-javascript-deno-para-o-yt-dlp) |
+| M243 | Editor de Imagem: Aba Ajustes com Filtros, Estilos Prontos, Efeitos e Moldura | ✅ Concluído | 04/12/2026 | [ver](MELHORIAS_13.md#melhoria-243--editor-de-imagem-aba-ajustes-com-filtros-estilos-prontos-efeitos-e-moldura) |

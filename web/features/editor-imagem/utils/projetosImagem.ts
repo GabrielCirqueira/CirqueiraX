@@ -1,11 +1,19 @@
-import type { Anotacao, EstadoCenaProjeto, ImagemEditor, MapaRecursosImagem } from '../types'
+import type {
+  AjustesImagem,
+  Anotacao,
+  EstadoCenaProjeto,
+  ImagemEditor,
+  MapaRecursosImagem,
+} from '../types'
+import { temAjustesAtivos } from './ajustesImagem'
 
 const VERSAO_ESTADO_CENA = 1
 
 export function montarEstadoCena(
   imagem: ImagemEditor,
   anotacoes: Anotacao[],
-  titulo: string
+  titulo: string,
+  ajustes: AjustesImagem
 ): EstadoCenaProjeto {
   return {
     versao: VERSAO_ESTADO_CENA,
@@ -14,6 +22,7 @@ export function montarEstadoCena(
     altura: imagem.altura,
     tela: imagem.tela ? { ...imagem.tela } : null,
     anotacoes,
+    ...(temAjustesAtivos(ajustes) ? { ajustes } : {}),
   }
 }
 
