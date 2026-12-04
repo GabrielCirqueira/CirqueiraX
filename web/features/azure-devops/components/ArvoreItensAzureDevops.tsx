@@ -1,5 +1,14 @@
-import { Box, Button, HStack, SegmentGroup, Text, VStack } from '@chakra-ui/react'
-import { ChevronsDownUp, ChevronsUpDown, SearchX } from 'lucide-react'
+import {
+  Box,
+  Button,
+  Checkbox,
+  HStack,
+  IconButton,
+  SegmentGroup,
+  Text,
+  VStack,
+} from '@chakra-ui/react'
+import { ChevronsDownUp, ChevronsUpDown, SearchX, X } from 'lucide-react'
 import { memo } from 'react'
 import type { ItemAzureDevops, LinhaArvoreVisivel, ModoVisualizacao } from '../types'
 import type { FormatoCopia, FormatoExportacao } from '../utils'
@@ -18,6 +27,11 @@ export interface ArvoreItensAzureDevopsProps {
   listaFiltrada: ItemAzureDevops[]
   recolhidos: ReadonlySet<number>
   selecionadoId: number | null
+  marcados: ReadonlySet<number>
+  totalMarcados: number
+  onMarcar: (id: number, comShift: boolean) => void
+  onMarcarTodos: () => void
+  onLimparMarcados: () => void
   onMudarModo: (modo: ModoVisualizacao) => void
   onAlternar: (id: number) => void
   onExpandirTudo: () => void
@@ -28,12 +42,27 @@ export interface ArvoreItensAzureDevopsProps {
   onCopiarItem: (id: number, formato: FormatoCopia) => void
 }
 
+function quantidadeItens(total: number): string {
+  return total === 1 ? '1 item' : `${total} itens`
+}
+
+function estadoMarcarTodos(marcados: number, total: number): boolean | 'indeterminate' {
+  if (marcados === 0) return false
+  if (marcados === total) return true
+  return 'indeterminate'
+}
+
 export const ArvoreItensAzureDevops = memo(function ArvoreItensAzureDevops({
   modo,
   linhas,
   listaFiltrada,
   recolhidos,
   selecionadoId,
+  marcados,
+  totalMarcados,
+  onMarcar,
+  onMarcarTodos,
+  onLimparMarcados,
   onMudarModo,
   onAlternar,
   onExpandirTudo,
@@ -44,6 +73,12 @@ export const ArvoreItensAzureDevops = memo(function ArvoreItensAzureDevops({
   onCopiarItem,
 }: ArvoreItensAzureDevopsProps) {
   const vazio = listaFiltrada.length === 0
+  const marcadosVisiveis = listaFiltrada.filter((item) => marcados.has(item.id)).length
+  const comMarcados = totalMarcados > 0
+  const alvo = comMarcados ? totalMarcados : listaFiltrada.length
+  const rotuloAlvo = comMarcados
+    ? `${quantidadeItens(totalMarcados)} ${totalMarcados === 1 ? 'marcado' : 'marcados'}`
+    : `${quantidadeItens(listaFiltrada.length)} (respeita os filtros)`
 
   return (
     <VStack
@@ -64,7 +99,24 @@ export const ArvoreItensAzureDevops = memo(function ArvoreItensAzureDevops({
         flexWrap="wrap"
         justify="space-between"
       >
-        <HStack gap={2}>
+        <HStack gap={2} flexWrap="wrap">
+          <Checkbox.Root
+            size="sm"
+            colorPalette="blue"
+            ps={1.5}
+            disabled={vazio}
+            checked={estadoMarcarTodos(marcadosVisiveis, listaFiltrada.length)}
+            onCheckedChange={() =>
+              marcadosVisiveis === listaFiltrada.length ? onLimparMarcados() : onMarcarTodos()
+            }
+            title="Marcar todos os itens filtrados"
+          >
+            <Checkbox.HiddenInput />
+            <Checkbox.Control cursor="pointer" />
+            <Checkbox.Label fontSize="xs" color="fg.muted" fontWeight="normal" cursor="pointer">
+              Todos
+            </Checkbox.Label>
+          </Checkbox.Root>
           <SegmentGroup.Root
             size="xs"
             value={modo}
@@ -86,15 +138,40 @@ export const ArvoreItensAzureDevops = memo(function ArvoreItensAzureDevops({
             </>
           )}
         </HStack>
-        <HStack gap={2}>
+        <HStack gap={2} flexWrap="wrap">
+          {comMarcados && (
+            <HStack
+              gap={1}
+              ps={2.5}
+              pe={0.5}
+              borderRadius="full"
+              bg="cirqueira.blue.500/12"
+              color={{ base: 'cirqueira.blue.700', _dark: 'cirqueira.blue.300' }}
+            >
+              <Text fontSize="xs" fontWeight="medium" whiteSpace="nowrap">
+                {totalMarcados} {totalMarcados === 1 ? 'marcado' : 'marcados'}
+              </Text>
+              <IconButton
+                aria-label="Desmarcar todos"
+                title="Desmarcar todos"
+                size="2xs"
+                variant="ghost"
+                borderRadius="full"
+                color="inherit"
+                onClick={onLimparMarcados}
+              >
+                <X size={12} />
+              </IconButton>
+            </HStack>
+          )}
           <MenuCopiarAzureDevops
             variante="botao"
-            rotulo="Copiar tudo"
-            descricao={`${listaFiltrada.length === 1 ? '1 item' : `${listaFiltrada.length} itens`} (respeita os filtros)`}
-            desabilitado={vazio}
+            rotulo={comMarcados ? 'Copiar marcados' : 'Copiar tudo'}
+            descricao={rotuloAlvo}
+            desabilitado={alvo === 0}
             onCopiar={onCopiarTudo}
           />
-          <MenuExportarAzureDevops total={listaFiltrada.length} onExportar={onExportar} />
+          <MenuExportarAzureDevops total={alvo} descricao={rotuloAlvo} onExportar={onExportar} />
         </HStack>
       </HStack>
 
@@ -116,6 +193,8 @@ export const ArvoreItensAzureDevops = memo(function ArvoreItensAzureDevops({
                   recolhido={recolhidos.has(linha.item.id)}
                   correspondeFiltro={linha.correspondeFiltro}
                   selecionado={selecionadoId === linha.item.id}
+                  marcado={marcados.has(linha.item.id)}
+                  onMarcar={onMarcar}
                   onAlternar={onAlternar}
                   onSelecionar={onSelecionar}
                   onCopiar={onCopiarItem}
@@ -131,6 +210,8 @@ export const ArvoreItensAzureDevops = memo(function ArvoreItensAzureDevops({
                   recolhido={false}
                   correspondeFiltro
                   selecionado={selecionadoId === item.id}
+                  marcado={marcados.has(item.id)}
+                  onMarcar={onMarcar}
                   onAlternar={onAlternar}
                   onSelecionar={onSelecionar}
                   onCopiar={onCopiarItem}

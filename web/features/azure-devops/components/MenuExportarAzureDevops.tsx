@@ -5,11 +5,13 @@ import type { FormatoExportacao } from '../utils'
 
 export interface MenuExportarAzureDevopsProps {
   total: number
+  descricao: string
   onExportar: (formato: FormatoExportacao) => void
 }
 
 export const MenuExportarAzureDevops = memo(function MenuExportarAzureDevops({
   total,
+  descricao,
   onExportar,
 }: MenuExportarAzureDevopsProps) {
   return (
@@ -24,7 +26,7 @@ export const MenuExportarAzureDevops = memo(function MenuExportarAzureDevops({
         <Menu.Positioner>
           <Menu.Content minW="240px" p={1.5} borderRadius="lg" bg="bg.panel">
             <Text fontSize="2xs" color="fg.subtle" px={2} py={1}>
-              {total === 1 ? '1 item' : `${total} itens`} (respeita os filtros)
+              {descricao}
             </Text>
             <Menu.Item value="csv" onClick={() => onExportar('csv')}>
               <FileSpreadsheet size={14} />

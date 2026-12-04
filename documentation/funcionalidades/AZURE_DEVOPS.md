@@ -27,12 +27,18 @@ A página **Azure DevOps** (`/azure-devops`) mostra tudo o que está abaixo de u
    - a descrição em texto (para Bug sem descrição, os passos para reproduzir) e os critérios de aceite;
    - os filhos diretos;
    - os botões **Abrir no Azure**, **copiar link**, **copiar #ID e título** e **Copiar com filhos**.
-6. **Exportar** o que está filtrado, em arquivo:
+6. **Exportar** o que está filtrado (ou só os marcados), em arquivo:
    - planilha CSV com `;` e BOM, que abre certo no Excel em português;
    - Markdown organizado por nível;
    - JSON em árvore.
-7. **Copiar**:
-   - **Copiar tudo** (ao lado do Exportar) copia o que está filtrado;
+7. **Marcar itens** (M245): cada linha tem uma caixa de seleção.
+   - Clicar na caixa marca só aquele item (não abre o detalhe). Shift + clique marca o intervalo entre o último clicado e este.
+   - **Todos**, no topo da lista, marca todos os itens que passam pelos filtros; clicar de novo desmarca.
+   - Com itens marcados aparece o selo **N marcados** (o **×** desmarca tudo). **Copiar tudo** vira **Copiar marcados** e o **Exportar** também passa a usar só os marcados.
+   - A hierarquia na cópia continua certa: cada item fica abaixo do ancestral mais próximo que também foi marcado.
+   - Uma nova busca limpa a marcação.
+8. **Copiar**:
+   - **Copiar tudo** (ao lado do Exportar) copia o que está filtrado, ou só os marcados;
    - o ícone discreto em cada linha, que acende quando o mouse passa, copia o item e tudo abaixo dele, sem filtros.
    - Os dois deixam escolher o formato:
      - Markdown;

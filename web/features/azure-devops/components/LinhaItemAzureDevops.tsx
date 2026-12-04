@@ -1,5 +1,5 @@
 import { iniciaisNome } from '@/shared/utils/iniciaisNome'
-import { Avatar, Box, HStack, IconButton, Text } from '@chakra-ui/react'
+import { Avatar, Box, Checkbox, HStack, IconButton, Text } from '@chakra-ui/react'
 import { ChevronRight, Repeat } from 'lucide-react'
 import { memo } from 'react'
 import type { ItemAzureDevops } from '../types'
@@ -18,9 +18,17 @@ export interface LinhaItemAzureDevopsProps {
   recolhido: boolean
   correspondeFiltro: boolean
   selecionado: boolean
+  marcado: boolean
+  onMarcar: (id: number, comShift: boolean) => void
   onAlternar: (id: number) => void
   onSelecionar: (id: number) => void
   onCopiar: (id: number, formato: FormatoCopia) => void
+}
+
+function corFundo(selecionado: boolean, marcado: boolean): string {
+  if (selecionado) return 'cirqueira.blue.500/12'
+  if (marcado) return 'cirqueira.blue.500/6'
+  return 'transparent'
 }
 
 export const LinhaItemAzureDevops = memo(function LinhaItemAzureDevops({
@@ -31,6 +39,8 @@ export const LinhaItemAzureDevops = memo(function LinhaItemAzureDevops({
   recolhido,
   correspondeFiltro,
   selecionado,
+  marcado,
+  onMarcar,
   onAlternar,
   onSelecionar,
   onCopiar,
@@ -45,12 +55,12 @@ export const LinhaItemAzureDevops = memo(function LinhaItemAzureDevops({
       aria-selected={selecionado}
       aria-expanded={podeExpandir ? !recolhido : undefined}
       gap={2}
-      ps={`${recuo + 6}px`}
+      ps="6px"
       pe={2}
       py={1.5}
       borderRadius="8px"
       cursor="pointer"
-      bg={selecionado ? 'cirqueira.blue.500/12' : 'transparent'}
+      bg={corFundo(selecionado, marcado)}
       borderWidth="1px"
       borderColor={selecionado ? 'cirqueira.blue.500/50' : 'transparent'}
       opacity={correspondeFiltro ? 1 : 0.45}
@@ -58,6 +68,25 @@ export const LinhaItemAzureDevops = memo(function LinhaItemAzureDevops({
       transition="background 0.15s, opacity 0.2s"
       onClick={() => onSelecionar(item.id)}
     >
+      <Checkbox.Root
+        size="sm"
+        colorPalette="blue"
+        flexShrink={0}
+        checked={marcado}
+        aria-label={`Marcar #${item.id}`}
+        onMouseDown={(evento) => {
+          if (evento.shiftKey) evento.preventDefault()
+        }}
+        onClick={(evento) => {
+          evento.stopPropagation()
+          evento.preventDefault()
+          onMarcar(item.id, evento.shiftKey)
+        }}
+      >
+        <Checkbox.HiddenInput />
+        <Checkbox.Control cursor="pointer" />
+      </Checkbox.Root>
+      {recuo > 0 && <Box w={`${recuo}px`} flexShrink={0} />}
       {mostrarHierarquia &&
         (podeExpandir ? (
           <IconButton

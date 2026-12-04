@@ -142,3 +142,30 @@
   - `web/features/upload-manual/components/ModalDataHorarioFila.tsx` (aceita qualquer item com id, nome e data)
   - `documentation/funcionalidades/EDITOR_IMAGEM.md`, `documentation/stack/FRONTEND.md`
 
+---
+
+### ✅ Melhoria 245 — Azure DevOps: Marcar Itens e Copiar ou Exportar Só os Marcados
+
+- **Status**: Concluído
+- **Data**: 4 de dezembro de 2026
+- **Pedido**: ter uma caixa de seleção em cada item do Azure DevOps para marcar e copiar só os itens escolhidos.
+- **Solução**:
+  - Caixa de seleção em cada linha, na árvore e na lista, alinhada à esquerda. Marcar não abre o detalhe; clicar no resto da linha continua abrindo.
+  - Shift + clique marca ou desmarca o intervalo entre o último item clicado e o atual, na ordem que aparece na tela.
+  - **Todos** no topo da lista marca tudo o que passa pelos filtros (fica parcial quando só alguns estão marcados).
+  - Com itens marcados: selo **N marcados** com botão para desmarcar, **Copiar tudo** vira **Copiar marcados** e o **Exportar** usa só os marcados. Todos os formatos (Markdown, texto, JSON, tabela, lista curta, CSV) funcionam.
+  - Nova busca ou desconectar limpa a marcação.
+- **Validação**:
+  - tsc e Biome sem erros no módulo.
+  - Página isolada no Chromium (Playwright) com árvore simulada de 6 itens:
+    - marcar #300 e #302 e copiar em lista curta e JSON trouxe só os 2;
+    - Shift + clique de #200 até #201 marcou 200, 300, 301 e 201;
+    - Todos marcou 6 e desmarcou ao clicar de novo;
+    - exportar CSV com 1 marcado gerou 1 linha;
+    - clicar na linha abriu o detalhe sem marcar;
+    - sem erros no console; layout conferido em 390 px.
+- **Arquivos**:
+  - `web/features/azure-devops/AzureDevops.tsx`
+  - `web/features/azure-devops/components/{ArvoreItensAzureDevops,LinhaItemAzureDevops,MenuExportarAzureDevops}.tsx`
+  - `documentation/funcionalidades/AZURE_DEVOPS.md`
+

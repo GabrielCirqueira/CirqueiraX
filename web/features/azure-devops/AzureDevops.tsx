@@ -1,7 +1,7 @@
 import { useLocalStorageState, useSEO } from '@/shared/hooks'
 import { Box, Grid, HStack, Skeleton, Text, VStack } from '@chakra-ui/react'
 import { AlertTriangle } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   ArvoreItensAzureDevops,
   BuscaItemAzureDevops,
@@ -64,6 +64,8 @@ export function Component() {
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_VAZIOS)
   const [recolhidos, setRecolhidos] = useState<ReadonlySet<number>>(new Set())
   const [selecionadoId, setSelecionadoId] = useState<number | null>(null)
+  const [marcados, setMarcados] = useState<ReadonlySet<number>>(new Set())
+  const ultimoMarcadoRef = useRef<number | null>(null)
   const [modo, setModo] = useLocalStorageState<ModoVisualizacao>('azure-devops:modo', 'arvore', {
     valoresPermitidos: MODOS_VISUALIZACAO,
   })
@@ -82,6 +84,11 @@ export function Component() {
   )
   const resumo = useMemo(() => resumirItens(listaFiltrada), [listaFiltrada])
   const selecionado = itens.find((item) => item.id === selecionadoId) ?? null
+  const itensMarcados = useMemo(
+    () => itens.filter((item) => marcados.has(item.id)),
+    [itens, marcados]
+  )
+  const alvoCopia = itensMarcados.length > 0 ? itensMarcados : listaFiltrada
 
   function listaSubarvore(id: number) {
     return listarSubarvore(itens, id)
@@ -97,6 +104,7 @@ export function Component() {
         setFiltros(FILTROS_VAZIOS)
         setRecolhidos(new Set())
         setSelecionadoId(null)
+        limparMarcados()
         setRecentes((anteriores) => registrarBuscaRecente(anteriores, resultado))
       },
     })
@@ -124,12 +132,49 @@ export function Component() {
     })
   }
 
+  function limparMarcados() {
+    setMarcados(new Set())
+    ultimoMarcadoRef.current = null
+  }
+
+  function idsVisiveis(): number[] {
+    if (modo === 'arvore') return linhas.map((linha) => linha.item.id)
+    return listaFiltrada.map((item) => item.id)
+  }
+
+  function idsDoIntervalo(id: number): number[] {
+    const ordem = idsVisiveis()
+    const inicio = ordem.indexOf(ultimoMarcadoRef.current ?? -1)
+    const fim = ordem.indexOf(id)
+    if (inicio < 0 || fim < 0) return [id]
+    return ordem.slice(Math.min(inicio, fim), Math.max(inicio, fim) + 1)
+  }
+
+  function marcar(id: number, comShift: boolean) {
+    const ids = comShift ? idsDoIntervalo(id) : [id]
+    const deveMarcar = !marcados.has(id)
+    setMarcados((anteriores) => {
+      const proximos = new Set(anteriores)
+      for (const valor of ids) {
+        if (deveMarcar) proximos.add(valor)
+        else proximos.delete(valor)
+      }
+      return proximos
+    })
+    ultimoMarcadoRef.current = id
+  }
+
+  function marcarTodos() {
+    setMarcados((anteriores) => new Set([...anteriores, ...listaFiltrada.map((item) => item.id)]))
+  }
+
   function confirmarDesconexao() {
     desconectar.mutate(undefined, {
       onSuccess: () => {
         setModalDesconectarAberto(false)
         setArvore(null)
         setSelecionadoId(null)
+        limparMarcados()
       },
     })
   }
@@ -229,6 +274,11 @@ export function Component() {
                 listaFiltrada={listaFiltrada}
                 recolhidos={recolhidos}
                 selecionadoId={selecionadoId}
+                marcados={marcados}
+                totalMarcados={itensMarcados.length}
+                onMarcar={marcar}
+                onMarcarTodos={marcarTodos}
+                onLimparMarcados={limparMarcados}
                 onMudarModo={setModo}
                 onAlternar={alternarRecolhido}
                 onExpandirTudo={() => setRecolhidos(new Set())}
@@ -236,8 +286,8 @@ export function Component() {
                   setRecolhidos(new Set(idsComFilhos(itens).filter((id) => id !== arvore.raiz)))
                 }
                 onSelecionar={setSelecionadoId}
-                onExportar={(formato) => exportar(listaFiltrada, itens, arvore.raiz, formato)}
-                onCopiarTudo={(formato) => copiarItens(listaFiltrada, itens, formato)}
+                onExportar={(formato) => exportar(alvoCopia, itens, arvore.raiz, formato)}
+                onCopiarTudo={(formato) => copiarItens(alvoCopia, itens, formato)}
                 onCopiarItem={(id, formato) => copiarItens(listaSubarvore(id), itens, formato)}
               />
               {selecionado && (
