@@ -3,7 +3,7 @@ import { Box, Button, Grid, HStack, IconButton, Link, Text, VStack } from '@chak
 import { ChevronRight, Copy, ExternalLink, X } from 'lucide-react'
 import { type ReactNode, memo } from 'react'
 import type { ItemAzureDevops } from '../types'
-import { type FormatoCopia, formatarHoras, formatarPontos } from '../utils'
+import { type FormatoCopia, descricaoCopiaSubarvore, formatarHoras, formatarPontos } from '../utils'
 import { MenuCopiarAzureDevops } from './MenuCopiarAzureDevops'
 import { SeloEstado, SeloTipo, animacaoEntrar } from './PecasAzureDevops'
 
@@ -11,6 +11,7 @@ export interface DetalheItemAzureDevopsProps {
   item: ItemAzureDevops
   caminho: ItemAzureDevops[]
   filhos: ItemAzureDevops[]
+  filtrado: boolean
   onSelecionar: (id: number) => void
   onFechar: () => void
   onCopiar: (texto: string, descricao: string) => void
@@ -56,6 +57,7 @@ export const DetalheItemAzureDevops = memo(function DetalheItemAzureDevops({
   item,
   caminho,
   filhos,
+  filtrado,
   onSelecionar,
   onFechar,
   onCopiar,
@@ -141,11 +143,7 @@ export const DetalheItemAzureDevops = memo(function DetalheItemAzureDevops({
         <MenuCopiarAzureDevops
           variante="botao"
           rotulo={item.totalFilhos > 0 ? 'Copiar com filhos' : 'Copiar item'}
-          descricao={
-            item.totalFilhos > 0
-              ? `#${item.id} e todos os itens abaixo dele`
-              : `#${item.id} com todos os campos`
-          }
+          descricao={descricaoCopiaSubarvore(item, filtrado)}
           onCopiar={onCopiarComFilhos}
         />
       </HStack>

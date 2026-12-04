@@ -83,6 +83,7 @@ export function Component() {
     [itens, filtros, recolhidos]
   )
   const resumo = useMemo(() => resumirItens(listaFiltrada), [listaFiltrada])
+  const filtrado = contarFiltrosAtivos(filtros) > 0
   const selecionado = itens.find((item) => item.id === selecionadoId) ?? null
   const itensMarcados = useMemo(
     () => itens.filter((item) => marcados.has(item.id)),
@@ -91,7 +92,7 @@ export function Component() {
   const alvoCopia = itensMarcados.length > 0 ? itensMarcados : listaFiltrada
 
   function listaSubarvore(id: number) {
-    return listarSubarvore(itens, id)
+    return listarSubarvore(itens, id, filtros)
   }
 
   const conectada = status.data?.conectada === true
@@ -252,7 +253,7 @@ export function Component() {
               resumo={resumo}
               tipos={opcoes.tipos}
               tiposSelecionados={filtros.tipos}
-              filtrado={contarFiltrosAtivos(filtros) > 0}
+              filtrado={filtrado}
               onAlternarTipo={alternarTipo}
             />
 
@@ -276,6 +277,7 @@ export function Component() {
                 selecionadoId={selecionadoId}
                 marcados={marcados}
                 totalMarcados={itensMarcados.length}
+                filtrado={filtrado}
                 onMarcar={marcar}
                 onMarcarTodos={marcarTodos}
                 onLimparMarcados={limparMarcados}
@@ -296,6 +298,7 @@ export function Component() {
                     item={selecionado}
                     caminho={montarCaminho(itens, selecionado.id)}
                     filhos={listarFilhos(itens, selecionado.id)}
+                    filtrado={filtrado}
                     onSelecionar={setSelecionadoId}
                     onFechar={() => setSelecionadoId(null)}
                     onCopiar={copiar}

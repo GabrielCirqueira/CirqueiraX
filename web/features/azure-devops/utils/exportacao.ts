@@ -350,6 +350,12 @@ export function gerarConteudoCopia(
   return gerarListaLinks(itens, todos)
 }
 
+export function descricaoCopiaSubarvore(item: ItemAzureDevops, filtrado: boolean): string {
+  if (item.totalFilhos === 0) return `#${item.id} com todos os campos`
+  if (filtrado) return `#${item.id} e os itens abaixo dele que passam pelos filtros`
+  return `#${item.id} e todos os itens abaixo dele`
+}
+
 export function rotuloFormatoCopia(formato: FormatoCopia): string {
   return OPCOES_FORMATO_COPIA.find((opcao) => opcao.formato === formato)?.rotulo ?? formato
 }

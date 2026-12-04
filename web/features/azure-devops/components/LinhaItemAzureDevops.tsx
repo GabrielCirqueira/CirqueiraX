@@ -3,7 +3,7 @@ import { Avatar, Box, Checkbox, HStack, IconButton, Text } from '@chakra-ui/reac
 import { ChevronRight, Repeat } from 'lucide-react'
 import { memo } from 'react'
 import type { ItemAzureDevops } from '../types'
-import { type FormatoCopia, categoriaDoEstado } from '../utils'
+import { type FormatoCopia, categoriaDoEstado, descricaoCopiaSubarvore } from '../utils'
 import { MenuCopiarAzureDevops } from './MenuCopiarAzureDevops'
 import { SeloEstado, SeloTipo } from './PecasAzureDevops'
 
@@ -19,6 +19,7 @@ export interface LinhaItemAzureDevopsProps {
   correspondeFiltro: boolean
   selecionado: boolean
   marcado: boolean
+  filtrado: boolean
   onMarcar: (id: number, comShift: boolean) => void
   onAlternar: (id: number) => void
   onSelecionar: (id: number) => void
@@ -40,6 +41,7 @@ export const LinhaItemAzureDevops = memo(function LinhaItemAzureDevops({
   correspondeFiltro,
   selecionado,
   marcado,
+  filtrado,
   onMarcar,
   onAlternar,
   onSelecionar,
@@ -152,11 +154,7 @@ export const LinhaItemAzureDevops = memo(function LinhaItemAzureDevops({
       <MenuCopiarAzureDevops
         variante="icone"
         rotulo={item.totalFilhos > 0 ? `Copiar #${item.id} e tudo abaixo` : `Copiar #${item.id}`}
-        descricao={
-          item.totalFilhos > 0
-            ? `#${item.id} e todos os itens abaixo dele`
-            : `#${item.id} com todos os campos`
-        }
+        descricao={descricaoCopiaSubarvore(item, filtrado)}
         onCopiar={(formato) => onCopiar(item.id, formato)}
       />
       <Avatar.Root

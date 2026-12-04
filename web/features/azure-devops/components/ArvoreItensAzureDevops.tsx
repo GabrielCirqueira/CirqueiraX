@@ -29,6 +29,7 @@ export interface ArvoreItensAzureDevopsProps {
   selecionadoId: number | null
   marcados: ReadonlySet<number>
   totalMarcados: number
+  filtrado: boolean
   onMarcar: (id: number, comShift: boolean) => void
   onMarcarTodos: () => void
   onLimparMarcados: () => void
@@ -60,6 +61,7 @@ export const ArvoreItensAzureDevops = memo(function ArvoreItensAzureDevops({
   selecionadoId,
   marcados,
   totalMarcados,
+  filtrado,
   onMarcar,
   onMarcarTodos,
   onLimparMarcados,
@@ -194,6 +196,7 @@ export const ArvoreItensAzureDevops = memo(function ArvoreItensAzureDevops({
                   correspondeFiltro={linha.correspondeFiltro}
                   selecionado={selecionadoId === linha.item.id}
                   marcado={marcados.has(linha.item.id)}
+                  filtrado={filtrado}
                   onMarcar={onMarcar}
                   onAlternar={onAlternar}
                   onSelecionar={onSelecionar}
@@ -211,6 +214,7 @@ export const ArvoreItensAzureDevops = memo(function ArvoreItensAzureDevops({
                   correspondeFiltro
                   selecionado={selecionadoId === item.id}
                   marcado={marcados.has(item.id)}
+                  filtrado={filtrado}
                   onMarcar={onMarcar}
                   onAlternar={onAlternar}
                   onSelecionar={onSelecionar}

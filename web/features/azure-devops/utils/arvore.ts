@@ -189,14 +189,22 @@ export function rotuloSprint(valor: string): string {
   return valor === SEM_SPRINT ? 'Sem sprint' : valor
 }
 
-export function listarSubarvore(itens: ItemAzureDevops[], id: number): ItemAzureDevops[] {
+/**
+ * O item escolhido e tudo abaixo dele. Com filtros, os descendentes que não batem ficam de fora;
+ * o próprio item entra sempre, porque foi ele que a pessoa escolheu copiar.
+ */
+export function listarSubarvore(
+  itens: ItemAzureDevops[],
+  id: number,
+  filtros: FiltrosAzureDevops = FILTROS_VAZIOS
+): ItemAzureDevops[] {
   const inicio = itens.findIndex((item) => item.id === id)
   const raiz = itens[inicio]
   if (!raiz) return []
   const subarvore = [raiz]
   for (const item of itens.slice(inicio + 1)) {
     if (item.nivel <= raiz.nivel) break
-    subarvore.push(item)
+    if (itemCorrespondeFiltros(item, filtros)) subarvore.push(item)
   }
   return subarvore
 }

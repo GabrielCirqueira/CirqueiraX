@@ -169,3 +169,28 @@
   - `web/features/azure-devops/components/{ArvoreItensAzureDevops,LinhaItemAzureDevops,MenuExportarAzureDevops}.tsx`
   - `documentation/funcionalidades/AZURE_DEVOPS.md`
 
+---
+
+### ✅ Melhoria 246 — Azure DevOps: Copiar Item com Filhos Respeita os Filtros
+
+- **Status**: Concluído
+- **Data**: 4 de dezembro de 2026
+- **Pedido**: ao copiar um item e tudo abaixo dele com filtro ativo (ex.: só Tasks em Done), vinham também os itens de outros estados.
+- **Causa**: o ícone de copiar da linha e o **Copiar com filhos** do detalhe usavam `listarSubarvore`, que pegava a subárvore inteira e ignorava os filtros de propósito.
+- **Solução**:
+  - `listarSubarvore` recebe os filtros: entram o item escolhido e só os descendentes que passam por todos os filtros (tipo, estado, pessoa, sprint, tag, texto, esconder concluídos).
+  - A hierarquia da cópia continua certa: cada item fica abaixo do ancestral mais próximo que entrou.
+  - Com filtro ativo, o menu de cópia diz "e os itens abaixo dele que passam pelos filtros". Sem filtro, continua copiando tudo abaixo.
+- **Validação**:
+  - tsc e Biome sem erros no módulo.
+  - Página isolada no Chromium com árvore simulada (2 itens Done, 4 New):
+    - filtro Done + copiar #200 pela linha trouxe #200 e #300, sem #301;
+    - **Copiar com filhos** do #100 no detalhe trouxe #100, #300 e #302;
+    - sem filtro, a cópia do #200 voltou a trazer #301;
+    - os testes de marcação da M245 continuaram passando; sem erros no console.
+- **Arquivos**:
+  - `web/features/azure-devops/AzureDevops.tsx`
+  - `web/features/azure-devops/utils/{arvore,exportacao}.ts`
+  - `web/features/azure-devops/components/{ArvoreItensAzureDevops,LinhaItemAzureDevops,DetalheItemAzureDevops}.tsx`
+  - `documentation/funcionalidades/AZURE_DEVOPS.md`
+

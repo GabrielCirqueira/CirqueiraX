@@ -39,7 +39,7 @@ A página **Azure DevOps** (`/azure-devops`) mostra tudo o que está abaixo de u
    - Uma nova busca limpa a marcação.
 8. **Copiar**:
    - **Copiar tudo** (ao lado do Exportar) copia o que está filtrado, ou só os marcados;
-   - o ícone discreto em cada linha, que acende quando o mouse passa, copia o item e tudo abaixo dele, sem filtros.
+   - o ícone discreto em cada linha, que acende quando o mouse passa, e o **Copiar com filhos** do detalhe copiam o item e tudo abaixo dele. Com filtro ativo, só entram os itens abaixo que passam pelos filtros (o próprio item entra sempre), e o menu avisa isso (M246).
    - Os dois deixam escolher o formato:
      - Markdown;
      - texto simples (para Teams, WhatsApp ou e-mail);
