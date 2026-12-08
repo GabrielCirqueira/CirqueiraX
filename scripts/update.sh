@@ -9,11 +9,10 @@
 #
 # O que faz:
 #   1. Puxa o código atualizado (git pull)
-#   2. Rebuilda o React apenas se arquivos do frontend mudaram
-#   3. Rebuilda a imagem Docker apenas se dependências ou Dockerfile mudaram
-#      (caso contrário, recria o container com a imagem atual — muito mais rápido)
-#   4. Recria o container Symfony com rollback automático em caso de falha
-#   5. Remove imagens não utilizadas
+#   2. Rebuilda a imagem Docker (código e React vão dentro dela; o que não mudou
+#      sai do cache)
+#   3. Recria o container Symfony com rollback automático em caso de falha
+#   4. Remove imagens não utilizadas
 
 set -euo pipefail
 
@@ -78,7 +77,7 @@ PREVIOUS_IMAGE=$(docker inspect "$APP_CONTAINER" --format='{{.Config.Image}}' 2>
 # ═══════════════════════════════════════════════════════════════
 # PASSO 1 — Atualizar código
 # ═══════════════════════════════════════════════════════════════
-log "── [1/4] Atualizando código ──"
+log "── [1/3] Atualizando código ──"
 
 BEFORE_HASH=$(git rev-parse HEAD)
 CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
@@ -98,66 +97,22 @@ fi
 ok "$(git log --oneline -1)"
 
 # ═══════════════════════════════════════════════════════════════
-# PASSO 2 — Rebuild do React (se frontend mudou)
+# PASSO 2 — Imagem Docker (o React é compilado dentro dela)
 # ═══════════════════════════════════════════════════════════════
-log "── [2/4] Frontend ──"
+log "── [2/3] Imagem Docker ──"
 
-FRONTEND_CHANGED=$(git diff "$BEFORE_HASH" "$AFTER_HASH" --name-only 2>/dev/null \
-  | grep -E "^web/|^assets/|package(-lock)?\.json|tsconfig|vite\.config|tailwind|postcss|biome" || true)
+for variavel in VITE_API_URL VITE_API_BASE_URL; do
+  valor=$(grep "^$variavel=" "$PROJECT_ROOT/.env" | cut -d= -f2- | xargs 2>/dev/null || true)
+  export "$variavel=$valor"
+done
 
-if [[ -n "$FRONTEND_CHANGED" ]] || [[ "$BEFORE_HASH" == "$AFTER_HASH" ]]; then
-  if [[ -n "$FRONTEND_CHANGED" ]]; then
-    info "Arquivos de frontend alterados — rebuild React..."
-    log "  Arquivos: $(echo "$FRONTEND_CHANGED" | tr '\n' ' ')"
-  else
-    info "Forçando rebuild do React (sem mudanças detectadas no git)..."
-  fi
-
-  # Lê variável de ambiente para o build
-  VITE_API_BASE_URL_VAL=""
-  if grep -q "^VITE_API_BASE_URL=" "$PROJECT_ROOT/.env"; then
-    VITE_API_BASE_URL_VAL=$(grep "^VITE_API_BASE_URL=" "$PROJECT_ROOT/.env" | cut -d= -f2 | xargs)
-  fi
-
-  info "Buildando assets via container node:20 (sem npm no host)..."
-  docker run --rm \
-    -v "$PROJECT_ROOT":/app \
-    -w /app \
-    -e VITE_API_BASE_URL="$VITE_API_BASE_URL_VAL" \
-    -e CI=true \
-    -e HUSKY=0 \
-    node:20 \
-    sh -c "HUSKY=0 npm ci --prefer-offline 2>/dev/null || HUSKY=0 npm ci && NODE_ENV=production npm run build"
-  ok "Assets do React atualizados em public/build/"
-else
-  ok "Nenhum arquivo de frontend alterado — build React pulado."
-fi
+$COMPOSE build symfony
+ok "Imagem Docker atualizada"
 
 # ═══════════════════════════════════════════════════════════════
-# PASSO 3 — Rebuild Docker (apenas se necessário)
+# PASSO 3 — Recriar container Symfony
 # ═══════════════════════════════════════════════════════════════
-log "── [3/4] Imagem Docker ──"
-
-DEPS_CHANGED=$(git diff "$BEFORE_HASH" "$AFTER_HASH" --name-only 2>/dev/null \
-  | grep -E "composer\.(json|lock)|Dockerfile|devops/php|devops/docker-compose" || true)
-
-if [[ -n "$DEPS_CHANGED" ]] || [[ "$BEFORE_HASH" == "$AFTER_HASH" ]]; then
-  if [[ -n "$DEPS_CHANGED" ]]; then
-    info "Dependências PHP ou Dockerfile alterados — rebuild da imagem com cache..."
-    log "  Arquivos: $(echo "$DEPS_CHANGED" | tr '\n' ' ')"
-  else
-    info "Forçando rebuild da imagem (sem mudanças detectadas no git)..."
-  fi
-  $COMPOSE build symfony
-  ok "Imagem Docker atualizada"
-else
-  ok "Dependências PHP inalteradas — reutilizando imagem atual (sem rebuild)."
-fi
-
-# ═══════════════════════════════════════════════════════════════
-# PASSO 4 — Recriar container Symfony
-# ═══════════════════════════════════════════════════════════════
-log "── [4/4] Reiniciando container Symfony ──"
+log "── [3/3] Reiniciando container Symfony ──"
 
 $COMPOSE up -d --force-recreate symfony
 
@@ -192,6 +147,7 @@ if [[ "$HEALTHY" != "true" ]]; then
 fi
 
 ok "Container Symfony saudável"
+log "Tempo total do update: $((SECONDS / 60))min $((SECONDS % 60))s"
 
 # ─── Limpeza ──────────────────────────────────────────────────────────────────
 docker image prune -f --filter "until=24h" 2>/dev/null || true

@@ -789,3 +789,15 @@ Documentação principal usada como referência ao longo do tutorial:
 * Symfony deploy + env vars + permissions: [https://symfony.com/doc/current/](https://symfony.com/doc/current/)
 * GitHub Actions secrets: [https://docs.github.com/en/actions/security-guides/using-secrets-in-github-actions](https://docs.github.com/en/actions/security-guides/using-secrets-in-github-actions)
 * appleboy ssh-action: [https://github.com/appleboy/ssh-action](https://github.com/appleboy/ssh-action)
+
+---
+
+## Deploy deste projeto (CirqueiraX)
+
+Atualização em produção: `bash scripts/update.sh main` (ou `make update-prod`). Três passos: `git pull`, build da imagem e recriação do container.
+
+- O código e o React vão **dentro** da imagem. Não há build de frontend no host.
+- O contexto do build é filtrado por `devops/php/Dockerfile.prod.dockerignore`. O Docker só lê esse arquivo pelo nome dele; um `.dockerignore` em outra pasta é ignorado.
+- `.env` e `config/jwt` não entram na imagem. O container recebe as variáveis pelo `env_file`, e o `bootstrap.sh` cria um `.env` mínimo.
+- `VITE_API_URL` e `VITE_API_BASE_URL` são passadas como argumentos do build pelo script.
+- Se o deploy demorar, veja `/var/log/deploys/`: linhas `CACHED` indicam camadas reaproveitadas. Sem cache (imagem base do PHP atualizada ou `docker builder prune`), as extensões do PHP, o whisper.cpp e as vozes são refeitos e o build leva vários minutos a mais.

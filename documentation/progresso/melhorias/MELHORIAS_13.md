@@ -232,3 +232,23 @@
   - Não testado: applet num Cinnamon de verdade, XFCE, Waybar, Polybar, players reais, systemd de usuário e a tradução pela rota nova.
 - **Documentação**: `funcionalidades/LETRA_PAINEL.md`, `planos/LETRA_BARRA_TAREFAS.md`.
 
+---
+
+### ✅ Melhoria 249 — Deploy de Produção Mais Rápido e Sem Segredos na Imagem
+
+- **Status**: Concluído
+- **Data**: 8 de dezembro de 2026
+- **Pedido**: o deploy estava levando muito tempo; achar o motivo e melhorar o processo.
+- **Causas** (deploy medido: 18 min):
+  - o React era compilado no host (~170 s) e de novo dentro da imagem;
+  - o `.dockerignore` ficava em `.tooling/docker/`, onde o Docker não o lê: o contexto tinha 661 MB, com `node_modules`, `.git`, `var/`, `.env` e chaves JWT indo para a imagem;
+  - as extensões do PHP eram compiladas duas vezes;
+  - o cache de build é apagado toda terça pelo cron `docker builder prune`.
+- **Solução**:
+  - `devops/php/Dockerfile.prod.dockerignore`; estágio `php-base` compartilhado; `composer dump-autoload --no-dev`;
+  - `update.sh` e `deploy.sh` sem build no host; o `update.sh` sempre reconstrói a imagem (antes, um pull só de código podia reaproveitar a imagem antiga) e mostra o tempo total;
+  - `deploy.sh` sem `--no-cache`; healthcheck com `start_interval`.
+- **Validação**: imagem nova subiu com o bootstrap real e MySQL temporário, sem `.env` dentro (site, health, login, rotas, instalador). Imagem de 3,03 GB para 2,07 GB.
+- **Observação**: a migration `Version20261110151341` falha num banco vazio (instalação do zero). Já existia e não foi alterada.
+- **Arquivos**: `devops/php/{Dockerfile.prod,Dockerfile.prod.dockerignore}`, `devops/docker-compose.prod.yaml`, `scripts/{update,deploy}.sh`, `documentation/ops/DEPLOY.md`.
+

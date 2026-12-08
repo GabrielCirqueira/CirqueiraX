@@ -1,0 +1,23 @@
+# Contexto de build da imagem de produção. O Docker só lê este arquivo porque ele
+# tem o mesmo nome do Dockerfile com o sufixo .dockerignore.
+.git
+.claude
+.husky/_
+
+node_modules
+vendor
+var
+public/build
+
+# Segredos: o container recebe as variáveis pelo env_file do compose
+.env
+.env.*
+config/jwt
+
+documentation
+README.md
+
+**/__pycache__
+**/*.log
+*.tsbuildinfo
+.php-cs-fixer.cache

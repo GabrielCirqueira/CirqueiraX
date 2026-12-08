@@ -364,38 +364,16 @@ ENV
 fi
 
 # ═══════════════════════════════════════════════════════════════
-# PASSO 5 — Build dos assets do React (via container Docker)
+# PASSO 5 — Variáveis do build do React (compilado dentro da imagem)
 # ═══════════════════════════════════════════════════════════════
-if is_step_done "5" && [[ -d "$PROJECT_ROOT/public/build" ]] && [[ -n "$(ls -A "$PROJECT_ROOT/public/build" 2>/dev/null)" ]]; then
-  step "5/9 — Build React (Restaurado)"
-  ok "Assets já buildados em public/build/"
-else
-  step "5/9 — Buildando assets do React (container node:20 — sem npm no host)"
+step "5/9 — Variáveis do build do React"
 
-  VITE_API_URL_VAL=$(grep "^VITE_API_URL=" "$ENV_FILE" | cut -d= -f2 | xargs 2>/dev/null || echo "https://$DEPLOY_DOMAIN")
-  info "VITE_API_URL=$VITE_API_URL_VAL"
+for variavel in VITE_API_URL VITE_API_BASE_URL; do
+  valor=$(grep "^$variavel=" "$ENV_FILE" | cut -d= -f2- | xargs 2>/dev/null || echo "https://$DEPLOY_DOMAIN")
+  export "$variavel=$valor"
+done
 
-  info "Baixando imagem node:20..."
-  retry_cmd docker pull node:20 --quiet
-
-  info "Executando npm ci && npm run build dentro do container..."
-  docker run --rm \
-    -v "$PROJECT_ROOT":/app \
-    -w /app \
-    -e VITE_API_URL="$VITE_API_URL_VAL" \
-    -e VITE_API_BASE_URL="$VITE_API_URL_VAL" \
-    -e CI=true \
-    -e HUSKY=0 \
-    node:20 \
-    sh -c "HUSKY=0 npm ci && NODE_ENV=production npm run build" \
-    || die "Build do React falhou. Verifique os logs acima."
-
-  [[ -d "$PROJECT_ROOT/public/build" ]] \
-    || die "public/build não foi gerado após o build. Verifique o vite.config.js."
-
-  ok "Assets gerados em public/build/"
-  mark_step "5"
-fi
+ok "O React será compilado junto com a imagem."
 
 # ═══════════════════════════════════════════════════════════════
 # PASSO 6 — Build da imagem Docker de produção
@@ -413,7 +391,7 @@ else
   done
 
   info "Buildando imagem PHP de produção (pode demorar na primeira vez)..."
-  retry_cmd $COMPOSE build --no-cache symfony
+  retry_cmd $COMPOSE build symfony
 
   ok "Imagem de produção construída"
   mark_step "6"
