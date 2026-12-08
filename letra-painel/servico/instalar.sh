@@ -133,15 +133,13 @@ AMBIENTE="$(printf '%s %s' "${XDG_CURRENT_DESKTOP:-}" "${DESKTOP_SESSION:-}" | t
 passo 5 "Barra de tarefas"
 case "$AMBIENTE" in
   *cinnamon*)
-    mkdir -p "$BASE/cinnamon/applets" "$CONFIG/cirqueirax"
+    mkdir -p "$BASE/cinnamon/applets"
     rm -rf "${BASE:?}/cinnamon/applets/$APPLET"
     cp -R "$DESTINO/app/adaptadores/cinnamon/$APPLET" "$BASE/cinnamon/applets/$APPLET"
     certo "Applet instalado"
-    MARCA="$CONFIG/cirqueirax/letra-painel.posicionado"
-    if [ -f "$MARCA" ] && gsettings get org.cinnamon enabled-applets 2>/dev/null | grep -q "$APPLET"; then
-      nota "Mantive a posição atual. Para mover: cirqueirax-letra posicao esquerda|centro|direita"
+    if gsettings get org.cinnamon enabled-applets 2>/dev/null | grep -q "$APPLET"; then
+      nota "Já está no painel. Para mover: cirqueirax-letra posicao esquerda|centro|direita"
     elif "$BINARIO" posicao "$POSICAO" >/dev/null 2>&1; then
-      : > "$MARCA"
       certo "Colocado à $POSICAO do painel"
     else
       atencao "Adicione pelo painel: botão direito > Applets > Letra na barra > +"

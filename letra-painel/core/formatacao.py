@@ -1,85 +1,118 @@
 from __future__ import annotations
 
+import html
+
 RETICENCIAS = "…"
-SEPARADOR_LETREIRO = "   •   "
-SEPARADOR_JUNTO = "  ·  "
-PAUSA_LETREIRO_PASSOS = 6
+SEPARADOR = " › "
+VERDE = "#3ecf8e"
+VERDE_PAUSADO = "#5e8f77"
+APAGADO = "#8d8ca2"
+SEPARADOR_COR = "#6d6c80"
+LARANJA = "#f0a35b"
+CARACTERES = {"compacta": 28, "normal": 38, "larga": 46}
+MINIMO_PROXIMA = 8
+ERROS = {"token": "token recusado", "rede": "sem conexão", "servidor": "erro no servidor"}
+NOMES_IDIOMA = {"en": "EN", "pt": "PT", "misto": "EN/PT"}
 
 
 def cortar(texto: str, largura: int) -> str:
     if len(texto) <= largura:
         return texto
-    return texto[: max(1, largura - 1)].rstrip() + RETICENCIAS
+    return texto[: max(0, largura - 1)].rstrip() + RETICENCIAS
 
 
-def letreiro(texto: str, largura: int, passo: int) -> str:
-    if len(texto) <= largura:
-        return texto
-    ciclo = texto + SEPARADOR_LETREIRO
-    deslocamento = max(0, passo - PAUSA_LETREIRO_PASSOS) % len(ciclo)
-    return (ciclo * 2)[deslocamento : deslocamento + largura]
+def corte_da_pintura(texto: str, fracao: float) -> int:
+    if fracao <= 0:
+        return 0
+    espaco = texto.find(" ", round(min(1.0, fracao) * len(texto)))
+    return len(texto) if espaco < 0 else espaco
 
 
-def duas_linhas(texto: str, largura: int) -> str:
-    if len(texto) <= largura:
-        return texto
-    corte = texto.rfind(" ", 0, largura + 1)
-    corte = corte if corte > 0 else largura
-    return f"{texto[:corte].rstrip()}\n{cortar(texto[corte:].lstrip(), largura)}"
+def fracao_cantada(estado: dict) -> float:
+    linha = estado.get("linha")
+    if not linha:
+        return 0.0
+    opcoes = estado["opcoes"]
+    alvo = estado["posicaoMs"] + opcoes["antecipacaoMs"] + estado["ajusteMs"]
+    return max(0.0, min(1.0, (alvo - linha["inicioMs"]) / max(1, linha["fimMs"] - linha["inicioMs"])))
 
 
-def ajustar(texto: str, preferencias: dict, passo: int) -> str:
-    largura = int(preferencias["largura"])
-    modo = preferencias["textoLongo"]
-    if "\n" in texto:
-        return "\n".join(cortar(parte, largura) for parte in texto.split("\n"))
-    if modo == "letreiro":
-        return letreiro(texto, largura, passo)
-    if modo == "duasLinhas":
-        return duas_linhas(texto, largura)
-    return cortar(texto, largura)
-
-
-def pronuncia_da_linha(linha: dict, preferencias: dict) -> str:
-    if linha.get("idioma") != "en" and preferencias["outrosIdiomas"] != "pronunciar":
+def contagem(estado: dict) -> str:
+    opcoes = estado["opcoes"]
+    falta = estado["inicioPrimeiraLinhaMs"] - estado["posicaoMs"] - opcoes["antecipacaoMs"] - estado["ajusteMs"]
+    if falta < 1000:
         return ""
-    return (linha.get("pronuncia") or {}).get(preferencias["modoPronuncia"], "")
+    return f"{falta // 60000}:{falta // 1000 % 60:02d}"
 
 
-def traducao_da_linha(linha: dict) -> str:
-    if linha.get("idioma") == "pt":
-        return ""
-    return linha.get("traducao") or ""
+def _proxima(estado: dict, sobra: int) -> list[tuple[str, str]]:
+    proxima = estado.get("proxima")
+    if not proxima or not estado["opcoes"]["proximaLinha"] or sobra - len(SEPARADOR) < MINIMO_PROXIMA:
+        return []
+    return [(SEPARADOR, SEPARADOR_COR), (cortar(proxima["texto"], sobra - len(SEPARADOR)), APAGADO)]
 
 
-def compor(linha: dict, preferencias: dict, segundos: float) -> str:
-    texto = linha.get("texto") or ""
-    pronuncia = pronuncia_da_linha(linha, preferencias)
-    traducao = traducao_da_linha(linha)
-    mostrar = preferencias["mostrar"]
-    if mostrar == "pronuncia":
-        return pronuncia or texto
-    if mostrar == "traducao":
-        return traducao or texto
-    if mostrar == "letraEPronuncia" and pronuncia:
-        separador = "\n" if preferencias["textoLongo"] == "duasLinhas" else SEPARADOR_JUNTO
-        return f"{texto}{separador}{pronuncia}"
-    if mostrar == "alternar":
-        opcoes = [opcao for opcao in (texto, pronuncia, traducao) if opcao]
-        if opcoes:
-            return opcoes[int(segundos / int(preferencias["intervaloAlternar"])) % len(opcoes)]
-    return texto
+def _titulo(estado: dict, largura: int, etiquetas: list[str]) -> list[tuple[str, str]]:
+    sufixo = "".join(f" · {etiqueta}" for etiqueta in etiquetas if etiqueta)
+    return [(cortar(estado["musica"], max(MINIMO_PROXIMA, largura - len(sufixo))), ""), (sufixo, APAGADO)]
 
 
-def partes_da_linha(linha: dict, preferencias: dict, segundos: float) -> tuple[str, str]:
-    texto = linha.get("texto") or ""
-    if preferencias["mostrar"] != "letraEPronuncia":
-        return compor(linha, preferencias, segundos), ""
-    return texto, pronuncia_da_linha(linha, preferencias)
+def _linha(estado: dict, largura: int, pausado: bool) -> list[tuple[str, str]]:
+    texto = cortar(estado["linha"]["principal"], largura)
+    opcoes = estado["opcoes"]
+    corte = corte_da_pintura(texto, fracao_cantada(estado)) if opcoes["pintarLinha"] else 0
+    pecas = [
+        (texto[:corte], VERDE_PAUSADO if pausado else VERDE),
+        (texto[corte:], APAGADO if pausado else ""),
+    ]
+    return pecas if pausado else pecas + _proxima(estado, largura - len(texto))
 
 
-def dica(linha: dict | None, musica: str, preferencias: dict, aviso: str = "") -> str:
+def pecas(estado: dict) -> list[tuple[str, str]]:
+    opcoes = estado["opcoes"]
+    largura = CARACTERES.get(opcoes["larguraBarra"], CARACTERES["normal"])
+    situacao = estado["estado"]
+    pausado = situacao == "pausado"
+    if situacao == "nada" or (pausado and opcoes["esconderPausado"]):
+        return []
+    if situacao == "erro":
+        return [(ERROS[estado["erro"]], LARANJA)]
+    if situacao == "buscando":
+        return [(cortar(estado["titulo"], largura - 2), ""), (" …", LARANJA)]
+    if situacao == "semLetra":
+        if opcoes["semLetra"] == "nada":
+            return []
+        return _titulo(estado, largura, [estado["rotuloSemLetra"]])
+    if estado.get("linha"):
+        return _linha(estado, largura, pausado)
+    if situacao == "instrumental":
+        return [("♪ ♪ ♪", APAGADO)] + _proxima(estado, largura - 5)
+    etiquetas = []
+    if situacao == "intro":
+        etiquetas = [
+            NOMES_IDIOMA.get(estado["idiomaMusica"], "") if opcoes["mostrarIdioma"] else "",
+            contagem(estado) if opcoes["contagemIntro"] else "",
+        ]
+    return _titulo(estado, largura, etiquetas)
+
+
+def texto_simples(estado: dict) -> str:
+    return "".join(texto for texto, _ in pecas(estado))
+
+
+def texto_marcado(estado: dict) -> str:
+    partes = []
+    for texto, cor in pecas(estado):
+        if not texto:
+            continue
+        seguro = html.escape(texto, quote=False)
+        partes.append(f'<span foreground="{cor}">{seguro}</span>' if cor else seguro)
+    return "".join(partes)
+
+
+def dica(linha: dict | None, musica: str, preferencias: dict, pronuncia: str, aviso: str = "") -> str:
     partes = [musica, aviso]
     if linha and preferencias["tooltip"] != "nada":
-        partes += [linha.get("texto") or "", pronuncia_da_linha(linha, preferencias), traducao_da_linha(linha)]
+        traducao = "" if linha.get("idioma") == "pt" else linha.get("traducao") or ""
+        partes += [linha.get("texto") or "", pronuncia, traducao]
     return "\n".join(parte for parte in partes if parte)

@@ -270,3 +270,20 @@
 - **Validação**: Cinnamon real num contêiner (Ubuntu 24.04, X virtual), com servidor e player simulados: instalação, posição, menu, pausa, token recusado, janela de configurações e colagem de token errado. Saídas do Waybar, XFCE e texto.
 - **Não testado**: Linux Mint, Spotify de verdade, systemd de usuário, XFCE e Waybar reais, e os cliques do mouse na barra.
 - **Arquivos**: `letra-painel/`, `web/features/letra-painel/`, `documentation/funcionalidades/LETRA_PAINEL.md`.
+
+---
+
+### ✅ Melhoria 251 — Letra na Barra: Visual "Karaokê + Próxima Linha"
+
+- **Status**: Concluído
+- **Data**: 8 de dezembro de 2026
+- **Pedido**: implementar a especificação do visual escolhido nos rascunhos, com cada parte ligável nas configurações.
+- **Solução**:
+  - linha atual pintando de verde, próxima linha apagada, ícone do player, largura fixa e sem fundo;
+  - português mostra a letra; inglês mostra a pronúncia (no lugar, embaixo ou desligada), linha por linha;
+  - estados de busca, introdução, instrumental, pausa, sem letra e erro;
+  - preferências novas no backend (com conversão das antigas), no applet, no menu e no site, com prévia ao vivo;
+  - Waybar e XFCE com a mesma regra; pacote 1.2.0.
+- **Validação**: Cinnamon real num contêiner (cada estado capturado), saídas do Waybar e XFCE, API com banco temporário e formulário no Chromium.
+- **Não testado**: Linux Mint, Spotify de verdade, cliques e roda do mouse, uso de CPU, XFCE e Waybar reais.
+- **Arquivos**: `letra-painel/`, `src/{Domain,Service}/LetraPainel/`, `web/features/letra-painel/`, `documentation/planos/LETRA_BARRA_KARAOKE.md`.

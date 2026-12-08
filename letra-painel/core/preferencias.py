@@ -3,22 +3,22 @@ from __future__ import annotations
 from . import config
 
 PADRAO = {
-    "largura": 60,
-    "textoLongo": "reticencias",
-    "velocidadeLetreiro": 4,
-    "mostrar": "letra",
-    "intervaloAlternar": 3,
-    "tooltip": "pronunciaETraducao",
-    "modoPronuncia": "simples",
-    "outrosIdiomas": "letra",
+    "pronunciaIngles": "lugar",
+    "tipoPronuncia": "simples",
+    "proximaLinha": True,
+    "pintarLinha": True,
+    "iconeEsquerda": "player",
+    "larguraBarra": "normal",
+    "mostrarIdioma": True,
+    "contagemIntro": True,
     "antecipacaoMs": 400,
-    "esconderPausado": True,
+    "esconderPausado": False,
     "semLetra": "titulo",
     "player": "auto",
-    "tamanhoFonte": 0,
+    "tooltip": "pronunciaETraducao",
 }
 
-CHAVES_DA_MAQUINA = {"largura", "tamanhoFonte", "player"}
+CHAVES_DA_MAQUINA = {"larguraBarra", "player"}
 
 
 class Preferencias:

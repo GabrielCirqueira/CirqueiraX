@@ -7,7 +7,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 
 from jeepney.io.blocking import open_dbus_connection
 
-from . import cache, capa, config, formatacao, mpris, sincronia
+from . import cache, config, formatacao, mpris, quadro, sincronia
 from .cliente import Cliente, PedidoRecusado, SemConexao, TokenRecusado
 from .mpris import PREFIXO_MPRIS, Leitura, LeitorMpris
 from .preferencias import CHAVES_DA_MAQUINA, Preferencias, valor_valido
@@ -19,6 +19,7 @@ ESPERA_TROCA_SEGUNDOS = 0.8
 INTERVALO_PREFERENCIAS_SEGUNDOS = 60
 INTERVALO_NOVA_TENTATIVA_SEGUNDOS = 15
 INTERVALO_TOKEN_RECUSADO_SEGUNDOS = 60
+INTERVALO_CORRECAO_SEGUNDOS = 2
 
 
 class Servico:
@@ -40,12 +41,8 @@ class Servico:
         self.buscar_em: float | None = None
         self.proxima_leitura = 0.0
         self.proximas_preferencias = 0.0
-        self.linha_atual = -2
-        self.inicio_da_linha = 0.0
         self.publicado = ""
-        self.capa_url = ""
-        self.capa_arquivo = ""
-        self.pedido_capa: tuple[str, Future] | None = None
+        self.proxima_correcao = 0.0
         self.ativo = True
 
     def rodar(self) -> None:
@@ -57,7 +54,6 @@ class Servico:
             self._atualizar_preferencias(agora)
             self._buscar_letra(agora)
             self._receber_letra(agora)
-            self._atualizar_capa()
             self._publicar(agora)
             self.publicador.atender(self._tratar, PASSO_SEGUNDOS)
         self.executor.shutdown(wait=False)
@@ -85,7 +81,6 @@ class Servico:
         self.letra = cache.carregar(self.faixa)
         self.erro = None
         self.traducao_pedida = None
-        self.linha_atual = -2
         self.buscar_em = agora + ESPERA_TROCA_SEGUNDOS
 
     def _buscar_letra(self, agora: float) -> None:
@@ -103,7 +98,6 @@ class Servico:
 
     def _receber_letra(self, agora: float) -> None:
         if not self.pedido or not self.pedido[1].done():
-            self._pedir_traducao()
             return
         faixa, futuro = self.pedido
         self.pedido = None
@@ -135,8 +129,7 @@ class Servico:
         letra = self.letra
         if self.pedido or not letra or letra.get("traduzida") or letra.get("idiomaPrincipal") == "pt":
             return
-        quer = forcar or self.preferencias.atuais()["mostrar"] == "traducao"
-        if not quer or not letra.get("linhas") or (self.traducao_pedida == letra["uuid"] and not forcar):
+        if not forcar or not letra.get("linhas"):
             return
         self.traducao_pedida = letra["uuid"]
         self.pedido = (self.faixa, self.executor.submit(self.cliente.traducao, letra["uuid"]))
@@ -185,145 +178,102 @@ class Servico:
             self.proximas_preferencias = 0.0
         return None
 
-    def _atualizar_capa(self) -> None:
-        url = self.leitura.capa_url if self.leitura else ""
-        if url != self.capa_url:
-            self.capa_url = url
-            self.capa_arquivo = ""
-            self.pedido_capa = (url, self.executor.submit(capa.obter, url)) if url else None
-        if not self.pedido_capa or not self.pedido_capa[1].done():
-            return
-        pedida, futuro = self.pedido_capa
-        self.pedido_capa = None
-        if pedida == self.capa_url and futuro.exception() is None:
-            self.capa_arquivo = futuro.result()
-
     def _publicar(self, agora: float) -> None:
         estado = self._estado(agora)
         estavel = {chave: valor for chave, valor in estado.items() if chave not in CHAVES_VOLATEIS}
-        assinatura = json.dumps(estavel, ensure_ascii=False)
-        if assinatura == self.publicado:
+        assinatura = json.dumps([estavel, self.relogio.instante], ensure_ascii=False)
+        corrigir = estado["tocando"] and agora >= self.proxima_correcao
+        if assinatura == self.publicado and not corrigir:
             return
         self.publicado = assinatura
+        self.proxima_correcao = agora + INTERVALO_CORRECAO_SEGUNDOS
         self.publicador.anunciar(json.dumps(estado, ensure_ascii=False))
 
     def _estado(self, agora: float) -> dict:
         preferencias = self.preferencias.atuais()
-        base = {**ESTADO_VAZIO, "preferencias": preferencias}
-        if self.leitura is None:
-            situacao = "token" if not self.cliente.token else "nada"
-            return {**base, "estado": situacao, "status": STATUS[situacao], "dica": STATUS[situacao]}
-        musica = f"{self.leitura.artista} – {self.leitura.titulo}"
-        player = self.leitura.player[len(PREFIXO_MPRIS):].split(".")[0]
-        situacao, quadro = self._quadro(preferencias, musica, agora)
-        if not self.leitura.tocando and preferencias["esconderPausado"]:
-            situacao, quadro = "pausado", {**quadro, "texto": "", "principal": musica, "secundaria": "Pausado"}
-        aviso = "" if situacao in ("tocando", "pausado") else STATUS[situacao]
-        status = STATUS[situacao]
-        if situacao in ("tocando", "pausado", "sem_letra", "instrumental"):
-            status = f"{status} · lendo {player.capitalize()}"
-        linha = quadro.pop("linha", None)
-        return {
-            **base,
-            **quadro,
-            "estado": situacao,
-            "status": status,
-            "aviso": aviso,
-            "musica": musica,
-            "titulo": self.leitura.titulo,
-            "artista": self.leitura.artista,
-            "player": player,
-            "fonte": mpris.fonte(self.leitura),
-            "capa": self.capa_arquivo,
-            "tocando": self.leitura.tocando,
-            "posicaoMs": self.relogio.posicao_ms(agora),
-            "duracaoMs": self.leitura.duracao_ms,
-            "dica": formatacao.dica(linha, musica, preferencias, aviso),
-            "ajusteMs": self.preferencias.ajuste(self.faixa),
-        }
+        leitura = self.leitura
+        estado = {**ESTADO_VAZIO, "opcoes": preferencias, "posicaoLidaEm": time.time()}
+        if leitura is None:
+            if not self.cliente.token:
+                estado.update(estado="erro", erro="token")
+            estado["status"] = STATUS[estado["erro"] or "nada"]
+            estado["dica"] = estado["status"]
+            return self._com_texto(estado)
+        musica = f"{leitura.titulo} — {leitura.artista}" if leitura.artista else leitura.titulo
+        estado.update(
+            musica=musica,
+            titulo=leitura.titulo,
+            artista=leitura.artista,
+            player=mpris.fonte(leitura),
+            tocando=leitura.tocando,
+            posicaoMs=self.relogio.posicao_ms(agora),
+            duracaoMs=leitura.duracao_ms,
+            ajusteMs=self.preferencias.ajuste(self.faixa),
+        )
+        estado.update(self._quadro(estado, preferencias))
+        original = estado.pop("original", None)
+        pronuncia = quadro.pronuncia_da_linha(original, preferencias) if original else ""
+        aviso = STATUS.get(estado["erro"], "") if estado["erro"] else ""
+        estado["status"] = aviso or self._status(estado)
+        estado["dica"] = formatacao.dica(original, musica, preferencias, pronuncia, aviso)
+        if not leitura.tocando and estado["estado"] not in ("erro", "buscando"):
+            estado.update(estado="pausado", proxima=None)
+        return self._com_texto(estado)
 
-    def _sem_linha(self, preferencias: dict, musica: str, situacao: str) -> tuple[str, dict]:
-        mostrar = preferencias["semLetra"] == "titulo" or situacao in SITUACOES_COM_PROBLEMA
-        marca = "⚠" if situacao in SITUACOES_COM_PROBLEMA else "♪"
-        texto = formatacao.ajustar(f"{marca} {musica}", preferencias, 0) if mostrar else ""
-        return situacao, {"texto": texto, "principal": musica if mostrar else "", "secundaria": STATUS[situacao] if mostrar else ""}
+    def _com_texto(self, estado: dict) -> dict:
+        return {**estado, "texto": formatacao.texto_simples(estado)}
 
-    def _quadro(self, preferencias: dict, musica: str, agora: float) -> tuple[str, dict]:
+    def _status(self, estado: dict) -> str:
+        idioma = IDIOMAS.get(estado["idiomaMusica"], "")
+        player = self.leitura.player[len(PREFIXO_MPRIS):].split(".")[0].capitalize()
+        situacao = {"buscando": STATUS["buscando"], "semLetra": STATUS["semLetra"]}.get(estado["estado"], idioma)
+        return " · ".join(parte for parte in (situacao, f"lendo {player}") if parte)
+
+    def _quadro(self, estado: dict, preferencias: dict) -> dict:
         letra = self.letra
         if self.erro == "token":
-            return self._sem_linha(preferencias, musica, "token")
+            return {"estado": "erro", "erro": "token"}
         if letra is None:
-            situacao = {"conexao": "conexao", "pedido": "sem_letra"}.get(self.erro, "carregando")
-            return self._sem_linha(preferencias, musica, situacao)
+            erro = {"conexao": "rede", "pedido": "servidor"}.get(self.erro)
+            return {"estado": "erro", "erro": erro} if erro else {"estado": "buscando"}
+        idioma = quadro.idioma_da_musica(letra)
+        sem_letra = {"estado": "semLetra", "idiomaMusica": idioma, "rotuloSemLetra": "sem letra"}
         if letra.get("situacao") == "instrumental":
-            return self._sem_linha(preferencias, musica, "instrumental")
-        if preferencias["outrosIdiomas"] == "esconder" and letra.get("idiomaPrincipal") != "en":
-            return "escondida", {"texto": "", "principal": "", "secundaria": ""}
-        linhas = letra.get("linhas") or []
-        if letra.get("situacao") != "sincronizada" or not linhas:
-            return self._sem_linha(preferencias, musica, "sem_letra")
-        return "tocando", self._quadro_da_linha(preferencias, linhas, agora)
-
-    def _quadro_da_linha(self, preferencias: dict, linhas: list[dict], agora: float) -> dict:
-        antecipacao = int(preferencias["antecipacaoMs"])
-        ajuste = self.preferencias.ajuste(self.faixa)
-        posicao = self.relogio.posicao_ms(agora)
-        indice = sincronia.indice_ativo(linhas, posicao, antecipacao, ajuste)
-        if indice != self.linha_atual:
-            self.linha_atual = indice
-            self.inicio_da_linha = agora
-        linha = linhas[indice] if indice >= 0 else None
-        proximas = [item["texto"] for item in linhas[indice + 1 :] if item.get("texto")][:2]
-        inicio = linhas[indice]["inicioMs"] if indice >= 0 else 0
-        fim = linhas[indice + 1]["inicioMs"] if indice + 1 < len(linhas) else self.leitura.duracao_ms
-        tempos = {
-            "indiceLinha": indice,
-            "linhaDuracaoMs": max(0, fim - inicio),
-            "linhaDecorridoMs": max(0, posicao + antecipacao + ajuste - inicio),
-            "proximas": proximas,
-        }
-        if linha is None or not linha.get("texto"):
-            return {**tempos, "texto": "♪", "principal": "♪", "secundaria": ""}
-        decorrido = agora - self.inicio_da_linha
-        passo = int(decorrido * int(preferencias["velocidadeLetreiro"]))
-        texto = formatacao.ajustar(formatacao.compor(linha, preferencias, decorrido), preferencias, passo)
-        principal, secundaria = formatacao.partes_da_linha(linha, preferencias, decorrido)
-        if preferencias["textoLongo"] == "letreiro" and preferencias["mostrar"] != "letraEPronuncia":
-            principal = texto
-        return {**tempos, "texto": texto, "principal": principal, "secundaria": secundaria, "linha": linha}
+            return {**sem_letra, "rotuloSemLetra": "instrumental"}
+        if letra.get("situacao") != "sincronizada":
+            return sem_letra
+        alvo = estado["posicaoMs"] + int(preferencias["antecipacaoMs"]) + estado["ajusteMs"]
+        montado = quadro.montar(letra.get("linhas") or [], alvo, estado["duracaoMs"], preferencias)
+        return sem_letra if montado is None else {**montado, "idiomaMusica": idioma}
 
 
-CHAVES_VOLATEIS = ("posicaoMs", "linhaDecorridoMs")
-SITUACOES_COM_PROBLEMA = ("token", "conexao")
+CHAVES_VOLATEIS = ("posicaoMs", "posicaoLidaEm", "texto")
 ESTADO_VAZIO = {
-    "texto": "",
-    "principal": "",
-    "secundaria": "",
-    "aviso": "",
+    "estado": "nada",
+    "erro": None,
+    "status": "",
     "dica": "",
     "musica": "",
     "titulo": "",
     "artista": "",
-    "player": "",
-    "fonte": "outro",
-    "capa": "",
+    "player": "outro",
+    "idiomaMusica": "outro",
+    "rotuloSemLetra": "",
     "tocando": False,
     "posicaoMs": 0,
     "duracaoMs": 0,
-    "indiceLinha": -1,
-    "linhaDuracaoMs": 0,
-    "linhaDecorridoMs": 0,
-    "proximas": [],
     "ajusteMs": 0,
+    "inicioPrimeiraLinhaMs": 0,
+    "linha": None,
+    "trecho": None,
+    "proxima": None,
 }
+IDIOMAS = {"en": "Inglês", "pt": "Português", "misto": "Inglês e português"}
 STATUS = {
     "nada": "Nenhum player tocando",
-    "token": "Token recusado: instale de novo com um token novo",
-    "conexao": "Sem conexão com o servidor",
-    "carregando": "Buscando a letra",
-    "tocando": "Conectado",
-    "pausado": "Pausado",
-    "sem_letra": "Sem letra sincronizada para esta música",
-    "instrumental": "Música instrumental",
-    "escondida": "Letra escondida: não é em inglês",
+    "token": "Token recusado: rode o instalador de novo com um token novo",
+    "rede": "Sem conexão com o servidor",
+    "servidor": "O servidor recusou o pedido desta música",
+    "buscando": "Buscando a letra",
+    "semLetra": "Sem letra sincronizada",
 }

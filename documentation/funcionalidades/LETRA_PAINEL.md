@@ -21,13 +21,22 @@ A aba **Tocando agora** tem um link direto para essa seção.
 
 ### Applet do Cinnamon
 
-- Na barra: capa do álbum (ou ícone do Spotify/YouTube), equalizador animado, linha atual com a pronúncia embaixo e barra de progresso da linha. A largura é fixa, para não empurrar os outros itens.
+Visual "Karaokê + próxima linha" (especificação: [planos/LETRA_BARRA_KARAOKE.md](../planos/LETRA_BARRA_KARAOKE.md)).
+
+- Na barra: ícone do player, linha atual pintando de verde e a próxima linha apagada, em largura fixa e sem fundo.
+- Português mostra a letra. Inglês mostra a pronúncia no lugar da letra, embaixo dela ou nada, linha por linha.
 - Mouse: clique abre o menu, roda ajusta a sincronia, botão do meio pausa.
-- Menu: capa, tempo, anterior/tocar/próxima, linha atual e próximas, o que mostrar, tipo de pronúncia e sincronia.
-- Configurações em abas: Aparência, Letra e pronúncia, Sincronia e Avançado.
 - Posição: `cirqueirax-letra posicao esquerda|centro|direita|remover`.
 
-Quando não há letra, o applet diz o motivo (token recusado, sem conexão, sem letra sincronizada).
+| Estado (`estado`) | O que aparece |
+| :--- | :--- |
+| `buscando` | Título e três pontos |
+| `intro` | Música, EN/PT e contagem até a primeira linha |
+| `linha` | Linha pintando e a próxima |
+| `instrumental` | Barra de espera e a próxima linha |
+| `pausado` | Ícone de pausa e texto apagado |
+| `semLetra` | Música e a etiqueta "sem letra" |
+| `erro` | "token recusado", "sem conexão" ou "erro no servidor" |
 
 ## 2. Como funciona
 
@@ -40,12 +49,14 @@ Player (Spotify, navegador) --MPRIS--> serviço local --X-Letra-Token--> Cirquei
 - O serviço local lê a música e a posição pelo MPRIS. Não usa a API do Spotify, então não gasta cota.
 - A letra vem das mesmas fontes da aba Tocando agora (LRCLIB e cache do banco). Sem código de faixa, a busca é por título e artista, sem os sufixos do tipo "(Official Video)".
 - Cada linha vem com o idioma (`en`, `pt`, `outro`) e os três modos de pronúncia.
-- A tradução (DeepL) só é pedida quando "mostrar" está em Tradução ou pelo botão "Traduzir esta música".
+- A tradução (DeepL) só é pedida pelo item "Traduzir esta música" e aparece ao passar o mouse.
+- O serviço publica o estado em JSON pelo método `Obter` e pelo sinal `Mudou` (nas mudanças e a cada 2 s para corrigir a posição). O applet pinta a linha sozinho, a cada 50 ms.
+- Waybar e XFCE recebem a linha pintada com marcação Pango; o Polybar recebe texto simples.
 - Letras já vistas ficam em `~/.cache/cirqueirax-letra-painel/` e aparecem mesmo sem internet.
 
 ## 3. Configurações
 
-Ficam na conta e chegam aos computadores em até um minuto. **Tamanho da letra** e **player**, quando mudados no próprio computador, valem só para ele; o visual do applet (largura, capa, animações) é só do computador. O ajuste de sincronia é por música e fica no computador.
+Ficam na conta e chegam aos computadores em até um minuto. **Largura** e **player**, quando mudados no próprio computador, valem só para ele. O ajuste de sincronia é por música e fica no computador. Preferências salvas antes da M251 são convertidas na leitura (`ConversorPreferenciasLetraPainel`).
 
 Lista de chaves, valores aceitos e padrões: `src/Domain/LetraPainel/OpcoesPreferenciaLetraPainel.php`.
 
@@ -71,7 +82,7 @@ O token só vale nas rotas do painel. São até 5 aparelhos por usuário, guarda
 | `cirqueirax-letra status` | Mostra o que está acontecendo |
 | `cirqueirax-letra test` | Testa o token |
 | `cirqueirax-letra config --url URL` | Troca o endereço ou o token |
-| `cirqueirax-letra definir largura 40` | Muda uma configuração |
+| `cirqueirax-letra definir larguraBarra larga` | Muda uma configuração |
 | `cirqueirax-letra sincronia 500` | Adianta a letra desta música (negativo atrasa) |
 | `systemctl --user restart cirqueirax-letra-painel` | Reinicia o serviço |
 | `bash ~/.local/share/cirqueirax-letra-painel/app/servico/desinstalar.sh` | Remove (`--tudo` apaga o token) |

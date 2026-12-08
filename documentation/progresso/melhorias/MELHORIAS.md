@@ -273,3 +273,4 @@
 | M248 | Letra da Música na Barra de Tarefas do Linux | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-248--letra-da-música-na-barra-de-tarefas-do-linux) |
 | M249 | Deploy de Produção Mais Rápido e Sem Segredos na Imagem | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-249--deploy-de-produção-mais-rápido-e-sem-segredos-na-imagem) |
 | M250 | Letra na Barra: Token Conferido, Posição à Esquerda e Applet Novo | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-250--letra-na-barra-token-conferido-posição-à-esquerda-e-applet-novo) |
+| M251 | Letra na Barra: Visual "Karaokê + Próxima Linha" | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-251--letra-na-barra-visual-karaokê--próxima-linha) |

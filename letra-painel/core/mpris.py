@@ -29,7 +29,6 @@ class Leitura:
     duracao_ms: int
     posicao_ms: int
     codigo_faixa: str | None
-    capa_url: str = ""
     url: str = ""
 
     @property
@@ -72,7 +71,6 @@ def montar_leitura(player: str, propriedades: dict) -> Leitura | None:
         duracao_ms=max(0, int(metadados.get("mpris:length") or 0) // 1000),
         posicao_ms=max(0, int(propriedades.get("Position", ("x", 0))[1]) // 1000),
         codigo_faixa=codigo_da_faixa(identificador, str(metadados.get("xesam:url") or "")),
-        capa_url=str(metadados.get("mpris:artUrl") or ""),
         url=str(metadados.get("xesam:url") or ""),
     )
 

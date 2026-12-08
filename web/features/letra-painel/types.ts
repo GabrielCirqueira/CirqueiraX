@@ -14,19 +14,19 @@ export const TokenLetraPainelGeradoSchema = z.object({
 })
 
 export const PreferenciasLetraPainelSchema = z.object({
-  largura: z.number(),
-  textoLongo: z.string(),
-  velocidadeLetreiro: z.number(),
-  mostrar: z.string(),
-  intervaloAlternar: z.number(),
-  tooltip: z.string(),
-  modoPronuncia: z.string(),
-  outrosIdiomas: z.string(),
+  pronunciaIngles: z.enum(['desligada', 'lugar', 'embaixo']),
+  tipoPronuncia: z.enum(['simples', 'clara', 'falaNatural']),
+  proximaLinha: z.boolean(),
+  pintarLinha: z.boolean(),
+  iconeEsquerda: z.enum(['player', 'equalizador', 'nenhum']),
+  larguraBarra: z.enum(['compacta', 'normal', 'larga']),
+  mostrarIdioma: z.boolean(),
+  contagemIntro: z.boolean(),
   antecipacaoMs: z.number(),
   esconderPausado: z.boolean(),
   semLetra: z.string(),
   player: z.string(),
-  tamanhoFonte: z.number(),
+  tooltip: z.string(),
 })
 
 export type TokenLetraPainel = z.infer<typeof TokenLetraPainelSchema>

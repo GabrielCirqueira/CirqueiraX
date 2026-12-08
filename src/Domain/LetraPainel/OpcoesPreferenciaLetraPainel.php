@@ -7,39 +7,35 @@ namespace App\Domain\LetraPainel;
 final readonly class OpcoesPreferenciaLetraPainel
 {
     public const array PADRAO = [
-        'largura' => 60,
-        'textoLongo' => 'reticencias',
-        'velocidadeLetreiro' => 4,
-        'mostrar' => 'letra',
-        'intervaloAlternar' => 3,
-        'tooltip' => 'pronunciaETraducao',
-        'modoPronuncia' => 'simples',
-        'outrosIdiomas' => 'letra',
+        'pronunciaIngles' => 'lugar',
+        'tipoPronuncia' => 'simples',
+        'proximaLinha' => true,
+        'pintarLinha' => true,
+        'iconeEsquerda' => 'player',
+        'larguraBarra' => 'normal',
+        'mostrarIdioma' => true,
+        'contagemIntro' => true,
         'antecipacaoMs' => 400,
-        'esconderPausado' => true,
+        'esconderPausado' => false,
         'semLetra' => 'titulo',
         'player' => 'auto',
-        'tamanhoFonte' => 0,
+        'tooltip' => 'pronunciaETraducao',
     ];
 
     public const array ESCOLHAS = [
-        'textoLongo' => ['reticencias', 'letreiro', 'duasLinhas'],
-        'mostrar' => ['letra', 'pronuncia', 'traducao', 'letraEPronuncia', 'alternar'],
-        'tooltip' => ['pronunciaETraducao', 'nada'],
-        'modoPronuncia' => ['simples', 'clara', 'natural'],
-        'outrosIdiomas' => ['letra', 'esconder', 'pronunciar'],
+        'pronunciaIngles' => ['desligada', 'lugar', 'embaixo'],
+        'tipoPronuncia' => ['simples', 'clara', 'falaNatural'],
+        'iconeEsquerda' => ['player', 'equalizador', 'nenhum'],
+        'larguraBarra' => ['compacta', 'normal', 'larga'],
         'semLetra' => ['titulo', 'nada'],
+        'tooltip' => ['pronunciaETraducao', 'nada'],
     ];
 
     public const array FAIXAS = [
-        'largura' => [20, 200],
-        'velocidadeLetreiro' => [1, 10],
-        'intervaloAlternar' => [1, 10],
         'antecipacaoMs' => [0, 2000],
-        'tamanhoFonte' => [0, 32],
     ];
 
-    public const array LOGICAS = ['esconderPausado'];
+    public const array LOGICAS = ['proximaLinha', 'pintarLinha', 'mostrarIdioma', 'contagemIntro', 'esconderPausado'];
 
     public const array TEXTOS_LIVRES = ['player'];
 

@@ -1,0 +1,80 @@
+from __future__ import annotations
+
+from . import sincronia
+
+MS_POR_LETRA = 85
+PINTURA_MINIMA_MS = 1500
+ESPERA_INSTRUMENTAL_MS = 6000
+INSTRUMENTAL_MINIMO_MS = 4000
+PROPORCAO_MISTA = 0.15
+CAMPOS_PRONUNCIA = {"simples": "simples", "clara": "clara", "falaNatural": "natural"}
+
+
+def tem_texto(linha: dict) -> bool:
+    return bool((linha.get("texto") or "").strip("♪♫ \t"))
+
+
+def idioma_da_musica(letra: dict) -> str:
+    principal = letra.get("idiomaPrincipal") or "outro"
+    linhas = [linha for linha in letra.get("linhas") or [] if tem_texto(linha)]
+    if not linhas:
+        return principal
+    partes = [sum(linha.get("idioma") == idioma for linha in linhas) / len(linhas) for idioma in ("en", "pt")]
+    return "misto" if min(partes) >= PROPORCAO_MISTA else principal
+
+
+def pronuncia_da_linha(linha: dict, preferencias: dict) -> str:
+    if linha.get("idioma") != "en":
+        return ""
+    campo = CAMPOS_PRONUNCIA.get(preferencias["tipoPronuncia"], "simples")
+    return (linha.get("pronuncia") or {}).get(campo, "")
+
+
+def partes_da_linha(linha: dict, preferencias: dict) -> tuple[str, str]:
+    texto = (linha.get("texto") or "").strip()
+    fala = pronuncia_da_linha(linha, preferencias)
+    modo = preferencias["pronunciaIngles"]
+    if not fala or modo == "desligada":
+        return texto, ""
+    if modo == "lugar":
+        return fala, ""
+    return texto, fala
+
+
+def montar(linhas: list[dict], alvo_ms: int, duracao_ms: int, preferencias: dict) -> dict | None:
+    cantadas = [indice for indice, linha in enumerate(linhas) if tem_texto(linha) and linha.get("inicioMs") is not None]
+    if not cantadas:
+        return None
+    primeira = linhas[cantadas[0]]["inicioMs"]
+    if alvo_ms < primeira:
+        return {"estado": "intro", "inicioPrimeiraLinhaMs": primeira}
+    indice = sincronia.indice_ativo(linhas, alvo_ms, 0, 0)
+    atual = linhas[indice]
+    seguinte = next((linhas[posicao] for posicao in cantadas if posicao > indice), None)
+    proxima = None
+    if seguinte:
+        proxima = {"inicioMs": seguinte["inicioMs"], "texto": partes_da_linha(seguinte, preferencias)[0]}
+    inicio = atual["inicioMs"]
+    limite = linhas[indice + 1]["inicioMs"] if indice + 1 < len(linhas) else max(duracao_ms, inicio + PINTURA_MINIMA_MS)
+    if not tem_texto(atual):
+        fim = seguinte["inicioMs"] if seguinte else limite
+        return {"estado": "instrumental", "trecho": {"inicioMs": inicio, "fimMs": fim}, "proxima": proxima}
+    letras = len(atual["texto"].strip())
+    pintura = max(1, min(limite - inicio, max(PINTURA_MINIMA_MS, letras * MS_POR_LETRA)))
+    espera = inicio + max(ESPERA_INSTRUMENTAL_MS, pintura)
+    if seguinte and seguinte["inicioMs"] - espera >= INSTRUMENTAL_MINIMO_MS and alvo_ms > espera:
+        return {"estado": "instrumental", "trecho": {"inicioMs": espera, "fimMs": seguinte["inicioMs"]}, "proxima": proxima}
+    principal, embaixo = partes_da_linha(atual, preferencias)
+    return {
+        "estado": "linha",
+        "linha": {
+            "indice": indice,
+            "inicioMs": inicio,
+            "fimMs": inicio + pintura,
+            "principal": principal,
+            "embaixo": embaixo,
+            "idioma": atual.get("idioma") or "outro",
+        },
+        "proxima": proxima,
+        "original": atual,
+    }

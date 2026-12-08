@@ -13,11 +13,11 @@ from jeepney import DBusAddress, new_method_call
 from jeepney.io.blocking import open_dbus_connection
 from jeepney.wrappers import DBusErrorResponse, unwrap_msg
 
-from core import config, painel
+from core import config, formatacao, painel
 from core.cliente import Cliente, ErroCliente, TokenRecusado
 from core.publicacao import CAMINHO, INTERFACE, NOME_BARRAMENTO, JaEstaRodando
 
-INTERVALO_SAIDA_SEGUNDOS = 0.2
+INTERVALO_SAIDA_SEGUNDOS = 0.25
 PADRAO_TOKEN = re.compile(r"cxlp_[0-9a-f]{64}")
 TENTATIVAS_TOKEN = 3
 SAIDA_TOKEN_RECUSADO = 2
@@ -37,16 +37,16 @@ def obter_estado(conexao) -> dict:
 
 
 def formatar_saida(estado: dict, formato: str) -> str:
-    texto = estado.get("texto", "")
-    dica = estado.get("dica", "")
+    dica = html.escape(estado.get("dica", ""), quote=False)
+    marcado = formatacao.texto_marcado(estado) if "opcoes" in estado else ""
     if formato == "waybar":
         return json.dumps(
-            {"text": html.escape(texto), "tooltip": html.escape(dica), "class": estado.get("estado", "")},
+            {"text": marcado, "tooltip": dica, "class": estado.get("estado", "")},
             ensure_ascii=False,
         )
     if formato == "genmon":
-        return f"<txt>{html.escape(texto)}</txt>\n<tool>{html.escape(dica)}</tool>"
-    return texto.replace("\n", "  ")
+        return f"<txt>{marcado}</txt>\n<tool>{dica}</tool>"
+    return estado.get("texto", "")
 
 
 def saida(formato: str, seguir: bool) -> int:
@@ -128,7 +128,7 @@ def montar_argumentos() -> argparse.ArgumentParser:
     grupo.add_argument("--waybar", dest="formato", action="store_const", const="waybar")
     grupo.add_argument("--genmon", dest="formato", action="store_const", const="genmon")
     saidas.add_argument("--seguir", action="store_true", help="continua imprimindo a cada mudança")
-    definir = comandos.add_parser("definir", help="muda uma configuração, ex.: definir largura 40")
+    definir = comandos.add_parser("definir", help="muda uma configuração, ex.: definir larguraBarra larga")
     definir.add_argument("chave")
     definir.add_argument("valor")
     comandos.add_parser("sincronia", help="adianta (+) ou atrasa (-) a letra, em ms").add_argument("milissegundos", type=int)

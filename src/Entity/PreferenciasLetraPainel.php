@@ -39,11 +39,11 @@ class PreferenciasLetraPainel
     }
 
     /**
-     * @param array<string, bool|int|string> $parcial
+     * @param array<string, bool|int|string> $config
      */
-    public function mesclar(array $parcial): self
+    public function substituir(array $config): self
     {
-        $this->config = [...$this->config, ...$parcial];
+        $this->config = $config;
         $this->atualizadoEm = new \DateTimeImmutable();
 
         return $this;

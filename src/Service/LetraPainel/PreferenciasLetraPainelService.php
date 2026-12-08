@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\LetraPainel;
 
+use App\Domain\LetraPainel\ConversorPreferenciasLetraPainel;
 use App\Domain\LetraPainel\OpcoesPreferenciaLetraPainel as Opcoes;
 use App\Entity\PreferenciasLetraPainel;
 use App\Entity\Usuario;
@@ -14,6 +15,7 @@ final readonly class PreferenciasLetraPainelService
 {
     public function __construct(
         private PreferenciasLetraPainelRepository $preferenciasRepository,
+        private ConversorPreferenciasLetraPainel $conversor,
     ) {
     }
 
@@ -22,7 +24,9 @@ final readonly class PreferenciasLetraPainelService
      */
     public function obter(Usuario $usuario): array
     {
-        return [...Opcoes::PADRAO, ...($this->preferenciasRepository->buscarDoUsuario($usuario)?->config() ?? [])];
+        $salvas = $this->preferenciasRepository->buscarDoUsuario($usuario)?->config() ?? [];
+
+        return [...Opcoes::PADRAO, ...$this->conversor->converter($salvas)];
     }
 
     /**
@@ -38,7 +42,9 @@ final readonly class PreferenciasLetraPainelService
         }
 
         $preferencias = $this->preferenciasRepository->buscarDoUsuario($usuario) ?? new PreferenciasLetraPainel($usuario);
-        $this->preferenciasRepository->salvar($preferencias->mesclar($validas));
+        $this->preferenciasRepository->salvar(
+            $preferencias->substituir([...$this->conversor->converter($preferencias->config()), ...$validas]),
+        );
 
         return $this->obter($usuario);
     }
