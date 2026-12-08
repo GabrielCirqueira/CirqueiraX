@@ -276,3 +276,4 @@
 | M251 | Letra na Barra: Visual "Karaokê + Próxima Linha" | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-251--letra-na-barra-visual-karaokê--próxima-linha) |
 | M252 | Letra na Barra: Menu de Player e Ajustes de Volta, com Mais Filtros | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-252--letra-na-barra-menu-de-player-e-ajustes-de-volta-com-mais-filtros) |
 | M253 | Letra na Barra: Ctrl + Clique, Avançar a Música e Fila de Reprodução | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-253--letra-na-barra-ctrl--clique-avançar-a-música-e-fila-de-reprodução) |
+| M254 | Letra na Barra: Controle de Volume | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-254--letra-na-barra-controle-de-volume) |

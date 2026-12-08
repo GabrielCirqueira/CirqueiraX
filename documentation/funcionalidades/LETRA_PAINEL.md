@@ -28,7 +28,8 @@ Visual "Karaokê + próxima linha" (especificação: [planos/LETRA_BARRA_KARAOKE
 - Texto da linha: letra, pronúncia, letra com pronúncia, tradução, letra com tradução ou alternando.
 - Tamanho e estilo: largura (três opções ou em pixels), tamanho da letra e da próxima, cor, alinhamento, animação e o que fazer quando a linha não cabe.
 - Menu: player (capa, tempo, anterior/pausar/próxima) e as abas Letra, O que mostrar e Aparência. Configurações completas em cinco páginas.
-- Mouse: clique abre o menu, Ctrl + clique ou botão do meio pausa, roda ajusta a sincronia.
+- Mouse: clique abre o menu, Ctrl + clique ou botão do meio pausa, roda ajusta a sincronia, Ctrl + roda muda o volume.
+- Volume: barra no menu e botão de silenciar. Muda o volume do player no mixer do Linux (`pactl`, pacote `pulseaudio-utils`), não o volume geral nem a barra dentro do Spotify. Só aparece enquanto o player tem som aberto.
 - Avançar e voltar: a barra de tempo do menu aceita clique e arraste, e clicar numa linha da letra leva a música até ela. O serviço tenta `SetPosition` e depois `Seek`; se o Spotify ignorar, usa `POST /api/v1/letra-painel/posicao` (exige Premium).
 - Fila: aba **Fila** com até 20 músicas, só com Spotify, lida de `GET /api/v1/letra-painel/fila` ao abrir a aba e ao trocar de música. Escolher uma avança faixa por faixa no player local, sem gastar cota e sem perder o resto da fila.
 - Posição: `cirqueirax-letra posicao esquerda|centro|direita|remover`.

@@ -21,6 +21,8 @@ const PASSO_LARGURA_PX = 20
 const TAMANHO_MINIMO = 7
 const TAMANHO_MAXIMO = 20
 const LINHAS_NO_MENU = 6
+const PASSO_VOLUME = 5
+const INTERVALO_VOLUME_MS = 80
 const TAMANHO_CAPA_FILA = 32
 const LARGURAS = { compacta: 240, normal: 360, larga: 480 }
 const MINIMO_PROXIMA_PX = 40
@@ -766,6 +768,7 @@ class LetraPainelApplet extends Applet.Applet {
     const controles = new St.BoxLayout({ style_class: 'cxl-menu-controles' })
     this.criarControles(controles, 22, 'cxl-controle')
     conteudo.add(controles, { x_fill: false, x_align: St.Align.MIDDLE })
+    conteudo.add(this.criarVolume())
     this.marcadores = []
     this.abas = {}
     this.botoesAba = this.criarFileira(conteudo, MENU_ABAS, MENU_ABAS.length, (valor) => this.abrirAba(valor))
@@ -866,6 +869,60 @@ class LetraPainelApplet extends Applet.Applet {
     this.estado.posicaoLidaEm = Date.now() / 1000
     this.menuPosicao.set_text(formatarContagem(alvo))
     this.chamar('Posicionar', new GLib.Variant('(i)', [alvo]))
+  }
+
+  criarVolume() {
+    const linha = new St.BoxLayout({ style_class: 'cxl-menu-tempo' })
+    this.botaoMudo = new St.Button({ style_class: 'cxl-controle', reactive: true, track_hover: true })
+    this.iconeVolume = new St.Icon({ icon_name: 'audio-volume-high-symbolic', icon_type: St.IconType.SYMBOLIC, icon_size: 16 })
+    this.botaoMudo.set_child(this.iconeVolume)
+    this.botaoMudo.connect('clicked', () => this.chamar('Silenciar', null, () => this.atualizar()))
+    this.barraDoVolume = new PopupMenu.PopupSliderMenuItem(0)
+    this.barraDoVolume.actor.add_style_class_name('cxl-barra-tempo')
+    this.barraDoVolume.connect('drag-begin', () => {
+      this.arrastandoVolume = true
+    })
+    this.barraDoVolume.connect('value-changed', (barra, valor) => this.mudarVolume(valor, false))
+    this.barraDoVolume.connect('drag-end', () => {
+      this.arrastandoVolume = false
+      this.mudarVolume(this.barraDoVolume._value, true)
+    })
+    this.menuVolume = rotulo('cxl-apagado cxl-porcento')
+    const centralizado = { y_align: St.Align.MIDDLE, y_fill: false }
+    linha.add(this.botaoMudo, centralizado)
+    linha.add(this.barraDoVolume.actor, { expand: true, y_align: St.Align.MIDDLE, y_fill: false })
+    linha.add(this.menuVolume, centralizado)
+    this.avisoVolume = rotulo('cxl-apagado')
+    const caixa = new St.BoxLayout({ vertical: true })
+    caixa.add(linha)
+    caixa.add(this.avisoVolume)
+    this.linhaVolume = linha
+    return caixa
+  }
+
+  mudarVolume(valor, definitivo) {
+    const nivel = Math.round(valor * 100)
+    const agora = Date.now()
+    this.menuVolume.set_text(`${nivel}%`)
+    if (!definitivo && agora - (this.volumeEnviadoEm || 0) < INTERVALO_VOLUME_MS) {
+      return
+    }
+    this.volumeEnviadoEm = agora
+    this.chamar('DefinirVolume', new GLib.Variant('(i)', [nivel]))
+  }
+
+  desenharVolume(volume) {
+    this.linhaVolume.visible = volume.disponivel
+    this.avisoVolume.visible = !volume.disponivel
+    this.avisoVolume.set_text(volume.motivo)
+    if (this.arrastandoVolume) {
+      return
+    }
+    const nivel = volume.mudo ? 0 : volume.nivel
+    this.barraDoVolume.setValue(nivel / 100)
+    this.menuVolume.set_text(`${nivel}%`)
+    const faixa = nivel > 66 ? 'high' : nivel > 33 ? 'medium' : 'low'
+    this.iconeVolume.set_icon_name(`audio-volume-${nivel ? faixa : 'muted'}-symbolic`)
   }
 
   criarBotao(texto, acao) {
@@ -1062,6 +1119,7 @@ class LetraPainelApplet extends Applet.Applet {
   }
 
   atualizar() {
+    this.chamar('PedirVolume')
     this.chamar('Obter', null, (resposta) => this.receber(resposta[0]))
   }
 
@@ -1080,6 +1138,7 @@ class LetraPainelApplet extends Applet.Applet {
     this.imagensTocar.forEach((imagem) => imagem.set_icon_name(tocar))
     this.desenharLinhas(estado)
     this.desenharFila(estado.fila)
+    this.desenharVolume(estado.volume)
     this.pedirFila(estado)
     this.marcadores.forEach((marcador) => marcador(estado.opcoes))
     const segundos = (estado.ajusteMs / 1000).toFixed(1).replace('.', ',')
@@ -1096,13 +1155,26 @@ class LetraPainelApplet extends Applet.Applet {
 
   rolar(evento) {
     const direcao = evento.get_scroll_direction()
-    if (direcao === Clutter.ScrollDirection.UP) {
-      this.ajustarSincronia(PASSO_SINCRONIA_MS)
+    const sentidos = { [Clutter.ScrollDirection.UP]: 1, [Clutter.ScrollDirection.DOWN]: -1 }
+    const sentido = sentidos[direcao]
+    if (!sentido) {
+      return Clutter.EVENT_STOP
     }
-    if (direcao === Clutter.ScrollDirection.DOWN) {
-      this.ajustarSincronia(-PASSO_SINCRONIA_MS)
+    if (evento.get_state() & Clutter.ModifierType.CONTROL_MASK) {
+      this.ajustarVolume(sentido * PASSO_VOLUME)
+      return Clutter.EVENT_STOP
     }
+    this.ajustarSincronia(sentido * PASSO_SINCRONIA_MS)
     return Clutter.EVENT_STOP
+  }
+
+  ajustarVolume(passo) {
+    this.chamar('AjustarVolume', new GLib.Variant('(i)', [passo]), () =>
+      this.chamar('Obter', null, (resposta) => {
+        this.receber(resposta[0])
+        this._applet_tooltip.show()
+      }),
+    )
   }
 
   enviarPreferencia(chave, valor) {

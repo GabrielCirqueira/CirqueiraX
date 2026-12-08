@@ -308,7 +308,7 @@ export const AMBIENTES_LINUX = [
   {
     nome: 'Cinnamon (Linux Mint)',
     passo:
-      'Nada a fazer. Clique para o menu, Ctrl + clique para pausar e role o mouse para ajustar a sincronia.',
+      'Nada a fazer. Clique para o menu, Ctrl + clique para pausar, Ctrl + rodinha para o volume e rodinha para a sincronia.',
   },
   {
     nome: 'XFCE',

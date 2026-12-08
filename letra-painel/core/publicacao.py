@@ -20,6 +20,10 @@ ASSINATURAS = {
     "Posicionar": "i",
     "PedirFila": "",
     "PularNaFila": "i",
+    "PedirVolume": "",
+    "DefinirVolume": "i",
+    "AjustarVolume": "i",
+    "Silenciar": "",
 }
 INTROSPECCAO = f"""<node>
   <interface name="{INTERFACE}">
@@ -33,6 +37,10 @@ INTROSPECCAO = f"""<node>
     <method name="Posicionar"><arg type="i" direction="in"/></method>
     <method name="PedirFila"/>
     <method name="PularNaFila"><arg type="i" direction="in"/></method>
+    <method name="PedirVolume"/>
+    <method name="DefinirVolume"><arg type="i" direction="in"/></method>
+    <method name="AjustarVolume"><arg type="i" direction="in"/></method>
+    <method name="Silenciar"/>
     <signal name="Mudou"><arg type="s"/></signal>
   </interface>
 </node>"""

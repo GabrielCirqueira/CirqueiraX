@@ -59,9 +59,9 @@ class Comandos:
     def aviso_atual(self, agora: float) -> str:
         return self.aviso if agora < self.aviso_ate else ""
 
-    def avisar(self, texto: str) -> None:
+    def avisar(self, texto: str, validade: float = VALIDADE_AVISO_SEGUNDOS) -> None:
         self.aviso = texto
-        self.aviso_ate = time.monotonic() + VALIDADE_AVISO_SEGUNDOS
+        self.aviso_ate = time.monotonic() + validade
 
     def posicionar(self, leitura: mpris.Leitura, posicao_ms: int) -> None:
         limite = max(0, leitura.duracao_ms - FOLGA_DO_FIM_MS) if leitura.duracao_ms else posicao_ms

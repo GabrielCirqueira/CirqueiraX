@@ -168,5 +168,6 @@ sleep 2
 printf '\n%s─────────────────────────────────────────%s\n' "$CINZA" "$FIM"
 "$BINARIO" status | sed 's/^/  /' || true
 printf '%s─────────────────────────────────────────%s\n' "$CINZA" "$FIM"
-nota "Na barra: clique abre o menu, Ctrl + clique pausa, roda do mouse ajusta a sincronia."
+nota "Na barra: clique abre o menu, Ctrl + clique pausa, roda ajusta a sincronia, Ctrl + roda o volume."
+command -v pactl >/dev/null || atencao "Para o controle de volume, instale: sudo apt install pulseaudio-utils"
 nota "Para remover: bash $DESTINO/app/servico/desinstalar.sh"

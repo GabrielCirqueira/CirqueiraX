@@ -13,6 +13,7 @@ from .comandos import FILA_VAZIA, Comandos
 from .mpris import PREFIXO_MPRIS, Leitura, LeitorMpris
 from .preferencias import CHAVES_DA_MAQUINA, Preferencias, valor_valido
 from .publicacao import Publicador
+from .volume import INDISPONIVEL, Volume
 
 PASSO_SEGUNDOS = 0.1
 INTERVALO_LEITURA_SEGUNDOS = 0.5
@@ -21,6 +22,8 @@ INTERVALO_PREFERENCIAS_SEGUNDOS = 60
 INTERVALO_NOVA_TENTATIVA_SEGUNDOS = 15
 INTERVALO_TOKEN_RECUSADO_SEGUNDOS = 60
 INTERVALO_CORRECAO_SEGUNDOS = 2
+VALIDADE_AVISO_VOLUME_SEGUNDOS = 2
+METODOS_DE_VOLUME = ("PedirVolume", "DefinirVolume", "AjustarVolume", "Silenciar")
 
 
 class Servico:
@@ -29,6 +32,7 @@ class Servico:
         self.publicador = Publicador()
         self.leitor = LeitorMpris(open_dbus_connection(bus="SESSION"))
         self.comandos = Comandos(self.leitor)
+        self.volume = Volume()
         self.executor = ThreadPoolExecutor(max_workers=2)
         self.executor_preferencias = ThreadPoolExecutor(max_workers=1)
         self.cliente = Cliente(*config.carregar_credenciais())
@@ -88,6 +92,7 @@ class Servico:
 
     def _trocar_faixa(self, agora: float) -> None:
         self.faixa = self.leitura.chave
+        self.volume.limpar()
         self.relogio.reiniciar()
         self.letra = cache.carregar(self.faixa)
         self.erro = None
@@ -190,6 +195,8 @@ class Servico:
             self.comandos.pedir_fila(self.cliente, self.leitura)
         if metodo == "PularNaFila" and self.leitura:
             self.comandos.pular(self.cliente, self.leitura, argumentos[0])
+        if metodo in METODOS_DE_VOLUME and self.leitura:
+            self._tratar_volume(metodo, argumentos)
         if metodo == "Traduzir":
             self._pedir_traducao(forcar=True)
         if metodo == "RecarregarLetra" and self.faixa:
@@ -197,6 +204,19 @@ class Servico:
             self.buscar_em = 0.0
             self.proximas_preferencias = 0.0
         return None
+
+    def _tratar_volume(self, metodo: str, argumentos: tuple) -> None:
+        self.volume.ler(self.leitura.player, self.leitor.processo(self.leitura.player))
+        if metodo == "DefinirVolume":
+            self.volume.definir(argumentos[0])
+        if metodo == "Silenciar":
+            self.volume.silenciar()
+        if metodo != "AjustarVolume":
+            return
+        self.volume.definir(self.volume.atual["nivel"] + argumentos[0])
+        atual = self.volume.atual
+        texto = f"Volume {atual['nivel']}%" if atual["disponivel"] else atual["motivo"]
+        self.comandos.avisar(texto, VALIDADE_AVISO_VOLUME_SEGUNDOS)
 
     def _atualizar_capa(self) -> None:
         url = self.leitura.capa_url if self.leitura else ""
@@ -244,6 +264,7 @@ class Servico:
             duracaoMs=leitura.duracao_ms,
             ajusteMs=self.preferencias.ajuste(self.faixa),
             fila=self.comandos.fila,
+            volume=self.volume.atual,
         )
         estado.update(self._quadro(estado, preferencias))
         original = estado.pop("original", None)
@@ -298,6 +319,7 @@ ESTADO_VAZIO = {
     "capa": "",
     "vizinhas": [],
     "fila": FILA_VAZIA,
+    "volume": INDISPONIVEL,
     "idiomaMusica": "outro",
     "rotuloSemLetra": "",
     "tocando": False,

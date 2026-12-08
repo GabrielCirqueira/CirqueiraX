@@ -115,6 +115,15 @@ class LeitorMpris:
         if acao in ACOES:
             self._chamar_player(player, acao)
 
+    def processo(self, player: str) -> int | None:
+        try:
+            resposta = self.conexao.send_and_get_reply(
+                new_method_call(message_bus, "GetConnectionUnixProcessID", "s", (player,)), timeout=TEMPO_LIMITE_SEGUNDOS
+            )
+            return int(unwrap_msg(resposta)[0])
+        except (DBusErrorResponse, TimeoutError, ValueError, TypeError):
+            return None
+
     def posicionar(self, player: str, identificador: str, posicao_ms: int) -> None:
         if identificador.startswith("/"):
             self._chamar_player(player, "SetPosition", "ox", (identificador, posicao_ms * 1000))

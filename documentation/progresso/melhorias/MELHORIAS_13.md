@@ -319,3 +319,15 @@
 - **Validação**: Cinnamon real num contêiner com mouse (player e servidor falsos), cliente do Spotify com respostas simuladas e rotas com banco temporário.
 - **Não testado**: Linux Mint, Spotify de verdade e a fila de uma conta real.
 - **Arquivos**: `letra-painel/`, `src/{Controller,Service,DataObject}/`, `src/Infra/Spotify/SpotifyClient.php`.
+
+---
+
+### ✅ Melhoria 254 — Letra na Barra: Controle de Volume
+
+- **Status**: Concluído
+- **Data**: 8 de dezembro de 2026
+- **Pedido**: configurar o volume do Spotify pelo applet.
+- **Solução**: barra de volume com silenciar no menu e Ctrl + rodinha no applet, pelo mixer do Linux; pacote 1.5.0.
+- **Validação**: Cinnamon num contêiner com servidor de som PulseAudio de verdade e dois programas tocando; só o "Spotify" mudou.
+- **Não testado**: Linux Mint, Spotify de verdade e PipeWire.
+- **Arquivos**: `letra-painel/core/volume.py`, applet do Cinnamon.
