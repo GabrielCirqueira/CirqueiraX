@@ -8,6 +8,7 @@ use App\Controller\Common\DefaultController;
 use App\DataObject\LetraPainel\BuscarLetraPainelDTO;
 use App\DataObject\LetraPainel\PosicionarPlayerDTO;
 use App\DataObject\LetraPainel\SalvarPreferenciasLetraPainelDTO;
+use App\DataObject\LetraPainel\TocarNaFilaDTO;
 use App\Security\LetraPainelUser;
 use App\Serializer\LetraPainelSerializer;
 use App\Service\LetraPainel\LimitarPedidosLetraPainelService;
@@ -15,6 +16,7 @@ use App\Service\LetraPainel\ObterFilaLetraPainelService;
 use App\Service\LetraPainel\ObterLetraPainelService;
 use App\Service\LetraPainel\PosicionarPlayerLetraPainelService;
 use App\Service\LetraPainel\PreferenciasLetraPainelService;
+use App\Service\LetraPainel\TocarNaFilaLetraPainelService;
 use App\Service\Pronuncia\TraduzirLetraMusicaService;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
@@ -33,6 +35,7 @@ final class LetraPainelController extends DefaultController
         private readonly LimitarPedidosLetraPainelService $limitarPedidosService,
         private readonly ObterFilaLetraPainelService $obterFilaService,
         private readonly PosicionarPlayerLetraPainelService $posicionarService,
+        private readonly TocarNaFilaLetraPainelService $tocarNaFilaService,
     ) {
     }
 
@@ -69,6 +72,14 @@ final class LetraPainelController extends DefaultController
         $this->limitarPedidosService->executar($painel->token());
 
         return $this->success($this->obterFilaService->executar($painel->usuario()));
+    }
+
+    #[Route('/fila/tocar', name: 'tocar_na_fila', methods: ['POST'])]
+    public function tocarNaFila(#[CurrentUser] LetraPainelUser $painel, #[MapRequestPayload] TocarNaFilaDTO $dto): Response
+    {
+        $this->limitarPedidosService->executar($painel->token());
+
+        return $this->success(['tocou' => $this->tocarNaFilaService->executar($painel->usuario(), $dto->codigo)]);
     }
 
     #[Route('/posicao', name: 'posicao', methods: ['POST'])]

@@ -67,6 +67,7 @@ class Servico:
             self._atualizar_capa()
             self._publicar(agora)
             self.publicador.atender(self._tratar, PASSO_SEGUNDOS)
+        self.comandos.silencio.devolver()
         self.executor.shutdown(wait=False)
         self.executor_preferencias.shutdown(wait=False)
         self.comandos.executor.shutdown(wait=False)

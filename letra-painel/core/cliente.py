@@ -45,6 +45,9 @@ class Cliente:
     def fila(self) -> dict:
         return self._pedir("GET", "/fila")
 
+    def tocar_na_fila(self, codigo: str) -> dict:
+        return self._pedir("POST", "/fila/tocar", {"codigo": codigo})
+
     def posicionar(self, posicao_ms: int) -> dict:
         return self._pedir("POST", "/posicao", {"posicaoMs": posicao_ms})
 

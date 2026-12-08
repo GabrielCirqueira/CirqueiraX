@@ -42,6 +42,7 @@ final class SpotifyClient extends Client implements SpotifyInterface
     private const int STATUS_NAO_ENCONTRADO = 404;
     private const string MOTIVO_PREMIUM = 'PREMIUM_REQUIRED';
     private const string PREFIXO_URI_FAIXA = 'spotify:track:';
+    private const array CONTEXTOS_COM_SALTO = ['playlist', 'album', 'collection'];
 
     private ?string $tokenClientCredentialsCache = null;
     private ?int $tokenClientCredentialsExpiraEm = null;
@@ -463,6 +464,53 @@ final class SpotifyClient extends Client implements SpotifyInterface
                         'Authorization' => 'Bearer '.$accessToken,
                         'Accept' => 'application/json',
                     ],
+                ],
+                throw: fn (RequestException $e): \Throwable => $this->mapearErroPlayer($e),
+            );
+        });
+    }
+
+    public function obterContextoReproducao(string $accessToken): ?string
+    {
+        $dados = $this->executarComRetry(function () use ($accessToken) {
+            /** @var array<string, mixed> $resposta */
+            $resposta = $this->request(
+                'GET',
+                $this->resolverUrl('/me/player/currently-playing'),
+                [
+                    'timeout' => self::TIMEOUT_SEGUNDOS,
+                    'headers' => [
+                        'Authorization' => 'Bearer '.$accessToken,
+                        'Accept' => 'application/json',
+                    ],
+                ],
+                throw: static fn (RequestException $e): \Throwable => $e,
+            );
+
+            return $resposta;
+        });
+
+        $contexto = is_array($dados['context'] ?? null) ? $dados['context'] : [];
+        if (!in_array($contexto['type'] ?? null, self::CONTEXTOS_COM_SALTO, true)) {
+            return null;
+        }
+
+        return is_string($contexto['uri'] ?? null) ? $contexto['uri'] : null;
+    }
+
+    public function tocarNoContexto(string $accessToken, string $contextoUri, string $codigoFaixa): void
+    {
+        $this->executarComRetry(function () use ($accessToken, $contextoUri, $codigoFaixa) {
+            return $this->request(
+                'PUT',
+                $this->resolverUrl('/me/player/play'),
+                [
+                    'timeout' => self::TIMEOUT_SEGUNDOS,
+                    'headers' => [
+                        'Authorization' => 'Bearer '.$accessToken,
+                        'Accept' => 'application/json',
+                    ],
+                    'json' => ['context_uri' => $contextoUri, 'offset' => ['uri' => self::PREFIXO_URI_FAIXA.$codigoFaixa]],
                 ],
                 throw: fn (RequestException $e): \Throwable => $this->mapearErroPlayer($e),
             );

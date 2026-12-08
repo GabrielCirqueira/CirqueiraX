@@ -5,13 +5,14 @@ from concurrent.futures import Future, ThreadPoolExecutor
 
 from . import capa, mpris
 from .cliente import ErroCliente, SemConexao, TokenRecusado
+from .salto import Salto
+from .volume import Silencio
 
 ESPERA_CONFERIR_SEGUNDOS = 1.2
 TOLERANCIA_MS = 3000
 FOLGA_DO_FIM_MS = 1500
 VALIDADE_FILA_SEGUNDOS = 20
 ESPERA_ATRASO_FILA_SEGUNDOS = 1.2
-ESPERA_PULO_SEGUNDOS = 2.0
 VALIDADE_AVISO_SEGUNDOS = 8
 MAXIMO_FILA = 20
 FILA_VAZIA = {"situacao": "vazia", "aviso": "", "itens": []}
@@ -52,7 +53,8 @@ class Comandos:
         self.pedido_fila: tuple[str, Future] | None = None
         self.conferencia: dict | None = None
         self.pedido_posicao: Future | None = None
-        self.salto: dict | None = None
+        self.salto: Salto | None = None
+        self.silencio = Silencio()
         self.aviso = ""
         self.aviso_ate = 0.0
 
@@ -88,17 +90,17 @@ class Comandos:
             self.fila_lida_em = 0.0
             self.pedir_fila(cliente, leitura)
             return
-        destino = itens[indice]["codigo"]
-        unico = destino not in [item["codigo"] for item in itens[:indice]]
-        self.salto = {"restantes": indice + 1, "destino": destino if unico else None, "faixa": None, "em": 0.0}
+        self.salto = Salto(self.leitor, self.executor, cliente, leitura, itens, indice)
         self.fila = {**self.fila, "situacao": "carregando"}
 
     def andar(self, cliente, leitura: mpris.Leitura | None, posicao_ms: int, agora: float) -> bool:
         self._receber_fila()
         self._receber_posicao()
+        self.silencio.andar()
         if leitura is None:
             self.conferencia = None
             self.salto = None
+            self.silencio.devolver()
             return False
         self._conferir_posicao(cliente, leitura, posicao_ms, agora)
         return self._continuar_salto(cliente, leitura, agora)
@@ -150,17 +152,14 @@ class Comandos:
         self.avisar("Este player não deixa avançar a música")
 
     def _continuar_salto(self, cliente, leitura: mpris.Leitura, agora: float) -> bool:
-        salto = self.salto
-        if not salto:
+        if not self.salto:
             return False
-        if salto["faixa"] == leitura.chave and agora - salto["em"] < ESPERA_PULO_SEGUNDOS:
+        if not self.salto.andar(leitura, self.silencio, agora):
             return True
-        chegou = salto["destino"] is not None and leitura.codigo_faixa == salto["destino"]
-        if chegou or salto["restantes"] <= 0:
-            self.salto = None
-            self.fila_lida_em = 0.0
-            self.pedir_fila(cliente, leitura)
-            return False
-        self.leitor.controlar(leitura.player, "Next")
-        self.salto = {**salto, "restantes": salto["restantes"] - 1, "faixa": leitura.chave, "em": agora}
-        return True
+        if self.salto.aviso:
+            self.avisar(self.salto.aviso)
+        self.salto = None
+        self.silencio.devolver()
+        self.fila_lida_em = 0.0
+        self.pedir_fila(cliente, leitura)
+        return False

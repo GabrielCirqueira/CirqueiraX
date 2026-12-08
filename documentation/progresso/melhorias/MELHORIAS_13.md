@@ -331,3 +331,18 @@
 - **Validação**: Cinnamon num contêiner com servidor de som PulseAudio de verdade e dois programas tocando; só o "Spotify" mudou.
 - **Não testado**: Linux Mint, Spotify de verdade e PipeWire.
 - **Arquivos**: `letra-painel/core/volume.py`, applet do Cinnamon.
+
+---
+
+### ✅ Melhoria 255 — Letra na Barra: Escolher na Fila sem Ouvir as Músicas do Meio
+
+- **Status**: Concluído
+- **Data**: 8 de dezembro de 2026
+- **Pedido**: ao escolher uma música da fila, não ouvir um pedaço de cada uma que vem antes.
+- **Causa**: o applet mandava "próxima" várias vezes até chegar na escolhida.
+- **Solução**:
+  - ir direto pela playlist, álbum ou curtidas que está tocando (rota `fila/tocar`, exige Premium);
+  - quando não der, pular com o player silenciado e devolver o som ao chegar; pacote 1.5.1.
+- **Validação**: seis cenários do salto com PulseAudio de verdade e player simulado; chamadas ao Spotify com respostas simuladas.
+- **Não testado**: Linux Mint e Spotify de verdade (inclusive com o modo aleatório).
+- **Arquivos**: `letra-painel/core/{salto,comandos,volume}.py`, `src/{Controller,Service,DataObject}/LetraPainel/`, `src/Infra/Spotify/SpotifyClient.php`.

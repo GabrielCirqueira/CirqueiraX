@@ -4,12 +4,14 @@ import os
 import re
 import shutil
 import subprocess
+import time
 
 from .mpris import PREFIXO_MPRIS
 
 COMANDO = "pactl"
 TEMPO_LIMITE_SEGUNDOS = 1.0
 VOLUME_MAXIMO = 100
+INTERVALO_DEVOLVER_SEGUNDOS = 0.5
 PADRAO_BLOCO = re.compile(r"^Sink Input #(\d+)$", re.MULTILINE)
 PADRAO_NIVEL = re.compile(r"^\s*Volume:.*?(\d+)%", re.MULTILINE)
 PADRAO_MUDO = re.compile(r"^\s*Mute:\s*(yes|no)", re.MULTILINE)
@@ -104,3 +106,38 @@ class Volume:
         for fluxo in self.fluxos:
             executar("set-sink-input-mute", fluxo["indice"], "1" if mudo else "0")
         self.atual = {**self.atual, "mudo": mudo}
+
+
+class Silencio:
+    def __init__(self):
+        self.alvo: tuple[str, int | None] | None = None
+        self.devolvendo = False
+        self.proxima_tentativa = 0.0
+
+    def calar(self, player: str, processo: int | None) -> None:
+        volume = Volume()
+        volume.ler(player, processo)
+        if not volume.fluxos or (volume.atual["mudo"] and not self.alvo):
+            return
+        self.alvo = (player, processo)
+        self.devolvendo = False
+        for fluxo in volume.fluxos:
+            executar("set-sink-input-mute", fluxo["indice"], "1")
+
+    def devolver(self) -> None:
+        self.devolvendo = self.alvo is not None
+        self.proxima_tentativa = 0.0
+        self.andar()
+
+    def andar(self) -> None:
+        if not self.devolvendo or time.monotonic() < self.proxima_tentativa:
+            return
+        self.proxima_tentativa = time.monotonic() + INTERVALO_DEVOLVER_SEGUNDOS
+        volume = Volume()
+        volume.ler(*self.alvo)
+        if not volume.fluxos:
+            return
+        for fluxo in volume.fluxos:
+            executar("set-sink-input-mute", fluxo["indice"], "0")
+        self.alvo = None
+        self.devolvendo = False

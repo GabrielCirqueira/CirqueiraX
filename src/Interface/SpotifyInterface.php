@@ -58,6 +58,10 @@ interface SpotifyInterface
 
     public function posicionar(string $accessToken, int $posicaoMs): void;
 
+    public function obterContextoReproducao(string $accessToken): ?string;
+
+    public function tocarNoContexto(string $accessToken, string $contextoUri, string $codigoFaixa): void;
+
     public function listarMinhasPlaylists(string $accessToken, int $limite = 50, int $offset = 0): ListaPlaylistsDTO;
 
     public function listarItensPlaylist(string $accessToken, string $playlistId, int $limite = 100, int $offset = 0): ListaFaixasPlaylistDTO;
