@@ -7,6 +7,8 @@ PINTURA_MINIMA_MS = 1500
 ESPERA_INSTRUMENTAL_MS = 6000
 INSTRUMENTAL_MINIMO_MS = 4000
 PROPORCAO_MISTA = 0.15
+LINHAS_ANTERIORES = 2
+LINHAS_NO_MENU = 6
 CAMPOS_PRONUNCIA = {"simples": "simples", "clara": "clara", "falaNatural": "natural"}
 
 
@@ -54,13 +56,26 @@ def partes_da_linha(linha: dict, preferencias: dict, segundos: float = 0) -> tup
     return texto, ""
 
 
+def vizinhas(linhas: list[dict], cantadas: list[int], indice: int, preferencias: dict) -> list[dict]:
+    atual = max((ordem for ordem, posicao in enumerate(cantadas) if posicao <= indice), default=-1)
+    inicio = max(0, atual - LINHAS_ANTERIORES)
+    return [
+        {
+            "inicioMs": linhas[posicao]["inicioMs"],
+            "texto": partes_da_linha(linhas[posicao], preferencias)[0],
+            "atual": inicio + ordem == atual,
+        }
+        for ordem, posicao in enumerate(cantadas[inicio : inicio + LINHAS_NO_MENU])
+    ]
+
+
 def montar(linhas: list[dict], alvo_ms: int, duracao_ms: int, preferencias: dict) -> dict | None:
     cantadas = [indice for indice, linha in enumerate(linhas) if tem_texto(linha) and linha.get("inicioMs") is not None]
     if not cantadas:
         return None
     primeira = linhas[cantadas[0]]["inicioMs"]
     if alvo_ms < primeira:
-        return {"estado": "intro", "inicioPrimeiraLinhaMs": primeira}
+        return {"estado": "intro", "inicioPrimeiraLinhaMs": primeira, "vizinhas": vizinhas(linhas, cantadas, -1, preferencias)}
     indice = sincronia.indice_ativo(linhas, alvo_ms, 0, 0)
     atual = linhas[indice]
     seguinte = next((linhas[posicao] for posicao in cantadas if posicao > indice), None)
@@ -68,16 +83,16 @@ def montar(linhas: list[dict], alvo_ms: int, duracao_ms: int, preferencias: dict
     if seguinte:
         proxima = {"inicioMs": seguinte["inicioMs"], "texto": partes_da_linha(seguinte, preferencias)[0]}
     inicio = atual["inicioMs"]
-    proximas = [partes_da_linha(linhas[posicao], preferencias)[0] for posicao in cantadas if posicao > indice][:2]
+    perto = vizinhas(linhas, cantadas, indice, preferencias)
     limite = linhas[indice + 1]["inicioMs"] if indice + 1 < len(linhas) else max(duracao_ms, inicio + PINTURA_MINIMA_MS)
     if not tem_texto(atual):
         fim = seguinte["inicioMs"] if seguinte else limite
-        return {"estado": "instrumental", "trecho": {"inicioMs": inicio, "fimMs": fim}, "proxima": proxima, "proximas": proximas}
+        return {"estado": "instrumental", "trecho": {"inicioMs": inicio, "fimMs": fim}, "proxima": proxima, "vizinhas": perto}
     letras = len(atual["texto"].strip())
     pintura = max(1, min(limite - inicio, max(PINTURA_MINIMA_MS, letras * MS_POR_LETRA)))
     espera = inicio + max(ESPERA_INSTRUMENTAL_MS, pintura)
     if seguinte and seguinte["inicioMs"] - espera >= INSTRUMENTAL_MINIMO_MS and alvo_ms > espera:
-        return {"estado": "instrumental", "trecho": {"inicioMs": espera, "fimMs": seguinte["inicioMs"]}, "proxima": proxima, "proximas": proximas}
+        return {"estado": "instrumental", "trecho": {"inicioMs": espera, "fimMs": seguinte["inicioMs"]}, "proxima": proxima, "vizinhas": perto}
     principal, embaixo = partes_da_linha(atual, preferencias, (alvo_ms - inicio) / 1000)
     return {
         "estado": "linha",
@@ -90,6 +105,6 @@ def montar(linhas: list[dict], alvo_ms: int, duracao_ms: int, preferencias: dict
             "idioma": atual.get("idioma") or "outro",
         },
         "proxima": proxima,
-        "proximas": proximas,
+        "vizinhas": perto,
         "original": atual,
     }

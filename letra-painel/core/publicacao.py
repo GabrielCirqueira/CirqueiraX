@@ -17,6 +17,9 @@ ASSINATURAS = {
     "Traduzir": "",
     "RecarregarLetra": "",
     "Controlar": "s",
+    "Posicionar": "i",
+    "PedirFila": "",
+    "PularNaFila": "i",
 }
 INTROSPECCAO = f"""<node>
   <interface name="{INTERFACE}">
@@ -27,6 +30,9 @@ INTROSPECCAO = f"""<node>
     <method name="Traduzir"/>
     <method name="RecarregarLetra"/>
     <method name="Controlar"><arg type="s" direction="in"/></method>
+    <method name="Posicionar"><arg type="i" direction="in"/></method>
+    <method name="PedirFila"/>
+    <method name="PularNaFila"><arg type="i" direction="in"/></method>
     <signal name="Mudou"><arg type="s"/></signal>
   </interface>
 </node>"""

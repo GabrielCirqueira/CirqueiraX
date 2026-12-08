@@ -8,6 +8,7 @@ use App\DataObject\Spotify\AparelhoSpotifyDTO;
 use App\DataObject\Spotify\ArtistaSpotifyDTO;
 use App\DataObject\Spotify\BuscaFaixasSpotifyDTO;
 use App\DataObject\Spotify\FaixaSpotifyDTO;
+use App\DataObject\Spotify\FilaSpotifyDTO;
 use App\DataObject\Spotify\ListaReproducoesRecentesSpotifyDTO;
 use App\DataObject\Spotify\PerfilSpotifyDTO;
 use App\DataObject\Spotify\TocandoAgoraSpotifyDTO;
@@ -52,6 +53,10 @@ interface SpotifyInterface
     public function listarAparelhos(string $accessToken): array;
 
     public function tocarFaixa(string $accessToken, string $codigoFaixa, string $idAparelho): void;
+
+    public function obterFila(string $accessToken): FilaSpotifyDTO;
+
+    public function posicionar(string $accessToken, int $posicaoMs): void;
 
     public function listarMinhasPlaylists(string $accessToken, int $limite = 50, int $offset = 0): ListaPlaylistsDTO;
 

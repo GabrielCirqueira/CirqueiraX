@@ -31,6 +31,7 @@ class Leitura:
     codigo_faixa: str | None
     capa_url: str = ""
     url: str = ""
+    identificador: str = ""
 
     @property
     def tocando(self) -> bool:
@@ -74,6 +75,7 @@ def montar_leitura(player: str, propriedades: dict) -> Leitura | None:
         codigo_faixa=codigo_da_faixa(identificador, str(metadados.get("xesam:url") or "")),
         capa_url=str(metadados.get("mpris:artUrl") or ""),
         url=str(metadados.get("xesam:url") or ""),
+        identificador=identificador,
     )
 
 
@@ -110,11 +112,22 @@ class LeitorMpris:
         return escolhida
 
     def controlar(self, player: str, acao: str) -> None:
-        if acao not in ACOES:
-            return
+        if acao in ACOES:
+            self._chamar_player(player, acao)
+
+    def posicionar(self, player: str, identificador: str, posicao_ms: int) -> None:
+        if identificador.startswith("/"):
+            self._chamar_player(player, "SetPosition", "ox", (identificador, posicao_ms * 1000))
+
+    def deslocar(self, player: str, diferenca_ms: int) -> None:
+        self._chamar_player(player, "Seek", "x", (diferenca_ms * 1000,))
+
+    def _chamar_player(self, player: str, metodo: str, assinatura: str | None = None, corpo: tuple = ()) -> None:
         endereco = DBusAddress(CAMINHO_MPRIS, bus_name=player, interface=INTERFACE_PLAYER)
         try:
-            self.conexao.send_and_get_reply(new_method_call(endereco, acao), timeout=TEMPO_LIMITE_SEGUNDOS)
+            self.conexao.send_and_get_reply(
+                new_method_call(endereco, metodo, assinatura, corpo), timeout=TEMPO_LIMITE_SEGUNDOS
+            )
         except (DBusErrorResponse, TimeoutError):
             return
 

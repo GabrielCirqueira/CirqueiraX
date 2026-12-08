@@ -42,6 +42,12 @@ class Cliente:
     def traducao(self, uuid: str) -> dict:
         return self._pedir("POST", f"/letra/{urllib.parse.quote(uuid)}/traducao")
 
+    def fila(self) -> dict:
+        return self._pedir("GET", "/fila")
+
+    def posicionar(self, posicao_ms: int) -> dict:
+        return self._pedir("POST", "/posicao", {"posicaoMs": posicao_ms})
+
     def preferencias(self) -> dict:
         return self._pedir("GET", "/preferencias")
 

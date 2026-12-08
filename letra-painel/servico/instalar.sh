@@ -168,5 +168,5 @@ sleep 2
 printf '\n%s─────────────────────────────────────────%s\n' "$CINZA" "$FIM"
 "$BINARIO" status | sed 's/^/  /' || true
 printf '%s─────────────────────────────────────────%s\n' "$CINZA" "$FIM"
-nota "Na barra: clique abre o menu, roda do mouse ajusta a sincronia, botão do meio pausa."
+nota "Na barra: clique abre o menu, Ctrl + clique pausa, roda do mouse ajusta a sincronia."
 nota "Para remover: bash $DESTINO/app/servico/desinstalar.sh"

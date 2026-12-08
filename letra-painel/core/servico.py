@@ -9,6 +9,7 @@ from jeepney.io.blocking import open_dbus_connection
 
 from . import cache, capa, config, formatacao, mpris, quadro, sincronia
 from .cliente import Cliente, PedidoRecusado, SemConexao, TokenRecusado
+from .comandos import FILA_VAZIA, Comandos
 from .mpris import PREFIXO_MPRIS, Leitura, LeitorMpris
 from .preferencias import CHAVES_DA_MAQUINA, Preferencias, valor_valido
 from .publicacao import Publicador
@@ -27,6 +28,7 @@ class Servico:
         self.preferencias = Preferencias()
         self.publicador = Publicador()
         self.leitor = LeitorMpris(open_dbus_connection(bus="SESSION"))
+        self.comandos = Comandos(self.leitor)
         self.executor = ThreadPoolExecutor(max_workers=2)
         self.executor_preferencias = ThreadPoolExecutor(max_workers=1)
         self.cliente = Cliente(*config.carregar_credenciais())
@@ -54,6 +56,7 @@ class Servico:
         while self.ativo:
             agora = time.monotonic()
             self._ler_player(agora)
+            self._andar_comandos(agora)
             self._atualizar_preferencias(agora)
             self._buscar_letra(agora)
             self._receber_letra(agora)
@@ -62,6 +65,10 @@ class Servico:
             self.publicador.atender(self._tratar, PASSO_SEGUNDOS)
         self.executor.shutdown(wait=False)
         self.executor_preferencias.shutdown(wait=False)
+        self.comandos.executor.shutdown(wait=False)
+
+    def _andar_comandos(self, agora: float) -> None:
+        self.comandos.andar(self.cliente, self.leitura, self.relogio.posicao_ms(agora), agora)
 
     def _parar(self, *_args) -> None:
         self.ativo = False
@@ -176,6 +183,13 @@ class Servico:
         if metodo == "Controlar" and self.leitura:
             self.leitor.controlar(self.leitura.player, argumentos[0])
             self.proxima_leitura = 0.0
+        if metodo == "Posicionar" and self.leitura:
+            self.comandos.posicionar(self.leitura, argumentos[0])
+            self.proxima_leitura = 0.0
+        if metodo == "PedirFila" and self.leitura:
+            self.comandos.pedir_fila(self.cliente, self.leitura)
+        if metodo == "PularNaFila" and self.leitura:
+            self.comandos.pular(self.cliente, self.leitura, argumentos[0])
         if metodo == "Traduzir":
             self._pedir_traducao(forcar=True)
         if metodo == "RecarregarLetra" and self.faixa:
@@ -229,11 +243,12 @@ class Servico:
             posicaoMs=self.relogio.posicao_ms(agora),
             duracaoMs=leitura.duracao_ms,
             ajusteMs=self.preferencias.ajuste(self.faixa),
+            fila=self.comandos.fila,
         )
         estado.update(self._quadro(estado, preferencias))
         original = estado.pop("original", None)
         pronuncia = quadro.pronuncia_da_linha(original, preferencias) if original else ""
-        aviso = STATUS.get(estado["erro"], "") if estado["erro"] else ""
+        aviso = STATUS.get(estado["erro"], "") if estado["erro"] else self.comandos.aviso_atual(agora)
         estado["status"] = aviso or self._status(estado)
         estado["dica"] = formatacao.dica(original, musica, preferencias, pronuncia, aviso)
         if not leitura.tocando and estado["estado"] not in ("erro", "buscando"):
@@ -281,7 +296,8 @@ ESTADO_VAZIO = {
     "artista": "",
     "player": "outro",
     "capa": "",
-    "proximas": [],
+    "vizinhas": [],
+    "fila": FILA_VAZIA,
     "idiomaMusica": "outro",
     "rotuloSemLetra": "",
     "tocando": False,

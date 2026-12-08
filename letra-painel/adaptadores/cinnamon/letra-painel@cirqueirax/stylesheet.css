@@ -149,17 +149,13 @@
   spacing: 8px;
 }
 
-.cxl-trilho-menu {
-  height: 4px;
-  width: 240px;
-  border-radius: 2px;
-  background-color: rgba(255, 255, 255, 0.16);
+.cxl-barra-tempo {
+  padding: 4px 0;
 }
 
-.cxl-cheio-menu {
-  height: 4px;
-  border-radius: 2px;
-  background-color: #1ed760;
+.cxl-menu .cxl-barra-tempo .popup-slider-menu-item {
+  -slider-active-background-color: #1ed760;
+  -slider-active-border-color: #1ed760;
 }
 
 .cxl-menu-controles {
@@ -209,4 +205,47 @@
   background-color: #1ed760;
   color: #08130c;
   font-weight: bold;
+}
+
+.cxl-linha {
+  padding: 3px 6px;
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.9em;
+}
+
+.cxl-linha:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.cxl-linha-agora {
+  color: #ffffff;
+  font-size: 1em;
+  font-weight: bold;
+}
+
+.cxl-fila {
+  height: 250px;
+}
+
+.cxl-item-fila {
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+
+.cxl-item-fila:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.cxl-item-caixa {
+  spacing: 10px;
+}
+
+.cxl-menu .cxl-barra-tempo,
+.cxl-menu .cxl-barra-tempo:hover,
+.cxl-menu .cxl-barra-tempo:active {
+  background-color: transparent;
+  box-shadow: none;
+  border-width: 0;
 }

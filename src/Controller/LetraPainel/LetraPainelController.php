@@ -6,11 +6,14 @@ namespace App\Controller\LetraPainel;
 
 use App\Controller\Common\DefaultController;
 use App\DataObject\LetraPainel\BuscarLetraPainelDTO;
+use App\DataObject\LetraPainel\PosicionarPlayerDTO;
 use App\DataObject\LetraPainel\SalvarPreferenciasLetraPainelDTO;
 use App\Security\LetraPainelUser;
 use App\Serializer\LetraPainelSerializer;
 use App\Service\LetraPainel\LimitarPedidosLetraPainelService;
+use App\Service\LetraPainel\ObterFilaLetraPainelService;
 use App\Service\LetraPainel\ObterLetraPainelService;
+use App\Service\LetraPainel\PosicionarPlayerLetraPainelService;
 use App\Service\LetraPainel\PreferenciasLetraPainelService;
 use App\Service\Pronuncia\TraduzirLetraMusicaService;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,6 +31,8 @@ final class LetraPainelController extends DefaultController
         private readonly PreferenciasLetraPainelService $preferenciasService,
         private readonly LetraPainelSerializer $serializer,
         private readonly LimitarPedidosLetraPainelService $limitarPedidosService,
+        private readonly ObterFilaLetraPainelService $obterFilaService,
+        private readonly PosicionarPlayerLetraPainelService $posicionarService,
     ) {
     }
 
@@ -56,6 +61,22 @@ final class LetraPainelController extends DefaultController
         $this->limitarPedidosService->executar($painel->token());
 
         return $this->success($this->serializer->serializarLetra($this->traduzirLetraService->executar($uuid)));
+    }
+
+    #[Route('/fila', name: 'fila', methods: ['GET'])]
+    public function fila(#[CurrentUser] LetraPainelUser $painel): Response
+    {
+        $this->limitarPedidosService->executar($painel->token());
+
+        return $this->success($this->obterFilaService->executar($painel->usuario()));
+    }
+
+    #[Route('/posicao', name: 'posicao', methods: ['POST'])]
+    public function posicao(#[CurrentUser] LetraPainelUser $painel, #[MapRequestPayload] PosicionarPlayerDTO $dto): Response
+    {
+        $this->limitarPedidosService->executar($painel->token());
+
+        return $this->success(['aviso' => $this->posicionarService->executar($painel->usuario(), $dto->posicaoMs)]);
     }
 
     #[Route('/preferencias', name: 'preferencias', methods: ['GET'])]

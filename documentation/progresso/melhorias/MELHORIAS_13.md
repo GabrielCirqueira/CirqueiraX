@@ -303,3 +303,19 @@
 - **Validação**: Cinnamon real num contêiner (opções, menu e cliques de mouse), API com banco temporário e formulário no Chromium.
 - **Não testado**: Linux Mint, Spotify de verdade, XFCE e Waybar reais.
 - **Arquivos**: `letra-painel/`, `src/{Domain,DataObject}/LetraPainel/`, `web/features/letra-painel/`.
+
+---
+
+### ✅ Melhoria 253 — Letra na Barra: Ctrl + Clique, Avançar a Música e Fila de Reprodução
+
+- **Status**: Concluído
+- **Data**: 8 de dezembro de 2026
+- **Pedido**: pausar com Ctrl + clique no applet, adiantar e retroceder pela barra de progresso e ver a fila de reprodução escolhendo a música.
+- **Solução**:
+  - Ctrl + clique pausa e continua;
+  - barra de tempo do menu com clique e arraste, e linhas da letra clicáveis;
+  - aba Fila com capa, nome e artista; escolher uma avança até ela;
+  - rotas `fila` e `posicao` no servidor; pacote 1.4.0.
+- **Validação**: Cinnamon real num contêiner com mouse (player e servidor falsos), cliente do Spotify com respostas simuladas e rotas com banco temporário.
+- **Não testado**: Linux Mint, Spotify de verdade e a fila de uma conta real.
+- **Arquivos**: `letra-painel/`, `src/{Controller,Service,DataObject}/`, `src/Infra/Spotify/SpotifyClient.php`.

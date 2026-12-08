@@ -7,7 +7,9 @@ namespace App\Infra\Spotify;
 use App\DataObject\Spotify\AparelhoSpotifyDTO;
 use App\DataObject\Spotify\ArtistaSpotifyDTO;
 use App\DataObject\Spotify\BuscaFaixasSpotifyDTO;
+use App\DataObject\Spotify\FaixaFilaSpotifyDTO;
 use App\DataObject\Spotify\FaixaSpotifyDTO;
+use App\DataObject\Spotify\FilaSpotifyDTO;
 use App\DataObject\Spotify\ItemReproducaoRecenteDTO;
 use App\DataObject\Spotify\ListaReproducoesRecentesSpotifyDTO;
 use App\DataObject\Spotify\PerfilSpotifyDTO;
@@ -416,6 +418,72 @@ final class SpotifyClient extends Client implements SpotifyInterface
                 throw: fn (RequestException $e): \Throwable => $this->mapearErroPlayer($e),
             );
         });
+    }
+
+    public function obterFila(string $accessToken): FilaSpotifyDTO
+    {
+        $dados = $this->executarComRetry(function () use ($accessToken) {
+            /** @var array<string, mixed> $resposta */
+            $resposta = $this->request(
+                'GET',
+                $this->resolverUrl('/me/player/queue'),
+                [
+                    'timeout' => self::TIMEOUT_SEGUNDOS,
+                    'headers' => [
+                        'Authorization' => 'Bearer '.$accessToken,
+                        'Accept' => 'application/json',
+                    ],
+                ],
+                throw: fn (RequestException $e): \Throwable => $this->mapearErroPlayer($e),
+            );
+
+            return $resposta;
+        });
+
+        $atual = is_array($dados['currently_playing'] ?? null) ? $dados['currently_playing'] : [];
+        $itens = [];
+        foreach (is_array($dados['queue'] ?? null) ? $dados['queue'] : [] as $bruto) {
+            if (is_array($bruto)) {
+                $itens[] = $this->mapearFaixaFila($bruto);
+            }
+        }
+
+        return new FilaSpotifyDTO($this->extrairString($atual['id'] ?? null) ?: null, $itens);
+    }
+
+    public function posicionar(string $accessToken, int $posicaoMs): void
+    {
+        $this->executarComRetry(function () use ($accessToken, $posicaoMs) {
+            return $this->request(
+                'PUT',
+                $this->resolverUrl('/me/player/seek?position_ms='.$posicaoMs),
+                [
+                    'timeout' => self::TIMEOUT_SEGUNDOS,
+                    'headers' => [
+                        'Authorization' => 'Bearer '.$accessToken,
+                        'Accept' => 'application/json',
+                    ],
+                ],
+                throw: fn (RequestException $e): \Throwable => $this->mapearErroPlayer($e),
+            );
+        });
+    }
+
+    /**
+     * @param array<mixed> $item
+     */
+    private function mapearFaixaFila(array $item): FaixaFilaSpotifyDTO
+    {
+        $artistas = array_column(is_array($item['artists'] ?? null) ? $item['artists'] : [], 'name');
+        $album = is_array($item['album'] ?? null) ? $item['album'] : [];
+        $show = is_array($item['show'] ?? null) ? $item['show'] : [];
+
+        return new FaixaFilaSpotifyDTO(
+            codigo: $this->extrairString($item['id'] ?? null),
+            nome: $this->extrairString($item['name'] ?? null),
+            artista: [] === $artistas ? $this->extrairString($show['name'] ?? null) : implode(', ', $artistas),
+            capaUrl: $this->extrairTresImagens($album['images'] ?? ($item['images'] ?? []))['pequena'],
+        );
     }
 
     public function listarMinhasPlaylists(string $accessToken, int $limite = 50, int $offset = 0): ListaPlaylistsDTO
