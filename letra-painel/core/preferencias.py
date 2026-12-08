@@ -5,12 +5,31 @@ from . import config
 PADRAO = {
     "pronunciaIngles": "lugar",
     "tipoPronuncia": "simples",
+    "outrosIdiomas": "letra",
+    "intervaloAlternar": 3,
     "proximaLinha": True,
     "pintarLinha": True,
-    "iconeEsquerda": "player",
-    "larguraBarra": "normal",
+    "mostrarCapa": True,
+    "mostrarIcone": False,
+    "mostrarEqualizador": False,
+    "progressoLinha": False,
+    "progressoMusica": False,
+    "fundo": False,
+    "mostrarNome": False,
+    "mostrarTempo": False,
+    "controlesNaBarra": False,
+    "negrito": True,
     "mostrarIdioma": True,
     "contagemIntro": True,
+    "corDestaque": "verde",
+    "alinhamento": "esquerda",
+    "animacao": "suave",
+    "textoLongo": "reticencias",
+    "velocidadeLetreiro": 4,
+    "larguraBarra": "normal",
+    "larguraPx": 0,
+    "tamanhoFonte": 0,
+    "tamanhoProxima": 0,
     "antecipacaoMs": 400,
     "esconderPausado": False,
     "semLetra": "titulo",
@@ -18,7 +37,7 @@ PADRAO = {
     "tooltip": "pronunciaETraducao",
 }
 
-CHAVES_DA_MAQUINA = {"larguraBarra", "player"}
+CHAVES_DA_MAQUINA = {"larguraBarra", "larguraPx", "tamanhoFonte", "tamanhoProxima", "player"}
 
 
 class Preferencias:

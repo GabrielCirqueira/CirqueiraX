@@ -3,6 +3,7 @@
     "type": "layout",
     "pages": [
       "letra",
+      "mostrar",
       "aparencia",
       "sincronia",
       "avancado"
@@ -14,11 +15,20 @@
         "conteudo"
       ]
     },
+    "mostrar": {
+      "type": "page",
+      "title": "O que mostrar",
+      "sections": [
+        "enfeites",
+        "introducao"
+      ]
+    },
     "aparencia": {
       "type": "page",
       "title": "Aparência",
       "sections": [
-        "visual"
+        "tamanho",
+        "estilo"
       ]
     },
     "sincronia": {
@@ -41,21 +51,56 @@
       "keys": [
         "pronunciaIngles",
         "tipoPronuncia",
+        "outrosIdiomas",
+        "intervaloAlternar",
         "proximaLinha",
-        "pintarLinha",
-        "semLetra"
+        "pintarLinha"
       ]
     },
-    "visual": {
+    "enfeites": {
       "type": "section",
       "title": "Na barra",
       "keys": [
-        "iconeEsquerda",
-        "larguraBarra",
+        "mostrarCapa",
+        "mostrarIcone",
+        "mostrarEqualizador",
+        "progressoLinha",
+        "progressoMusica",
+        "mostrarNome",
+        "mostrarTempo",
+        "controlesNaBarra",
+        "fundo"
+      ]
+    },
+    "introducao": {
+      "type": "section",
+      "title": "Introdução",
+      "keys": [
         "mostrarIdioma",
-        "contagemIntro",
-        "tooltip",
-        "esconderPausado"
+        "contagemIntro"
+      ]
+    },
+    "tamanho": {
+      "type": "section",
+      "title": "Tamanho",
+      "keys": [
+        "larguraBarra",
+        "larguraPx",
+        "tamanhoFonte",
+        "tamanhoProxima",
+        "textoLongo",
+        "velocidadeLetreiro"
+      ]
+    },
+    "estilo": {
+      "type": "section",
+      "title": "Estilo",
+      "keys": [
+        "corDestaque",
+        "alinhamento",
+        "animacao",
+        "negrito",
+        "tooltip"
       ]
     },
     "tempo": {
@@ -67,20 +112,25 @@
     },
     "outros": {
       "type": "section",
-      "title": "Player",
+      "title": "Comportamento",
       "keys": [
-        "player"
+        "player",
+        "esconderPausado",
+        "semLetra"
       ]
     }
   },
   "pronunciaIngles": {
     "type": "combobox",
-    "description": "Pronúncia nas músicas em inglês",
+    "description": "Mostrar na barra",
     "default": "lugar",
     "options": {
-      "Desligada": "desligada",
-      "No lugar da letra": "lugar",
-      "Embaixo da letra": "embaixo"
+      "Só a letra": "desligada",
+      "Pronúncia no lugar da letra": "lugar",
+      "Letra e pronúncia embaixo": "embaixo",
+      "Tradução no lugar da letra": "traducao",
+      "Letra e tradução embaixo": "traducaoEmbaixo",
+      "Alternar entre elas": "alternar"
     }
   },
   "tipoPronuncia": {
@@ -93,9 +143,28 @@
       "Fala natural": "falaNatural"
     }
   },
+  "outrosIdiomas": {
+    "type": "combobox",
+    "description": "Músicas que não são em inglês",
+    "default": "letra",
+    "options": {
+      "Mostrar a letra": "letra",
+      "Esconder a música": "esconder",
+      "Pronunciar mesmo assim": "pronunciar"
+    }
+  },
+  "intervaloAlternar": {
+    "type": "spinbutton",
+    "description": "Ao alternar, trocar a cada",
+    "default": 3,
+    "min": 1,
+    "max": 10,
+    "step": 1,
+    "units": "s"
+  },
   "proximaLinha": {
     "type": "switch",
-    "description": "Mostrar a próxima linha",
+    "description": "Próxima linha",
     "default": true
   },
   "pintarLinha": {
@@ -103,24 +172,60 @@
     "description": "Pintar a linha enquanto é cantada (karaokê)",
     "default": true
   },
-  "semLetra": {
-    "type": "combobox",
-    "description": "Música sem letra sincronizada",
-    "default": "titulo",
-    "options": {
-      "Mostrar música e artista": "titulo",
-      "Não mostrar nada": "nada"
-    }
+  "mostrarCapa": {
+    "type": "switch",
+    "description": "Capa da música",
+    "default": true
   },
-  "iconeEsquerda": {
-    "type": "combobox",
-    "description": "Ícone à esquerda",
-    "default": "player",
-    "options": {
-      "Player": "player",
-      "Equalizador": "equalizador",
-      "Nenhum": "nenhum"
-    }
+  "mostrarIcone": {
+    "type": "switch",
+    "description": "Ícone do player",
+    "default": false
+  },
+  "mostrarEqualizador": {
+    "type": "switch",
+    "description": "Equalizador animado",
+    "default": false
+  },
+  "progressoLinha": {
+    "type": "switch",
+    "description": "Barra de progresso da linha",
+    "default": false
+  },
+  "progressoMusica": {
+    "type": "switch",
+    "description": "Barra de progresso da música",
+    "default": false
+  },
+  "mostrarNome": {
+    "type": "switch",
+    "description": "Nome da música junto da letra",
+    "default": false
+  },
+  "mostrarTempo": {
+    "type": "switch",
+    "description": "Tempo da música",
+    "default": false
+  },
+  "controlesNaBarra": {
+    "type": "switch",
+    "description": "Botões anterior, pausar e próxima",
+    "default": false
+  },
+  "fundo": {
+    "type": "switch",
+    "description": "Fundo arredondado",
+    "default": false
+  },
+  "mostrarIdioma": {
+    "type": "switch",
+    "description": "Etiqueta EN/PT",
+    "default": true
+  },
+  "contagemIntro": {
+    "type": "switch",
+    "description": "Contagem até a primeira linha",
+    "default": true
   },
   "larguraBarra": {
     "type": "combobox",
@@ -132,14 +237,151 @@
       "Larga": "larga"
     }
   },
-  "mostrarIdioma": {
-    "type": "switch",
-    "description": "Mostrar EN/PT na introdução",
-    "default": true
+  "larguraPx": {
+    "type": "combobox",
+    "description": "Largura exata",
+    "default": 0,
+    "options": {
+      "Usar a largura acima": 0,
+      "160 px": 160,
+      "180 px": 180,
+      "200 px": 200,
+      "220 px": 220,
+      "240 px": 240,
+      "260 px": 260,
+      "280 px": 280,
+      "300 px": 300,
+      "320 px": 320,
+      "340 px": 340,
+      "360 px": 360,
+      "380 px": 380,
+      "400 px": 400,
+      "420 px": 420,
+      "440 px": 440,
+      "460 px": 460,
+      "480 px": 480,
+      "500 px": 500,
+      "520 px": 520,
+      "540 px": 540,
+      "560 px": 560,
+      "580 px": 580,
+      "600 px": 600,
+      "620 px": 620,
+      "640 px": 640,
+      "660 px": 660,
+      "680 px": 680,
+      "700 px": 700,
+      "720 px": 720,
+      "740 px": 740,
+      "760 px": 760,
+      "780 px": 780,
+      "800 px": 800,
+      "820 px": 820,
+      "840 px": 840,
+      "860 px": 860,
+      "880 px": 880,
+      "900 px": 900
+    }
   },
-  "contagemIntro": {
+  "tamanhoFonte": {
+    "type": "combobox",
+    "description": "Tamanho da letra",
+    "default": 0,
+    "options": {
+      "Automático": 0,
+      "7 px": 7,
+      "8 px": 8,
+      "9 px": 9,
+      "10 px": 10,
+      "11 px": 11,
+      "12 px": 12,
+      "13 px": 13,
+      "14 px": 14,
+      "15 px": 15,
+      "16 px": 16,
+      "17 px": 17,
+      "18 px": 18,
+      "19 px": 19,
+      "20 px": 20
+    }
+  },
+  "tamanhoProxima": {
+    "type": "combobox",
+    "description": "Tamanho da próxima linha",
+    "default": 0,
+    "options": {
+      "Automático": 0,
+      "7 px": 7,
+      "8 px": 8,
+      "9 px": 9,
+      "10 px": 10,
+      "11 px": 11,
+      "12 px": 12,
+      "13 px": 13,
+      "14 px": 14,
+      "15 px": 15,
+      "16 px": 16,
+      "17 px": 17,
+      "18 px": 18,
+      "19 px": 19,
+      "20 px": 20
+    }
+  },
+  "textoLongo": {
+    "type": "combobox",
+    "description": "Quando a linha não cabe",
+    "default": "reticencias",
+    "options": {
+      "Cortar com …": "reticencias",
+      "Letreiro correndo": "letreiro",
+      "Duas linhas": "duasLinhas"
+    }
+  },
+  "velocidadeLetreiro": {
+    "type": "spinbutton",
+    "description": "Velocidade do letreiro",
+    "default": 4,
+    "min": 1,
+    "max": 10,
+    "step": 1,
+    "units": "letras/s"
+  },
+  "corDestaque": {
+    "type": "combobox",
+    "description": "Cor do destaque",
+    "default": "verde",
+    "options": {
+      "Verde": "verde",
+      "Azul": "azul",
+      "Roxo": "roxo",
+      "Rosa": "rosa",
+      "Amarelo": "amarelo",
+      "Branco": "branco"
+    }
+  },
+  "alinhamento": {
+    "type": "combobox",
+    "description": "Alinhamento",
+    "default": "esquerda",
+    "options": {
+      "Esquerda": "esquerda",
+      "Centro": "centro",
+      "Direita": "direita"
+    }
+  },
+  "animacao": {
+    "type": "combobox",
+    "description": "Troca de linha",
+    "default": "suave",
+    "options": {
+      "Suave": "suave",
+      "Deslizar": "deslizar",
+      "Nenhuma": "nenhuma"
+    }
+  },
+  "negrito": {
     "type": "switch",
-    "description": "Mostrar contagem até a primeira linha",
+    "description": "Linha atual em negrito",
     "default": true
   },
   "tooltip": {
@@ -150,11 +392,6 @@
       "Linha, pronúncia e tradução": "pronunciaETraducao",
       "Só o nome da música": "nada"
     }
-  },
-  "esconderPausado": {
-    "type": "switch",
-    "description": "Esconder quando pausado",
-    "default": false
   },
   "antecipacaoMs": {
     "type": "spinbutton",
@@ -173,6 +410,20 @@
       "Automático": "auto",
       "Spotify": "spotify",
       "Navegador": "navegador"
+    }
+  },
+  "esconderPausado": {
+    "type": "switch",
+    "description": "Sumir com a letra quando pausado",
+    "default": false
+  },
+  "semLetra": {
+    "type": "combobox",
+    "description": "Música sem letra sincronizada",
+    "default": "titulo",
+    "options": {
+      "Mostrar música e artista": "titulo",
+      "Não mostrar nada": "nada"
     }
   }
 }

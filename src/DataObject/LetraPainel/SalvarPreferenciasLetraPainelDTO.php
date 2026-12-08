@@ -8,7 +8,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class SalvarPreferenciasLetraPainelDTO
 {
-    private const int MAXIMO_CHAVES = 30;
+    private const int MAXIMO_CHAVES = 60;
 
     /**
      * @param array<string, mixed> $preferencias

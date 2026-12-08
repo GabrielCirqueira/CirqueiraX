@@ -274,3 +274,4 @@
 | M249 | Deploy de Produção Mais Rápido e Sem Segredos na Imagem | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-249--deploy-de-produção-mais-rápido-e-sem-segredos-na-imagem) |
 | M250 | Letra na Barra: Token Conferido, Posição à Esquerda e Applet Novo | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-250--letra-na-barra-token-conferido-posição-à-esquerda-e-applet-novo) |
 | M251 | Letra na Barra: Visual "Karaokê + Próxima Linha" | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-251--letra-na-barra-visual-karaokê--próxima-linha) |
+| M252 | Letra na Barra: Menu de Player e Ajustes de Volta, com Mais Filtros | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-252--letra-na-barra-menu-de-player-e-ajustes-de-volta-com-mais-filtros) |

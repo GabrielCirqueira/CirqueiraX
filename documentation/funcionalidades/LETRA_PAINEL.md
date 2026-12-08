@@ -23,8 +23,11 @@ A aba **Tocando agora** tem um link direto para essa seção.
 
 Visual "Karaokê + próxima linha" (especificação: [planos/LETRA_BARRA_KARAOKE.md](../planos/LETRA_BARRA_KARAOKE.md)).
 
-- Na barra: ícone do player, linha atual pintando de verde e a próxima linha apagada, em largura fixa e sem fundo.
-- Português mostra a letra. Inglês mostra a pronúncia no lugar da letra, embaixo dela ou nada, linha por linha.
+- Na barra: capa, linha atual pintando e a próxima apagada, em largura fixa. Por padrão a pronúncia substitui a letra nas linhas em inglês; português mostra a letra.
+- Liga e desliga: capa, ícone do player, equalizador, próxima linha, karaokê, barra da linha, barra da música, nome da música, tempo, botões na barra, fundo, negrito, EN/PT, contagem e sumir na pausa.
+- Texto da linha: letra, pronúncia, letra com pronúncia, tradução, letra com tradução ou alternando.
+- Tamanho e estilo: largura (três opções ou em pixels), tamanho da letra e da próxima, cor, alinhamento, animação e o que fazer quando a linha não cabe.
+- Menu: player (capa, tempo, anterior/pausar/próxima) e as abas Letra, O que mostrar e Aparência. Configurações completas em cinco páginas.
 - Mouse: clique abre o menu, roda ajusta a sincronia, botão do meio pausa.
 - Posição: `cirqueirax-letra posicao esquerda|centro|direita|remover`.
 
@@ -56,7 +59,7 @@ Player (Spotify, navegador) --MPRIS--> serviço local --X-Letra-Token--> Cirquei
 
 ## 3. Configurações
 
-Ficam na conta e chegam aos computadores em até um minuto. **Largura** e **player**, quando mudados no próprio computador, valem só para ele. O ajuste de sincronia é por música e fica no computador. Preferências salvas antes da M251 são convertidas na leitura (`ConversorPreferenciasLetraPainel`).
+Ficam na conta e chegam aos computadores em até um minuto. **Largura**, **tamanhos** e **player**, quando mudados no próprio computador, valem só para ele. O ajuste de sincronia é por música e fica no computador. Preferências salvas antes da M251 são convertidas na leitura (`ConversorPreferenciasLetraPainel`).
 
 Lista de chaves, valores aceitos e padrões: `src/Domain/LetraPainel/OpcoesPreferenciaLetraPainel.php`.
 

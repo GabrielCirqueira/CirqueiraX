@@ -7,7 +7,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 
 from jeepney.io.blocking import open_dbus_connection
 
-from . import cache, config, formatacao, mpris, quadro, sincronia
+from . import cache, capa, config, formatacao, mpris, quadro, sincronia
 from .cliente import Cliente, PedidoRecusado, SemConexao, TokenRecusado
 from .mpris import PREFIXO_MPRIS, Leitura, LeitorMpris
 from .preferencias import CHAVES_DA_MAQUINA, Preferencias, valor_valido
@@ -43,6 +43,9 @@ class Servico:
         self.proximas_preferencias = 0.0
         self.publicado = ""
         self.proxima_correcao = 0.0
+        self.capa_url = ""
+        self.capa_arquivo = ""
+        self.pedido_capa: tuple[str, Future] | None = None
         self.ativo = True
 
     def rodar(self) -> None:
@@ -54,6 +57,7 @@ class Servico:
             self._atualizar_preferencias(agora)
             self._buscar_letra(agora)
             self._receber_letra(agora)
+            self._atualizar_capa()
             self._publicar(agora)
             self.publicador.atender(self._tratar, PASSO_SEGUNDOS)
         self.executor.shutdown(wait=False)
@@ -98,6 +102,7 @@ class Servico:
 
     def _receber_letra(self, agora: float) -> None:
         if not self.pedido or not self.pedido[1].done():
+            self._pedir_traducao()
             return
         faixa, futuro = self.pedido
         self.pedido = None
@@ -129,7 +134,8 @@ class Servico:
         letra = self.letra
         if self.pedido or not letra or letra.get("traduzida") or letra.get("idiomaPrincipal") == "pt":
             return
-        if not forcar or not letra.get("linhas"):
+        quer = forcar or self.preferencias.atuais()["pronunciaIngles"] in MODOS_COM_TRADUCAO
+        if not quer or not letra.get("linhas") or (self.traducao_pedida == letra["uuid"] and not forcar):
             return
         self.traducao_pedida = letra["uuid"]
         self.pedido = (self.faixa, self.executor.submit(self.cliente.traducao, letra["uuid"]))
@@ -178,6 +184,19 @@ class Servico:
             self.proximas_preferencias = 0.0
         return None
 
+    def _atualizar_capa(self) -> None:
+        url = self.leitura.capa_url if self.leitura else ""
+        if url != self.capa_url:
+            self.capa_url = url
+            self.capa_arquivo = ""
+            self.pedido_capa = (url, self.executor.submit(capa.obter, url)) if url else None
+        if not self.pedido_capa or not self.pedido_capa[1].done():
+            return
+        pedida, futuro = self.pedido_capa
+        self.pedido_capa = None
+        if pedida == self.capa_url and futuro.exception() is None:
+            self.capa_arquivo = futuro.result()
+
     def _publicar(self, agora: float) -> None:
         estado = self._estado(agora)
         estavel = {chave: valor for chave, valor in estado.items() if chave not in CHAVES_VOLATEIS}
@@ -205,6 +224,7 @@ class Servico:
             titulo=leitura.titulo,
             artista=leitura.artista,
             player=mpris.fonte(leitura),
+            capa=self.capa_arquivo,
             tocando=leitura.tocando,
             posicaoMs=self.relogio.posicao_ms(agora),
             duracaoMs=leitura.duracao_ms,
@@ -237,6 +257,8 @@ class Servico:
             erro = {"conexao": "rede", "pedido": "servidor"}.get(self.erro)
             return {"estado": "erro", "erro": erro} if erro else {"estado": "buscando"}
         idioma = quadro.idioma_da_musica(letra)
+        if preferencias["outrosIdiomas"] == "esconder" and letra.get("idiomaPrincipal") != "en":
+            return {"estado": "escondida", "idiomaMusica": idioma}
         sem_letra = {"estado": "semLetra", "idiomaMusica": idioma, "rotuloSemLetra": "sem letra"}
         if letra.get("situacao") == "instrumental":
             return {**sem_letra, "rotuloSemLetra": "instrumental"}
@@ -247,6 +269,7 @@ class Servico:
         return sem_letra if montado is None else {**montado, "idiomaMusica": idioma}
 
 
+MODOS_COM_TRADUCAO = ("traducao", "traducaoEmbaixo", "alternar")
 CHAVES_VOLATEIS = ("posicaoMs", "posicaoLidaEm", "texto")
 ESTADO_VAZIO = {
     "estado": "nada",
@@ -257,6 +280,8 @@ ESTADO_VAZIO = {
     "titulo": "",
     "artista": "",
     "player": "outro",
+    "capa": "",
+    "proximas": [],
     "idiomaMusica": "outro",
     "rotuloSemLetra": "",
     "tocando": False,

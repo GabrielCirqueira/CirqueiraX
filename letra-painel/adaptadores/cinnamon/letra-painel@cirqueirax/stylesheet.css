@@ -1,9 +1,8 @@
 .cxl-caixa {
   spacing: 6px;
-  padding: 0 4px;
 }
 
-.cxl-caixa StLabel {
+.cxl-pilula StLabel {
   text-shadow: none;
 }
 
@@ -64,6 +63,46 @@
   padding: 1px 6px;
 }
 
+.cxl-pilula {
+  padding: 0 4px;
+}
+
+.cxl-fundo {
+  background-color: rgba(255, 255, 255, 0.09);
+  border-radius: 999px;
+  padding: 1px 10px;
+}
+
+.cxl-nome {
+  color: #c9c8d8;
+  background-color: rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  padding: 1px 5px;
+}
+
+.cxl-tempo {
+  color: #8d8ca2;
+}
+
+.cxl-controles {
+  spacing: 1px;
+}
+
+.cxl-controle {
+  padding: 3px;
+  border-radius: 999px;
+}
+
+.cxl-controle:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+.cxl-trilho {
+  height: 2px;
+  border-radius: 1px;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
 .cxl-espera {
   width: 55px;
   height: 3px;
@@ -71,9 +110,9 @@
   background-color: #3a394c;
 }
 
-.cxl-espera-on {
-  height: 3px;
-  border-radius: 2px;
+.cxl-cheio {
+  height: 2px;
+  border-radius: 1px;
   background-color: #3ecf8e;
 }
 
@@ -86,17 +125,88 @@
   color: #8d8ca2;
 }
 
-.cxl-sincronia {
+.cxl-menu {
+  spacing: 8px;
+  padding: 4px 16px;
+  width: 350px;
+}
+
+.cxl-cartao {
+  spacing: 12px;
+}
+
+.cxl-menu-titulo {
+  font-weight: bold;
+  font-size: 1.1em;
+}
+
+.cxl-apagado {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.9em;
+}
+
+.cxl-menu-tempo {
+  spacing: 8px;
+}
+
+.cxl-trilho-menu {
+  height: 4px;
+  width: 240px;
+  border-radius: 2px;
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.cxl-cheio-menu {
+  height: 4px;
+  border-radius: 2px;
+  background-color: #1ed760;
+}
+
+.cxl-menu-controles {
+  spacing: 18px;
+}
+
+.cxl-aba {
   spacing: 6px;
-  padding: 4px 18px;
+}
+
+.cxl-linhas {
+  spacing: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.cxl-linha-atual {
+  font-weight: bold;
+}
+
+.cxl-fileira {
+  spacing: 5px;
+}
+
+.cxl-passo-titulo {
+  width: 70px;
+}
+
+.cxl-valor {
+  width: 58px;
+  text-align: center;
 }
 
 .cxl-botao {
-  padding: 4px 10px;
+  padding: 4px 9px;
   border-radius: 999px;
+  font-size: 0.9em;
   background-color: rgba(255, 255, 255, 0.08);
 }
 
 .cxl-botao:hover {
   background-color: rgba(255, 255, 255, 0.18);
+}
+
+.cxl-botao:checked {
+  background-color: #1ed760;
+  color: #08130c;
+  font-weight: bold;
 }

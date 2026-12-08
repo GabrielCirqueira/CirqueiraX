@@ -9,7 +9,16 @@ VERDE_PAUSADO = "#5e8f77"
 APAGADO = "#8d8ca2"
 SEPARADOR_COR = "#6d6c80"
 LARANJA = "#f0a35b"
-CARACTERES = {"compacta": 28, "normal": 38, "larga": 46}
+CARACTERES = {"compacta": 32, "normal": 48, "larga": 64}
+PIXELS_POR_CARACTERE = 7
+CORES_DESTAQUE = {
+    "verde": VERDE,
+    "azul": "#4cc2ff",
+    "roxo": "#b794f6",
+    "rosa": "#ff7eb6",
+    "amarelo": "#ffd166",
+    "branco": "#ffffff",
+}
 MINIMO_PROXIMA = 8
 ERROS = {"token": "token recusado", "rede": "sem conexão", "servidor": "erro no servidor"}
 NOMES_IDIOMA = {"en": "EN", "pt": "PT", "misto": "EN/PT"}
@@ -62,18 +71,35 @@ def _linha(estado: dict, largura: int, pausado: bool) -> list[tuple[str, str]]:
     opcoes = estado["opcoes"]
     corte = corte_da_pintura(texto, fracao_cantada(estado)) if opcoes["pintarLinha"] else 0
     pecas = [
-        (texto[:corte], VERDE_PAUSADO if pausado else VERDE),
+        (texto[:corte], VERDE_PAUSADO if pausado else CORES_DESTAQUE.get(opcoes["corDestaque"], VERDE)),
         (texto[corte:], APAGADO if pausado else ""),
     ]
     return pecas if pausado else pecas + _proxima(estado, largura - len(texto))
 
 
+def largura_em_caracteres(opcoes: dict) -> int:
+    if opcoes["larguraPx"]:
+        return max(CARACTERES["compacta"], opcoes["larguraPx"] // PIXELS_POR_CARACTERE)
+    return CARACTERES.get(opcoes["larguraBarra"], CARACTERES["normal"])
+
+
 def pecas(estado: dict) -> list[tuple[str, str]]:
+    conteudo = _conteudo(estado)
+    if not conteudo or estado["estado"] in ("erro", "buscando", "intro", "semLetra"):
+        return conteudo
     opcoes = estado["opcoes"]
-    largura = CARACTERES.get(opcoes["larguraBarra"], CARACTERES["normal"])
+    nome = [(f"{cortar(estado['titulo'], 20)} · ", APAGADO)] if opcoes["mostrarNome"] else []
+    segundos = max(0, estado["posicaoMs"]) // 1000
+    tempo = [(f"  {segundos // 60}:{segundos % 60:02d}", APAGADO)] if opcoes["mostrarTempo"] else []
+    return nome + conteudo + tempo
+
+
+def _conteudo(estado: dict) -> list[tuple[str, str]]:
+    opcoes = estado["opcoes"]
+    largura = largura_em_caracteres(opcoes)
     situacao = estado["estado"]
     pausado = situacao == "pausado"
-    if situacao == "nada" or (pausado and opcoes["esconderPausado"]):
+    if situacao in ("nada", "escondida") or (pausado and opcoes["esconderPausado"]):
         return []
     if situacao == "erro":
         return [(ERROS[estado["erro"]], LARANJA)]

@@ -287,3 +287,19 @@
 - **Validação**: Cinnamon real num contêiner (cada estado capturado), saídas do Waybar e XFCE, API com banco temporário e formulário no Chromium.
 - **Não testado**: Linux Mint, Spotify de verdade, cliques e roda do mouse, uso de CPU, XFCE e Waybar reais.
 - **Arquivos**: `letra-painel/`, `src/{Domain,Service}/LetraPainel/`, `web/features/letra-painel/`, `documentation/planos/LETRA_BARRA_KARAOKE.md`.
+
+---
+
+### ✅ Melhoria 252 — Letra na Barra: Menu de Player e Ajustes de Volta, com Mais Filtros
+
+- **Status**: Concluído
+- **Data**: 8 de dezembro de 2026
+- **Pedido**: voltar com o menu personalizado e os ajustes removidos na M251 (tamanho da letra, tamanho do applet, largura e outros) e adicionar mais filtros, como a capa da música.
+- **Solução**:
+  - menu de player de volta, com as abas Letra, O que mostrar e Aparência;
+  - voltaram tamanho da letra, largura em pixels, tradução, alternar, letreiro, duas linhas e outros idiomas;
+  - novos liga/desliga e escolhas: capa, ícone, equalizador, barras de progresso, nome, tempo, botões na barra, fundo, negrito, cor, alinhamento, animação e tamanho da próxima linha;
+  - mesmos controles no site, com a prévia acompanhando; pacote 1.3.0.
+- **Validação**: Cinnamon real num contêiner (opções, menu e cliques de mouse), API com banco temporário e formulário no Chromium.
+- **Não testado**: Linux Mint, Spotify de verdade, XFCE e Waybar reais.
+- **Arquivos**: `letra-painel/`, `src/{Domain,DataObject}/LetraPainel/`, `web/features/letra-painel/`.

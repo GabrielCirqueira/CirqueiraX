@@ -24,21 +24,34 @@ def idioma_da_musica(letra: dict) -> str:
 
 
 def pronuncia_da_linha(linha: dict, preferencias: dict) -> str:
-    if linha.get("idioma") != "en":
+    if linha.get("idioma") != "en" and preferencias["outrosIdiomas"] != "pronunciar":
         return ""
     campo = CAMPOS_PRONUNCIA.get(preferencias["tipoPronuncia"], "simples")
     return (linha.get("pronuncia") or {}).get(campo, "")
 
 
-def partes_da_linha(linha: dict, preferencias: dict) -> tuple[str, str]:
+def traducao_da_linha(linha: dict) -> str:
+    return "" if linha.get("idioma") == "pt" else linha.get("traducao") or ""
+
+
+def partes_da_linha(linha: dict, preferencias: dict, segundos: float = 0) -> tuple[str, str]:
     texto = (linha.get("texto") or "").strip()
     fala = pronuncia_da_linha(linha, preferencias)
+    traducao = traducao_da_linha(linha)
     modo = preferencias["pronunciaIngles"]
-    if not fala or modo == "desligada":
-        return texto, ""
     if modo == "lugar":
-        return fala, ""
-    return texto, fala
+        return fala or texto, ""
+    if modo == "embaixo":
+        return texto, fala
+    if modo == "traducao":
+        return traducao or texto, ""
+    if modo == "traducaoEmbaixo":
+        return texto, traducao
+    if modo == "alternar":
+        opcoes = [opcao for opcao in (texto, fala, traducao) if opcao]
+        if opcoes:
+            return opcoes[int(max(0.0, segundos) / preferencias["intervaloAlternar"]) % len(opcoes)], ""
+    return texto, ""
 
 
 def montar(linhas: list[dict], alvo_ms: int, duracao_ms: int, preferencias: dict) -> dict | None:
@@ -55,16 +68,17 @@ def montar(linhas: list[dict], alvo_ms: int, duracao_ms: int, preferencias: dict
     if seguinte:
         proxima = {"inicioMs": seguinte["inicioMs"], "texto": partes_da_linha(seguinte, preferencias)[0]}
     inicio = atual["inicioMs"]
+    proximas = [partes_da_linha(linhas[posicao], preferencias)[0] for posicao in cantadas if posicao > indice][:2]
     limite = linhas[indice + 1]["inicioMs"] if indice + 1 < len(linhas) else max(duracao_ms, inicio + PINTURA_MINIMA_MS)
     if not tem_texto(atual):
         fim = seguinte["inicioMs"] if seguinte else limite
-        return {"estado": "instrumental", "trecho": {"inicioMs": inicio, "fimMs": fim}, "proxima": proxima}
+        return {"estado": "instrumental", "trecho": {"inicioMs": inicio, "fimMs": fim}, "proxima": proxima, "proximas": proximas}
     letras = len(atual["texto"].strip())
     pintura = max(1, min(limite - inicio, max(PINTURA_MINIMA_MS, letras * MS_POR_LETRA)))
     espera = inicio + max(ESPERA_INSTRUMENTAL_MS, pintura)
     if seguinte and seguinte["inicioMs"] - espera >= INSTRUMENTAL_MINIMO_MS and alvo_ms > espera:
-        return {"estado": "instrumental", "trecho": {"inicioMs": espera, "fimMs": seguinte["inicioMs"]}, "proxima": proxima}
-    principal, embaixo = partes_da_linha(atual, preferencias)
+        return {"estado": "instrumental", "trecho": {"inicioMs": espera, "fimMs": seguinte["inicioMs"]}, "proxima": proxima, "proximas": proximas}
+    principal, embaixo = partes_da_linha(atual, preferencias, (alvo_ms - inicio) / 1000)
     return {
         "estado": "linha",
         "linha": {
@@ -76,5 +90,6 @@ def montar(linhas: list[dict], alvo_ms: int, duracao_ms: int, preferencias: dict
             "idioma": atual.get("idioma") or "outro",
         },
         "proxima": proxima,
+        "proximas": proximas,
         "original": atual,
     }

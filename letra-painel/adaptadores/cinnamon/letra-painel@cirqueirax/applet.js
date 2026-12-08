@@ -14,13 +14,28 @@ const PASSO_SINCRONIA_MS = 500
 const INTERVALO_PINTURA_MS = 50
 const INTERVALO_ANIMACAO_MS = 90
 const INTERVALO_CONTAGEM_MS = 250
-const LARGURAS = { compacta: 190, normal: 250, larga: 300 }
+const PAUSA_LETREIRO_MS = 1000
+const LARGURA_MINIMA_PX = 160
+const LARGURA_MAXIMA_NOME_PX = 120
+const PASSO_LARGURA_PX = 20
+const TAMANHO_MINIMO = 7
+const TAMANHO_MAXIMO = 20
+const LARGURA_TRILHO_MENU = 240
+const LARGURAS = { compacta: 240, normal: 360, larga: 480 }
 const MINIMO_PROXIMA_PX = 40
 const ESPACO_PX = 6
 const MARGEM_PX = 8
+const MARGEM_COM_FUNDO_PX = 20
 const LARGURA_ESPERA_PX = 55
 const ALTURA_MINIMA_DUAS_LINHAS = 32
-const VERDE = '#3ecf8e'
+const CORES = {
+  verde: '#3ecf8e',
+  azul: '#4cc2ff',
+  roxo: '#b794f6',
+  rosa: '#ff7eb6',
+  amarelo: '#ffd166',
+  branco: '#ffffff',
+}
 const VERDE_PAUSADO = '#5e8f77'
 const BRANCO = '#ffffff'
 const CINZA = '#8d8ca2'
@@ -30,12 +45,31 @@ const INICIO_INVISIVEL = '\u200b'
 const CHAVES = [
   'pronunciaIngles',
   'tipoPronuncia',
+  'outrosIdiomas',
+  'intervaloAlternar',
   'proximaLinha',
   'pintarLinha',
-  'iconeEsquerda',
-  'larguraBarra',
+  'mostrarCapa',
+  'mostrarIcone',
+  'mostrarEqualizador',
+  'progressoLinha',
+  'progressoMusica',
+  'fundo',
+  'mostrarNome',
+  'mostrarTempo',
+  'controlesNaBarra',
+  'negrito',
   'mostrarIdioma',
   'contagemIntro',
+  'corDestaque',
+  'alinhamento',
+  'animacao',
+  'textoLongo',
+  'velocidadeLetreiro',
+  'larguraBarra',
+  'larguraPx',
+  'tamanhoFonte',
+  'tamanhoProxima',
   'antecipacaoMs',
   'esconderPausado',
   'semLetra',
@@ -46,25 +80,73 @@ const CHAVES = [
 const NOMES_IDIOMA = { en: 'EN', pt: 'PT', misto: 'EN/PT' }
 const ERROS = { token: 'token recusado', rede: 'sem conexão', servidor: 'erro no servidor' }
 
-const MENU_PRONUNCIA = [
-  ['desligada', 'Desligada'],
-  ['lugar', 'No lugar da letra'],
-  ['embaixo', 'Embaixo da letra'],
+const MENU_ABAS = [
+  ['letra', 'Letra'],
+  ['mostrar', 'O que mostrar'],
+  ['aparencia', 'Aparência'],
+]
+const MENU_EXIBIR = [
+  ['desligada', 'Só a letra'],
+  ['lugar', 'Pronúncia'],
+  ['embaixo', 'Letra + pronúncia'],
+  ['traducao', 'Tradução'],
+  ['traducaoEmbaixo', 'Letra + tradução'],
+  ['alternar', 'Alternar'],
 ]
 const MENU_TIPO = [
   ['simples', 'Simples'],
   ['clara', 'Clara'],
   ['falaNatural', 'Fala natural'],
 ]
-const MENU_ICONE = [
-  ['player', 'Player'],
-  ['equalizador', 'Equalizador'],
-  ['nenhum', 'Nenhum'],
+const MENU_CHAVES = [
+  ['mostrarCapa', 'Capa'],
+  ['mostrarIcone', 'Ícone do player'],
+  ['mostrarEqualizador', 'Equalizador'],
+  ['proximaLinha', 'Próxima linha'],
+  ['pintarLinha', 'Karaokê'],
+  ['progressoLinha', 'Barra da linha'],
+  ['progressoMusica', 'Barra da música'],
+  ['mostrarNome', 'Nome da música'],
+  ['mostrarTempo', 'Tempo'],
+  ['controlesNaBarra', 'Botões na barra'],
+  ['fundo', 'Fundo'],
+  ['negrito', 'Negrito'],
+  ['mostrarIdioma', 'EN/PT'],
+  ['contagemIntro', 'Contagem'],
+  ['esconderPausado', 'Sumir na pausa'],
 ]
 const MENU_LARGURA = [
   ['compacta', 'Compacta'],
   ['normal', 'Normal'],
   ['larga', 'Larga'],
+]
+const MENU_COR = [
+  ['verde', 'Verde'],
+  ['azul', 'Azul'],
+  ['roxo', 'Roxo'],
+  ['rosa', 'Rosa'],
+  ['amarelo', 'Amarelo'],
+  ['branco', 'Branco'],
+]
+const MENU_ALINHAMENTO = [
+  ['esquerda', 'Esquerda'],
+  ['centro', 'Centro'],
+  ['direita', 'Direita'],
+]
+const MENU_TEXTO_LONGO = [
+  ['reticencias', 'Cortar com …'],
+  ['letreiro', 'Letreiro'],
+  ['duasLinhas', 'Duas linhas'],
+]
+const MENU_ANIMACAO = [
+  ['suave', 'Suave'],
+  ['deslizar', 'Deslizar'],
+  ['nenhuma', 'Nenhuma'],
+]
+const CONTROLES = [
+  ['media-skip-backward-symbolic', 'Previous'],
+  ['media-playback-start-symbolic', 'PlayPause'],
+  ['media-skip-forward-symbolic', 'Next'],
 ]
 
 function escapar(texto) {
@@ -83,8 +165,12 @@ function corteDaPintura(texto, fracao) {
   return espaco < 0 ? texto.length : espaco
 }
 
+function rotulo(classe, texto) {
+  return new St.Label({ style_class: classe, text: texto || '' })
+}
+
 function formatarContagem(milissegundos) {
-  const segundos = Math.floor(milissegundos / 1000)
+  const segundos = Math.max(0, Math.floor(milissegundos / 1000))
   const resto = segundos % 60
   return `${Math.floor(segundos / 60)}:${resto < 10 ? '0' : ''}${resto}`
 }
@@ -128,28 +214,40 @@ class LetraPainelApplet extends Applet.Applet {
   }
 
   montarBarra() {
+    this.pilula = new St.BoxLayout({ vertical: true, style_class: 'cxl-pilula' })
     this.caixa = new St.BoxLayout({ style_class: 'cxl-caixa' })
     this.caixa.clip_to_allocation = true
+    this.controles = new St.BoxLayout({ style_class: 'cxl-controles' })
+    this.imagensTocar = []
+    this.criarControles(this.controles, 14, 'cxl-controle')
+    this.capa = new St.Icon({ icon_type: St.IconType.FULLCOLOR })
     this.icone = new St.Icon({ icon_type: St.IconType.FULLCOLOR })
     this.equalizador = this.criarDesenho(10, 11, (area) => this.desenharEqualizador(area))
+    this.nome = rotulo('cxl-nome')
     this.coluna = new St.BoxLayout({ vertical: true })
-    this.principal = new St.Label({ style_class: 'cxl-principal' })
-    this.embaixo = new St.Label({ style_class: 'cxl-embaixo' })
-    this.coluna.add(this.principal)
-    this.coluna.add(this.embaixo)
+    this.coluna.clip_to_allocation = true
+    this.principal = rotulo('cxl-principal')
+    this.embaixo = rotulo('cxl-embaixo')
+    ;[this.trilhoLinha, this.linhaCheia] = this.criarTrilho('cxl-trilho', 'cxl-cheio')
+    this.coluna.add(this.principal, { x_fill: false, x_align: St.Align.START })
+    this.coluna.add(this.embaixo, { x_fill: false, x_align: St.Align.START })
+    this.coluna.add(this.trilhoLinha, { x_fill: true })
     this.pontos = this.criarDesenho(16, 5, (area) => this.desenharPontos(area))
-    this.idioma = new St.Label({ style_class: 'cxl-idioma' })
-    this.contagem = new St.Label({ style_class: 'cxl-contagem' })
-    this.semLetraEtiqueta = new St.Label({ style_class: 'cxl-semletra' })
-    this.espera = new St.Bin({ style_class: 'cxl-espera', x_align: St.Align.START })
-    this.esperaCheia = new St.Widget({ style_class: 'cxl-espera-on' })
-    this.espera.set_child(this.esperaCheia)
-    this.separador = new St.Label({ style_class: 'cxl-separador', text: '›' })
-    this.proxima = new St.Label({ style_class: 'cxl-proxima' })
+    this.idioma = rotulo('cxl-idioma')
+    this.contagem = rotulo('cxl-contagem')
+    this.semLetraEtiqueta = rotulo('cxl-semletra')
+    ;[this.espera, this.esperaCheia] = this.criarTrilho('cxl-espera', 'cxl-cheio')
+    this.separador = rotulo('cxl-separador', '›')
+    this.proxima = rotulo('cxl-proxima')
+    this.tempo = rotulo('cxl-tempo')
+    ;[this.trilhoMusica, this.musicaCheia] = this.criarTrilho('cxl-trilho', 'cxl-cheio')
     const centralizado = { y_align: St.Align.MIDDLE, y_fill: false }
     this.pecas = [
+      this.controles,
+      this.capa,
       this.icone,
       this.equalizador,
+      this.nome,
       this.coluna,
       this.pontos,
       this.idioma,
@@ -158,9 +256,36 @@ class LetraPainelApplet extends Applet.Applet {
       this.espera,
       this.separador,
       this.proxima,
+      this.tempo,
     ]
     this.pecas.forEach((peca) => this.caixa.add(peca, centralizado))
-    this.actor.add(this.caixa, centralizado)
+    this.pilula.add(this.caixa, { x_fill: false, x_align: St.Align.START })
+    this.pilula.add(this.trilhoMusica, { x_fill: true })
+    this.actor.add(this.pilula, centralizado)
+  }
+
+  criarTrilho(classe, classeCheia) {
+    const trilho = new St.Bin({ style_class: classe, x_align: St.Align.START })
+    const cheio = new St.Widget({ style_class: classeCheia })
+    trilho.set_child(cheio)
+    return [trilho, cheio]
+  }
+
+  criarControles(caixa, tamanho, classe) {
+    CONTROLES.forEach(([nomeIcone, acao]) => {
+      const botao = new St.Button({ style_class: classe, reactive: true, track_hover: true })
+      const imagem = new St.Icon({ icon_name: nomeIcone, icon_type: St.IconType.SYMBOLIC, icon_size: tamanho })
+      botao.set_child(imagem)
+      botao.connect('clicked', () => this.controlar(acao))
+      caixa.add(botao, { y_align: St.Align.MIDDLE, y_fill: false })
+      if (acao === 'PlayPause') {
+        this.imagensTocar.push(imagem)
+      }
+    })
+  }
+
+  cor() {
+    return this.estado ? CORES[this.estado.opcoes.corDestaque] : CORES.verde
   }
 
   criarDesenho(largura, altura, desenhar) {
@@ -175,7 +300,9 @@ class LetraPainelApplet extends Applet.Applet {
     const contexto = area.get_context()
     const [, altura] = area.get_surface_size()
     const escala = global.ui_scale
-    contexto.setSourceRGBA(0.24, 0.81, 0.56, 1)
+    const hexadecimal = this.cor()
+    const [vermelho, verde, azul] = [1, 3, 5].map((inicio) => parseInt(hexadecimal.slice(inicio, inicio + 2), 16) / 255)
+    contexto.setSourceRGBA(vermelho, verde, azul, 1)
     for (let indice = 0; indice < 3; indice += 1) {
       const onda = Math.abs(Math.sin(this.fase * 0.35 + indice * 1.05))
       const barra = (2 + 9 * onda) * escala
@@ -242,51 +369,71 @@ class LetraPainelApplet extends Applet.Applet {
     }
     const opcoes = estado.opcoes
     const pausado = estado.estado === 'pausado'
-    const nada = estado.estado === 'nada'
-    const escondido =
-      (pausado && opcoes.esconderPausado) || (estado.estado === 'semLetra' && opcoes.semLetra === 'nada')
-    this.caixa.visible = !escondido
+    const compacto =
+      estado.estado === 'nada' ||
+      estado.estado === 'escondida' ||
+      (pausado && opcoes.esconderPausado) ||
+      (estado.estado === 'semLetra' && opcoes.semLetra === 'nada')
     this.pecas.forEach((peca) => {
       peca.visible = false
     })
     this.embaixo.visible = false
+    this.trilhoLinha.visible = false
+    this.trilhoMusica.visible = false
     this.corte = -1
-    this.mostrarIcone(estado)
-    this.mostrarConteudo(estado)
-    this.distribuir(nada)
-    const animar = estado.tocando && !escondido && (this.equalizador.visible || this.pontos.visible)
-    const pintar = estado.tocando && !escondido && (estado.estado === 'linha' || estado.estado === 'instrumental')
+    this.principal.translation_x = 0
+    this.pilula.set_style_class_name(opcoes.fundo && !compacto ? 'cxl-pilula cxl-fundo' : 'cxl-pilula')
+    this.mostrarEnfeites(estado, compacto)
+    if (!compacto) {
+      this.mostrarConteudo(estado)
+      this.mostrarExtras(estado)
+    }
+    this.distribuir(compacto)
+    this.ligarRelogios(estado, compacto)
+    this.set_applet_tooltip(estado.dica || estado.status)
+    this.desenharMenu(estado)
+  }
+
+  ligarRelogios(estado, compacto) {
+    const ativo = estado.tocando && !compacto
+    const animar = ativo && (this.equalizador.visible || this.pontos.visible)
+    const pintar = ativo && (estado.estado === 'linha' || estado.estado === 'instrumental')
+    const lento = ativo && (estado.estado === 'intro' || this.tempo.visible || this.trilhoMusica.visible)
     this.ligarRelogio('animacao', animar, INTERVALO_ANIMACAO_MS, () => {
       this.fase += 1
       this.equalizador.queue_repaint()
       this.pontos.queue_repaint()
     })
     this.ligarRelogio('pintura', pintar, INTERVALO_PINTURA_MS, () => this.pintar())
-    this.ligarRelogio('contagem', estado.estado === 'intro' && estado.tocando, INTERVALO_CONTAGEM_MS, () =>
-      this.atualizarContagem(),
-    )
-    this.set_applet_tooltip(estado.dica || estado.status)
-    this.desenharMenu(estado)
+    this.ligarRelogio('lento', lento, INTERVALO_CONTAGEM_MS, () => this.atualizarLentos())
   }
 
-  mostrarIcone(estado) {
-    const escolha = estado.opcoes.iconeEsquerda
-    if (estado.estado === 'nada' || estado.estado === 'buscando' || estado.estado === 'erro') {
+  lado() {
+    return Math.max(16, Math.min(30, this.alturaDoPainel() - 12))
+  }
+
+  mostrarEnfeites(estado, compacto) {
+    const opcoes = estado.opcoes
+    const comProblema = estado.estado === 'nada' || estado.estado === 'buscando' || estado.estado === 'erro'
+    if (opcoes.controlesNaBarra && !compacto && estado.musica) {
+      this.controles.visible = true
+    }
+    if (opcoes.mostrarCapa && estado.capa) {
+      this.capa.set_gicon(new Gio.FileIcon({ file: Gio.File.new_for_path(estado.capa) }))
+      this.capa.set_icon_size(this.lado())
+      this.capa.visible = true
+    }
+    if (comProblema) {
       this.definirIcone('cinza')
-      return
-    }
-    if (escolha === 'nenhum') {
-      return
-    }
-    if (estado.estado === 'pausado') {
+    } else if (estado.estado === 'pausado') {
       this.definirIcone('pausa')
-      return
+    } else if (opcoes.mostrarIcone) {
+      this.definirIcone(estado.player)
     }
-    if (escolha === 'equalizador') {
-      this.equalizador.visible = true
-      return
+    this.equalizador.visible = Boolean(opcoes.mostrarEqualizador && !compacto && !comProblema)
+    if (compacto && !this.capa.visible && !this.icone.visible) {
+      this.definirIcone(estado.player)
     }
-    this.definirIcone(estado.player)
   }
 
   definirIcone(nome) {
@@ -296,20 +443,25 @@ class LetraPainelApplet extends Applet.Applet {
     this.icone.visible = true
   }
 
-  escrever(rotulo, classe, marcado, tamanho) {
-    rotulo.set_style_class_name(classe)
-    rotulo.set_style(`font-size: ${tamanho}px;`)
-    rotulo.clutter_text.set_markup(marcado)
-    rotulo.visible = true
-  }
-
   tamanhos() {
     const altura = this.alturaDoPainel()
+    const opcoes = this.estado ? this.estado.opcoes : {}
+    const fonte = opcoes.tamanhoFonte
+    const proxima = opcoes.tamanhoProxima
     return {
-      principal: Math.max(10, Math.round(altura * 0.28)),
-      dupla: Math.max(10, Math.round(altura * 0.25)),
-      menor: Math.max(9, Math.round(altura * 0.22)),
+      principal: fonte || Math.max(10, Math.round(altura * 0.28)),
+      dupla: fonte || Math.max(10, Math.round(altura * 0.25)),
+      menor: fonte ? Math.max(TAMANHO_MINIMO, fonte - 2) : Math.max(9, Math.round(altura * 0.22)),
+      proxima: proxima || Math.max(9, Math.round(altura * 0.22)),
     }
+  }
+
+  escrever(destino, classe, marcado, tamanho) {
+    const negrito = classe === 'cxl-principal' && this.estado && !this.estado.opcoes.negrito
+    destino.set_style_class_name(classe)
+    destino.set_style(`font-size: ${tamanho}px;${negrito ? ' font-weight: normal;' : ''}`)
+    destino.clutter_text.set_markup(marcado)
+    destino.visible = true
   }
 
   mostrarTitulo(estado) {
@@ -321,9 +473,6 @@ class LetraPainelApplet extends Applet.Applet {
 
   mostrarConteudo(estado) {
     const opcoes = estado.opcoes
-    if (estado.estado === 'nada') {
-      return
-    }
     if (estado.estado === 'erro') {
       this.coluna.visible = true
       this.escrever(this.principal, 'cxl-erro', escapar(ERROS[estado.erro]), this.tamanhos().principal)
@@ -344,17 +493,52 @@ class LetraPainelApplet extends Applet.Applet {
       return
     }
     this.mostrarTitulo(estado)
-    if (estado.estado === 'semLetra' || (estado.estado === 'pausado' && estado.rotuloSemLetra)) {
+    if (estado.rotuloSemLetra) {
       this.semLetraEtiqueta.set_text(estado.rotuloSemLetra)
       this.semLetraEtiqueta.visible = true
     }
     if (estado.estado !== 'intro') {
       return
     }
-    const nome = NOMES_IDIOMA[estado.idiomaMusica]
-    this.idioma.set_text(nome || '')
-    this.idioma.visible = Boolean(opcoes.mostrarIdioma && nome)
+    const idioma = NOMES_IDIOMA[estado.idiomaMusica]
+    this.idioma.set_text(idioma || '')
+    this.idioma.visible = Boolean(opcoes.mostrarIdioma && idioma)
     this.atualizarContagem()
+  }
+
+  mostrarExtras(estado) {
+    const opcoes = estado.opcoes
+    const comLetra = Boolean(estado.linha || estado.trecho)
+    if (opcoes.mostrarNome && comLetra) {
+      this.escrever(this.nome, 'cxl-nome', escapar(estado.titulo), this.tamanhos().proxima)
+    }
+    if (opcoes.mostrarTempo && estado.musica && estado.estado !== 'erro') {
+      this.tempo.set_style(`font-size: ${this.tamanhos().proxima}px;`)
+      this.tempo.visible = true
+    }
+    this.trilhoMusica.visible = Boolean(opcoes.progressoMusica && estado.duracaoMs > 0)
+    this.atualizarLentos()
+  }
+
+  posicaoDaMusica() {
+    const estado = this.estado
+    const corrida = estado.tocando ? Math.max(0, Date.now() - estado.posicaoLidaEm * 1000) : 0
+    return estado.posicaoMs + corrida
+  }
+
+  atualizarLentos() {
+    const estado = this.estado
+    if (estado.estado === 'intro') {
+      this.atualizarContagem()
+    }
+    if (this.tempo.visible) {
+      this.tempo.set_text(formatarContagem(this.posicaoDaMusica()))
+    }
+    if (this.trilhoMusica.visible) {
+      const fracao = Math.max(0, Math.min(1, this.posicaoDaMusica() / estado.duracaoMs))
+      this.musicaCheia.set_style(`background-color: ${this.cor()};`)
+      this.musicaCheia.set_width(Math.round(this.larguraTotal() * fracao))
+    }
   }
 
   atualizarContagem() {
@@ -362,6 +546,7 @@ class LetraPainelApplet extends Applet.Applet {
     const visivel = this.estado.opcoes.contagemIntro && falta >= 1000
     const mudou = visivel !== this.contagem.visible
     this.contagem.set_text(visivel ? formatarContagem(falta) : '')
+    this.contagem.set_style(`background-color: ${this.cor()};`)
     this.contagem.visible = visivel
     if (mudou) {
       this.distribuir(false)
@@ -378,18 +563,22 @@ class LetraPainelApplet extends Applet.Applet {
     return substituir ? linha.embaixo : linha.principal
   }
 
+  fracaoDaLinha(estado) {
+    const duracao = Math.max(1, estado.linha.fimMs - estado.linha.inicioMs)
+    return Math.max(0, Math.min(1, (this.posicaoAlvo() - estado.linha.inicioMs) / duracao))
+  }
+
   marcarPintura(estado) {
     const texto = this.textoPintado(estado)
     const pausado = estado.estado === 'pausado'
-    const fracao = (this.posicaoAlvo() - estado.linha.inicioMs) / Math.max(1, estado.linha.fimMs - estado.linha.inicioMs)
-    const corte = estado.opcoes.pintarLinha ? corteDaPintura(texto, fracao) : 0
+    const corte = estado.opcoes.pintarLinha ? corteDaPintura(texto, this.fracaoDaLinha(estado)) : 0
     if (corte === this.corte) {
       return null
     }
     this.corte = corte
     return (
       INICIO_INVISIVEL +
-      colorir(texto.slice(0, corte), pausado ? VERDE_PAUSADO : VERDE) +
+      colorir(texto.slice(0, corte), pausado ? VERDE_PAUSADO : this.cor()) +
       colorir(texto.slice(corte), pausado ? CINZA : BRANCO)
     )
   }
@@ -397,28 +586,52 @@ class LetraPainelApplet extends Applet.Applet {
   mostrarLinha(estado) {
     const duas = this.emDuasLinhas(estado)
     const tamanhos = this.tamanhos()
+    const quebrar = !duas && estado.opcoes.textoLongo === 'duasLinhas'
     this.coluna.visible = true
-    this.escrever(this.principal, 'cxl-principal', this.marcarPintura(estado), duas ? tamanhos.dupla : tamanhos.principal)
+    this.principal.clutter_text.single_line_mode = !quebrar
+    this.principal.clutter_text.line_wrap = quebrar
+    this.escrever(
+      this.principal,
+      'cxl-principal',
+      this.marcarPintura(estado),
+      duas || quebrar ? tamanhos.dupla : tamanhos.principal,
+    )
     if (duas) {
       this.escrever(this.embaixo, 'cxl-embaixo', escapar(estado.linha.embaixo), tamanhos.menor)
+      this.embaixo.set_style(`font-size: ${tamanhos.menor}px; color: ${this.cor()};`)
+    }
+    if (estado.opcoes.progressoLinha) {
+      this.trilhoLinha.visible = true
     }
     if (estado.proxima && estado.opcoes.proximaLinha) {
       this.mostrarProxima(estado.proxima.texto, 'cxl-proxima')
     }
-    const chave = `${estado.musica}|${estado.linha.indice}`
+    this.animarTroca(estado)
+  }
+
+  animarTroca(estado) {
+    const chave = `${estado.musica}|${estado.linha.indice}|${estado.linha.principal}`
+    const tipo = estado.opcoes.animacao
     if (chave === this.chaveDaLinha) {
       return
     }
     this.chaveDaLinha = chave
     Tweener.removeTweens(this.coluna)
+    this.coluna.translation_y = 0
+    this.coluna.opacity = 255
+    if (tipo === 'nenhuma') {
+      return
+    }
     this.coluna.opacity = 0
-    Tweener.addTween(this.coluna, { opacity: 255, time: 0.15, transition: 'linear' })
+    this.coluna.translation_y = tipo === 'deslizar' ? 10 : 0
+    Tweener.addTween(this.coluna, { opacity: 255, translation_y: 0, time: 0.18, transition: 'easeOutQuad' })
   }
 
   mostrarProxima(texto, classe) {
-    this.separador.set_style(`font-size: ${this.tamanhos().principal - 1}px;`)
+    const tamanhos = this.tamanhos()
+    this.separador.set_style(`font-size: ${tamanhos.proxima + 1}px;`)
     this.separador.visible = true
-    this.escrever(this.proxima, classe, escapar(texto), this.tamanhos().menor)
+    this.escrever(this.proxima, classe, escapar(texto), tamanhos.proxima)
   }
 
   mostrarInstrumental(estado) {
@@ -444,18 +657,46 @@ class LetraPainelApplet extends Applet.Applet {
     }
     const fracao = (this.posicaoAlvo() - trecho.inicioMs) / Math.max(1, trecho.fimMs - trecho.inicioMs)
     const largura = LARGURA_ESPERA_PX * global.ui_scale * Math.max(0, Math.min(1, fracao))
+    this.esperaCheia.set_style(`background-color: ${this.cor()};`)
     this.esperaCheia.set_width(Math.round(largura))
   }
 
   pintar() {
-    if (this.estado.estado === 'instrumental') {
+    const estado = this.estado
+    if (estado.estado === 'instrumental') {
       this.encherEspera()
       return
     }
-    const marcado = this.marcarPintura(this.estado)
+    const marcado = this.marcarPintura(estado)
     if (marcado !== null) {
       this.principal.clutter_text.set_markup(marcado)
     }
+    if (this.trilhoLinha.visible) {
+      this.linhaCheia.set_style(`background-color: ${this.cor()};`)
+      this.linhaCheia.set_width(Math.round(this.coluna.width * this.fracaoDaLinha(estado)))
+    }
+    this.correrLetreiro(estado)
+  }
+
+  correrLetreiro(estado) {
+    if (estado.opcoes.textoLongo !== 'letreiro' || !this.sobraDoLetreiro) {
+      return
+    }
+    const decorrido = Math.max(0, this.posicaoAlvo() - estado.linha.inicioMs - PAUSA_LETREIRO_MS)
+    const porLetra = this.principal.width / Math.max(1, this.textoPintado(estado).length)
+    const andado = (decorrido / 1000) * estado.opcoes.velocidadeLetreiro * porLetra
+    this.principal.translation_x = -Math.round(Math.min(this.sobraDoLetreiro, andado))
+  }
+
+  larguraTotal() {
+    const opcoes = this.estado.opcoes
+    const escolhida = opcoes.larguraPx ? Math.max(LARGURA_MINIMA_PX, opcoes.larguraPx) : LARGURAS[opcoes.larguraBarra]
+    return escolhida * global.ui_scale
+  }
+
+  alinhar() {
+    const alinhamentos = { esquerda: St.Align.START, centro: St.Align.MIDDLE, direita: St.Align.END }
+    this.pilula.child_set_property(this.caixa, 'x-align', alinhamentos[this.estado.opcoes.alinhamento])
   }
 
   larguraNatural(peca) {
@@ -463,24 +704,26 @@ class LetraPainelApplet extends Applet.Applet {
     return Math.ceil(peca.get_preferred_width(-1)[1])
   }
 
-  distribuir(livre) {
+  distribuir(compacto) {
     const escala = global.ui_scale
-    if (livre) {
-      this.caixa.set_width(-1)
+    this.sobraDoLetreiro = 0
+    if (compacto) {
+      this.pilula.set_width(-1)
       return
     }
-    const total = LARGURAS[this.estado.opcoes.larguraBarra] * escala
-    this.caixa.set_width(total)
+    const total = this.larguraTotal()
+    this.pilula.set_width(total)
+    this.alinhar()
+    if (this.nome.visible) {
+      this.nome.set_width(Math.min(this.larguraNatural(this.nome), LARGURA_MAXIMA_NOME_PX * escala))
+    }
     const flexiveis = [this.coluna, this.separador, this.proxima]
     const fixas = this.pecas.filter((peca) => peca.visible && !flexiveis.includes(peca))
     const ocupado = fixas.reduce((soma, peca) => soma + peca.get_preferred_width(-1)[1] + ESPACO_PX * escala, 0)
-    let sobra = total - ocupado - MARGEM_PX * escala
+    const margem = this.estado.opcoes.fundo ? MARGEM_COM_FUNDO_PX : MARGEM_PX
+    let sobra = total - ocupado - margem * escala
     if (this.coluna.visible) {
-      this.principal.set_width(-1)
-      this.embaixo.set_width(-1)
-      const largura = Math.max(0, Math.min(this.larguraNatural(this.coluna), sobra))
-      this.coluna.set_width(largura)
-      sobra -= largura + ESPACO_PX * escala
+      sobra -= this.distribuirColuna(Math.max(0, sobra)) + ESPACO_PX * escala
     }
     if (!this.proxima.visible) {
       return
@@ -494,93 +737,232 @@ class LetraPainelApplet extends Applet.Applet {
     this.proxima.set_width(Math.min(this.larguraNatural(this.proxima), sobra))
   }
 
+  distribuirColuna(disponivel) {
+    const opcoes = this.estado.opcoes
+    this.coluna.set_width(-1)
+    const principal = this.larguraNatural(this.principal)
+    const embaixo = this.embaixo.visible ? this.larguraNatural(this.embaixo) : 0
+    const largura = Math.min(Math.max(principal, embaixo), disponivel)
+    const correr = opcoes.textoLongo === 'letreiro' && Boolean(this.estado.linha) && principal > largura
+    this.sobraDoLetreiro = correr ? principal - largura : 0
+    this.principal.set_width(correr ? principal : Math.min(principal, largura))
+    if (this.embaixo.visible) {
+      this.embaixo.set_width(Math.min(embaixo, largura))
+    }
+    this.coluna.set_width(largura)
+    return largura
+  }
+
   montarMenu(orientacao) {
     this.gerenciadorMenu = new PopupMenu.PopupMenuManager(this)
     this.menu = new Applet.AppletPopupMenu(this, orientacao)
     this.gerenciadorMenu.addMenu(this.menu)
-    this.menuMusica = this.adicionarTexto(this.menu, '')
-    this.menuStatus = this.adicionarTexto(this.menu, '')
-    this.separar()
-    this.adicionarTexto(this.menu, 'Pronúncia nas músicas em inglês')
-    this.itensPronuncia = this.adicionarEscolhas(this.menu, 'pronunciaIngles', MENU_PRONUNCIA)
-    this.separar()
-    this.adicionarTexto(this.menu, 'Tipo de pronúncia')
-    this.itensTipo = this.adicionarEscolhas(this.menu, 'tipoPronuncia', MENU_TIPO)
-    this.separar()
-    this.chaveProxima = this.adicionarChave('proximaLinha', 'Próxima linha')
-    this.chavePintar = this.adicionarChave('pintarLinha', 'Pintar a linha')
-    const aparencia = new PopupMenu.PopupSubMenuMenuItem('Aparência')
-    this.menu.addMenuItem(aparencia)
-    this.adicionarTexto(aparencia.menu, 'Ícone à esquerda')
-    this.itensIcone = this.adicionarEscolhas(aparencia.menu, 'iconeEsquerda', MENU_ICONE)
-    this.adicionarTexto(aparencia.menu, 'Largura')
-    this.itensLargura = this.adicionarEscolhas(aparencia.menu, 'larguraBarra', MENU_LARGURA)
-    this.separar()
-    this.menuSincronia = this.adicionarTexto(this.menu, 'Sincronia')
-    this.adicionarSincronia()
-    this.separar()
-    this.menu.addAction('Traduzir esta música', () => this.chamar('Traduzir'))
-    this.menu.addAction('Recarregar letra', () => this.chamar('RecarregarLetra'))
-    this.menu.addAction('Configurações…', () => this.configureApplet())
-  }
-
-  separar() {
+    const secao = new PopupMenu.PopupMenuSection()
+    const conteudo = new St.BoxLayout({ vertical: true, style_class: 'cxl-menu' })
+    conteudo.add(this.criarCartao())
+    conteudo.add(this.criarTempo())
+    const controles = new St.BoxLayout({ style_class: 'cxl-menu-controles' })
+    this.criarControles(controles, 22, 'cxl-controle')
+    conteudo.add(controles, { x_fill: false, x_align: St.Align.MIDDLE })
+    this.marcadores = []
+    this.abas = {}
+    this.botoesAba = this.criarFileira(conteudo, MENU_ABAS, MENU_ABAS.length, (valor) => this.abrirAba(valor))
+    MENU_ABAS.forEach(([valor]) => {
+      this.abas[valor] = new St.BoxLayout({ vertical: true, style_class: 'cxl-aba' })
+      conteudo.add(this.abas[valor])
+    })
+    this.montarAbaLetra(this.abas.letra)
+    this.montarAbaMostrar(this.abas.mostrar)
+    this.montarAbaAparencia(this.abas.aparencia)
+    this.abrirAba('letra')
+    secao.actor.add_actor(conteudo)
+    this.menu.addMenuItem(secao)
     this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem())
+    this.menu.addAction('Traduzir esta música', () => this.chamar('Traduzir'))
+    this.menu.addAction('Buscar a letra de novo', () => this.chamar('RecarregarLetra'))
+    this.menu.addAction('Todas as configurações…', () => this.configureApplet())
+    this.menu.connect('open-state-changed', (menu, aberto) => this.acompanharMenu(aberto))
   }
 
-  adicionarTexto(menu, texto) {
-    const item = new PopupMenu.PopupMenuItem(texto, { reactive: false })
-    menu.addMenuItem(item)
-    return item
+  abrirAba(escolhida) {
+    Object.keys(this.abas).forEach((valor) => {
+      this.abas[valor].visible = valor === escolhida
+    })
+    this.marcar(this.botoesAba, (valor) => valor === escolhida)
   }
 
-  adicionarEscolhas(menu, chave, opcoes) {
-    return opcoes.map(([valor, rotulo]) => {
-      const item = new PopupMenu.PopupMenuItem(rotulo)
-      item.connect('activate', () => this.enviarPreferencia(chave, valor))
-      menu.addMenuItem(item)
-      return [valor, item]
+  criarCartao() {
+    const cartao = new St.BoxLayout({ style_class: 'cxl-cartao' })
+    this.capaGrande = new St.Icon({ icon_type: St.IconType.FULLCOLOR, icon_size: 64 })
+    const textos = new St.BoxLayout({ vertical: true })
+    this.menuTitulo = rotulo('cxl-menu-titulo')
+    this.menuArtista = rotulo('')
+    this.menuStatus = rotulo('cxl-apagado')
+    textos.add(this.menuTitulo)
+    textos.add(this.menuArtista)
+    textos.add(this.menuStatus)
+    cartao.add(this.capaGrande)
+    cartao.add(textos, { y_align: St.Align.MIDDLE, y_fill: false })
+    return cartao
+  }
+
+  criarTempo() {
+    const linha = new St.BoxLayout({ style_class: 'cxl-menu-tempo' })
+    this.menuPosicao = rotulo('cxl-apagado', '0:00')
+    this.menuDuracao = rotulo('cxl-apagado', '0:00')
+    const [trilho, cheio] = this.criarTrilho('cxl-trilho-menu', 'cxl-cheio-menu')
+    this.menuPreenchimento = cheio
+    const centralizado = { y_align: St.Align.MIDDLE, y_fill: false }
+    linha.add(this.menuPosicao, centralizado)
+    linha.add(trilho, centralizado)
+    linha.add(this.menuDuracao, centralizado)
+    return linha
+  }
+
+  criarBotao(texto, acao) {
+    const botao = new St.Button({ style_class: 'cxl-botao', label: texto, reactive: true, track_hover: true })
+    botao.connect('clicked', acao)
+    return botao
+  }
+
+  criarFileira(destino, opcoes, porLinha, acao) {
+    let linha = null
+    return opcoes.map(([valor, texto], indice) => {
+      if (indice % porLinha === 0) {
+        linha = new St.BoxLayout({ style_class: 'cxl-fileira' })
+        destino.add(linha)
+      }
+      const botao = this.criarBotao(texto, () => acao(valor))
+      linha.add(botao)
+      return [valor, botao]
     })
   }
 
-  adicionarChave(chave, rotulo) {
-    const item = new PopupMenu.PopupSwitchMenuItem(rotulo, true)
-    item.connect('toggled', (origem, ligado) => this.enviarPreferencia(chave, ligado))
-    this.menu.addMenuItem(item)
-    return item
+  criarEscolha(destino, titulo, chave, opcoes, porLinha) {
+    destino.add(rotulo('cxl-apagado', titulo))
+    const botoes = this.criarFileira(destino, opcoes, porLinha, (valor) => this.enviarPreferencia(chave, valor))
+    this.marcadores.push((atuais) => this.marcar(botoes, (valor) => atuais[chave] === valor))
   }
 
-  adicionarSincronia() {
-    const secao = new PopupMenu.PopupMenuSection()
-    const linha = new St.BoxLayout({ style_class: 'cxl-sincronia' })
-    const botao = (texto, acao) => {
-      const criado = new St.Button({ style_class: 'cxl-botao', label: texto, reactive: true, track_hover: true })
-      criado.connect('clicked', acao)
-      linha.add(criado)
+  criarPasso(destino, titulo, descrever, mudar) {
+    const linha = new St.BoxLayout({ style_class: 'cxl-fileira' })
+    const valor = rotulo('cxl-valor')
+    const centralizado = { y_align: St.Align.MIDDLE, y_fill: false }
+    linha.add(rotulo('cxl-passo-titulo', titulo), centralizado)
+    linha.add(this.criarBotao('−', () => mudar(-1)))
+    linha.add(valor, centralizado)
+    linha.add(this.criarBotao('+', () => mudar(1)))
+    linha.add(this.criarBotao('Auto', () => mudar(0)))
+    destino.add(linha)
+    this.marcadores.push((atuais) => valor.set_text(descrever(atuais)))
+  }
+
+  mudarTamanho(chave, direcao) {
+    if (!this.estado) {
+      return
     }
-    botao('−0,5 s', () => this.ajustarSincronia(-PASSO_SINCRONIA_MS))
-    botao('Zerar', () => this.chamar('ZerarSincronia'))
-    botao('+0,5 s', () => this.ajustarSincronia(PASSO_SINCRONIA_MS))
-    secao.actor.add_actor(linha)
-    this.menu.addMenuItem(secao)
+    const atual = this.estado.opcoes[chave]
+    const base = atual || (chave === 'tamanhoFonte' ? this.tamanhos().principal : this.tamanhos().proxima)
+    const novo = direcao ? Math.max(TAMANHO_MINIMO, Math.min(TAMANHO_MAXIMO, base + direcao)) : 0
+    this.enviarPreferencia(chave, novo)
   }
 
-  marcar(itens, escolhido) {
-    itens.forEach(([valor, item]) => item.setShowDot(valor === escolhido))
+  mudarLargura(direcao) {
+    if (!this.estado) {
+      return
+    }
+    const atual = this.estado.opcoes.larguraPx || LARGURAS[this.estado.opcoes.larguraBarra]
+    const novo = Math.round(atual / PASSO_LARGURA_PX + direcao) * PASSO_LARGURA_PX
+    this.enviarPreferencia('larguraPx', direcao ? Math.max(LARGURA_MINIMA_PX, Math.min(900, novo)) : 0)
+  }
+
+  montarAbaLetra(aba) {
+    const caixa = new St.BoxLayout({ vertical: true, style_class: 'cxl-linhas' })
+    this.menuLinhaAtual = rotulo('cxl-linha-atual')
+    this.menuProximas = [rotulo('cxl-apagado'), rotulo('cxl-apagado')]
+    caixa.add(this.menuLinhaAtual)
+    this.menuProximas.forEach((linha) => caixa.add(linha))
+    aba.add(caixa)
+    this.criarEscolha(aba, 'Mostrar na barra', 'pronunciaIngles', MENU_EXIBIR, 3)
+    this.criarEscolha(aba, 'Tipo de pronúncia', 'tipoPronuncia', MENU_TIPO, 3)
+    this.menuSincronia = rotulo('cxl-apagado', 'Sincronia')
+    aba.add(this.menuSincronia)
+    const passos = [
+      [-PASSO_SINCRONIA_MS, 'Atrasar 0,5 s'],
+      [PASSO_SINCRONIA_MS, 'Adiantar 0,5 s'],
+      [0, 'Zerar'],
+    ]
+    this.criarFileira(aba, passos, 3, (valor) =>
+      valor ? this.ajustarSincronia(valor) : this.chamar('ZerarSincronia'),
+    )
+  }
+
+  montarAbaMostrar(aba) {
+    aba.add(rotulo('cxl-apagado', 'Clique para ligar ou desligar'))
+    const botoes = this.criarFileira(aba, MENU_CHAVES, 3, (chave) => {
+      if (this.estado) {
+        this.enviarPreferencia(chave, !this.estado.opcoes[chave])
+      }
+    })
+    this.marcadores.push((atuais) => this.marcar(botoes, (chave) => atuais[chave]))
+  }
+
+  montarAbaAparencia(aba) {
+    const emPixels = (chave) => (atuais) => (atuais[chave] ? `${atuais[chave]} px` : 'auto')
+    this.criarPasso(aba, 'Letra', emPixels('tamanhoFonte'), (direcao) => this.mudarTamanho('tamanhoFonte', direcao))
+    this.criarPasso(aba, 'Próxima', emPixels('tamanhoProxima'), (direcao) =>
+      this.mudarTamanho('tamanhoProxima', direcao),
+    )
+    this.criarPasso(aba, 'Largura', emPixels('larguraPx'), (direcao) => this.mudarLargura(direcao))
+    this.criarEscolha(aba, 'Largura quando está em auto', 'larguraBarra', MENU_LARGURA, 3)
+    this.criarEscolha(aba, 'Cor do destaque', 'corDestaque', MENU_COR, 3)
+    this.criarEscolha(aba, 'Alinhamento', 'alinhamento', MENU_ALINHAMENTO, 3)
+    this.criarEscolha(aba, 'Quando a linha não cabe', 'textoLongo', MENU_TEXTO_LONGO, 3)
+    this.criarEscolha(aba, 'Troca de linha', 'animacao', MENU_ANIMACAO, 3)
+  }
+
+  marcar(botoes, escolhido) {
+    botoes.forEach(([valor, botao]) => {
+      if (escolhido(valor)) {
+        botao.add_style_pseudo_class('checked')
+        return
+      }
+      botao.remove_style_pseudo_class('checked')
+    })
+  }
+
+  acompanharMenu(aberto) {
+    this.ligarRelogio('menu', aberto, 1000, () => this.atualizar())
+    if (aberto) {
+      this.atualizar()
+    }
+  }
+
+  atualizar() {
+    this.chamar('Obter', null, (resposta) => this.receber(resposta[0]))
   }
 
   desenharMenu(estado) {
-    const opcoes = estado.opcoes
-    this.menuMusica.label.set_text(estado.musica || 'Nada tocando')
-    this.menuStatus.label.set_text(estado.status)
-    this.marcar(this.itensPronuncia, opcoes.pronunciaIngles)
-    this.marcar(this.itensTipo, opcoes.tipoPronuncia)
-    this.marcar(this.itensIcone, opcoes.iconeEsquerda)
-    this.marcar(this.itensLargura, opcoes.larguraBarra)
-    this.chaveProxima.setToggleState(opcoes.proximaLinha)
-    this.chavePintar.setToggleState(opcoes.pintarLinha)
+    const arquivo = estado.capa || `${this.pasta}/icones/${estado.player}.svg`
+    this.capaGrande.set_gicon(new Gio.FileIcon({ file: Gio.File.new_for_path(arquivo) }))
+    this.menuTitulo.set_text(estado.titulo || 'Nada tocando')
+    this.menuArtista.set_text(estado.artista)
+    this.menuStatus.set_text(estado.status)
+    this.menuPosicao.set_text(formatarContagem(estado.posicaoMs))
+    this.menuDuracao.set_text(formatarContagem(estado.duracaoMs))
+    const fracao = estado.duracaoMs > 0 ? Math.min(1, estado.posicaoMs / estado.duracaoMs) : 0
+    this.menuPreenchimento.set_width(Math.round(LARGURA_TRILHO_MENU * global.ui_scale * fracao))
+    const tocar = estado.tocando ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic'
+    this.imagensTocar.forEach((imagem) => imagem.set_icon_name(tocar))
+    this.menuLinhaAtual.set_text(estado.linha ? estado.linha.principal : estado.texto || '—')
+    this.menuProximas.forEach((linha, indice) => linha.set_text(estado.proximas[indice] || ''))
+    this.marcadores.forEach((marcador) => marcador(estado.opcoes))
     const segundos = (estado.ajusteMs / 1000).toFixed(1).replace('.', ',')
-    this.menuSincronia.label.set_text(`Sincronia: ${estado.ajusteMs > 0 ? '+' : ''}${segundos} s`)
+    this.menuSincronia.set_text(`Sincronia desta música: ${estado.ajusteMs > 0 ? '+' : ''}${segundos} s`)
+  }
+
+  controlar(acao) {
+    this.chamar('Controlar', new GLib.Variant('(s)', [acao]))
   }
 
   ajustarSincronia(milissegundos) {
@@ -641,15 +1023,18 @@ class LetraPainelApplet extends Applet.Applet {
       peca.visible = false
     })
     this.embaixo.visible = false
-    this.caixa.visible = true
+    this.trilhoLinha.visible = false
+    this.trilhoMusica.visible = false
+    this.pilula.set_style_class_name('cxl-pilula')
+    this.pilula.set_width(-1)
     this.definirIcone('cinza')
     this.coluna.visible = true
     this.coluna.set_width(-1)
-    this.caixa.set_width(-1)
+    this.principal.set_width(-1)
     this.escrever(this.principal, 'cxl-erro', 'serviço parado', this.tamanhos().principal)
     this.set_applet_tooltip('systemctl --user restart cirqueirax-letra-painel')
-    this.menuMusica.label.set_text('Serviço parado')
-    this.menuStatus.label.set_text('systemctl --user restart cirqueirax-letra-painel')
+    this.menuTitulo.set_text('Serviço parado')
+    this.menuStatus.set_text('systemctl --user restart cirqueirax-letra-painel')
   }
 
   on_applet_clicked() {
@@ -657,7 +1042,7 @@ class LetraPainelApplet extends Applet.Applet {
   }
 
   on_applet_middle_clicked() {
-    this.chamar('Controlar', new GLib.Variant('(s)', ['PlayPause']))
+    this.controlar('PlayPause')
   }
 
   on_panel_height_changed() {

@@ -8,22 +8,72 @@ export interface OpcaoPreferencia {
   opcoes: Array<{ valor: string | number | boolean; rotulo: string }>
 }
 
+export interface PreferenciaAlternavel {
+  chave: ChavePreferenciaLetraPainel
+  rotulo: string
+}
+
 export interface GrupoPreferencias {
   titulo: string
+  alternaveis?: PreferenciaAlternavel[]
   preferencias: OpcaoPreferencia[]
 }
 
+function opcoesDeTamanho() {
+  return [
+    { valor: 0, rotulo: 'Automático' },
+    ...Array.from({ length: 14 }, (_, indice) => ({
+      valor: indice + 7,
+      rotulo: `${indice + 7} px`,
+    })),
+  ]
+}
+
+function opcoesDeLargura() {
+  return [
+    { valor: 0, rotulo: 'Usar a largura acima' },
+    ...Array.from({ length: 38 }, (_, indice) => ({
+      valor: 160 + indice * 20,
+      rotulo: `${160 + indice * 20} px`,
+    })),
+  ]
+}
+
 export const GRUPOS_PREFERENCIAS: GrupoPreferencias[] = [
+  {
+    titulo: 'O que mostrar na barra',
+    alternaveis: [
+      { chave: 'mostrarCapa', rotulo: 'Capa da música' },
+      { chave: 'mostrarIcone', rotulo: 'Ícone do player' },
+      { chave: 'mostrarEqualizador', rotulo: 'Equalizador' },
+      { chave: 'proximaLinha', rotulo: 'Próxima linha' },
+      { chave: 'pintarLinha', rotulo: 'Karaokê' },
+      { chave: 'progressoLinha', rotulo: 'Barra da linha' },
+      { chave: 'progressoMusica', rotulo: 'Barra da música' },
+      { chave: 'mostrarNome', rotulo: 'Nome da música' },
+      { chave: 'mostrarTempo', rotulo: 'Tempo' },
+      { chave: 'controlesNaBarra', rotulo: 'Botões na barra' },
+      { chave: 'fundo', rotulo: 'Fundo' },
+      { chave: 'negrito', rotulo: 'Negrito' },
+      { chave: 'mostrarIdioma', rotulo: 'EN/PT na introdução' },
+      { chave: 'contagemIntro', rotulo: 'Contagem na introdução' },
+      { chave: 'esconderPausado', rotulo: 'Sumir na pausa' },
+    ],
+    preferencias: [],
+  },
   {
     titulo: 'Letra e pronúncia',
     preferencias: [
       {
         chave: 'pronunciaIngles',
-        rotulo: 'Pronúncia nas músicas em inglês',
+        rotulo: 'Texto da linha',
         opcoes: [
-          { valor: 'desligada', rotulo: 'Desligada' },
-          { valor: 'lugar', rotulo: 'No lugar da letra' },
-          { valor: 'embaixo', rotulo: 'Embaixo da letra' },
+          { valor: 'desligada', rotulo: 'Só a letra' },
+          { valor: 'lugar', rotulo: 'Pronúncia no lugar da letra' },
+          { valor: 'embaixo', rotulo: 'Letra e pronúncia embaixo' },
+          { valor: 'traducao', rotulo: 'Tradução no lugar da letra' },
+          { valor: 'traducaoEmbaixo', rotulo: 'Letra e tradução embaixo' },
+          { valor: 'alternar', rotulo: 'Alternar entre elas' },
         ],
       },
       {
@@ -36,20 +86,18 @@ export const GRUPOS_PREFERENCIAS: GrupoPreferencias[] = [
         ],
       },
       {
-        chave: 'proximaLinha',
-        rotulo: 'Mostrar a próxima linha',
+        chave: 'outrosIdiomas',
+        rotulo: 'Músicas que não são em inglês',
         opcoes: [
-          { valor: true, rotulo: 'Sim' },
-          { valor: false, rotulo: 'Não' },
+          { valor: 'letra', rotulo: 'Mostrar a letra' },
+          { valor: 'esconder', rotulo: 'Esconder' },
+          { valor: 'pronunciar', rotulo: 'Pronunciar' },
         ],
       },
       {
-        chave: 'pintarLinha',
-        rotulo: 'Pintar a linha enquanto é cantada',
-        opcoes: [
-          { valor: true, rotulo: 'Sim' },
-          { valor: false, rotulo: 'Não' },
-        ],
+        chave: 'intervaloAlternar',
+        rotulo: 'Ao alternar, trocar a cada',
+        opcoes: [2, 3, 4, 6, 8].map((valor) => ({ valor, rotulo: `${valor} segundos` })),
       },
       {
         chave: 'semLetra',
@@ -62,17 +110,8 @@ export const GRUPOS_PREFERENCIAS: GrupoPreferencias[] = [
     ],
   },
   {
-    titulo: 'Aparência',
+    titulo: 'Tamanho',
     preferencias: [
-      {
-        chave: 'iconeEsquerda',
-        rotulo: 'Ícone à esquerda',
-        opcoes: [
-          { valor: 'player', rotulo: 'Player' },
-          { valor: 'equalizador', rotulo: 'Equalizador' },
-          { valor: 'nenhum', rotulo: 'Nenhum' },
-        ],
-      },
       {
         chave: 'larguraBarra',
         rotulo: 'Largura na barra',
@@ -83,19 +122,67 @@ export const GRUPOS_PREFERENCIAS: GrupoPreferencias[] = [
         ],
       },
       {
-        chave: 'mostrarIdioma',
-        rotulo: 'Mostrar EN/PT na introdução',
+        chave: 'larguraPx',
+        rotulo: 'Largura exata',
+        opcoes: opcoesDeLargura(),
+      },
+      {
+        chave: 'tamanhoFonte',
+        rotulo: 'Tamanho da letra',
+        opcoes: opcoesDeTamanho(),
+      },
+      {
+        chave: 'tamanhoProxima',
+        rotulo: 'Tamanho da próxima linha',
+        opcoes: opcoesDeTamanho(),
+      },
+      {
+        chave: 'textoLongo',
+        rotulo: 'Quando a linha não cabe',
         opcoes: [
-          { valor: true, rotulo: 'Sim' },
-          { valor: false, rotulo: 'Não' },
+          { valor: 'reticencias', rotulo: 'Cortar com …' },
+          { valor: 'letreiro', rotulo: 'Letreiro' },
+          { valor: 'duasLinhas', rotulo: 'Duas linhas' },
         ],
       },
       {
-        chave: 'contagemIntro',
-        rotulo: 'Contagem até a primeira linha',
+        chave: 'velocidadeLetreiro',
+        rotulo: 'Velocidade do letreiro',
+        opcoes: [2, 4, 6, 8].map((valor) => ({ valor, rotulo: `${valor} letras por segundo` })),
+      },
+    ],
+  },
+  {
+    titulo: 'Estilo',
+    preferencias: [
+      {
+        chave: 'corDestaque',
+        rotulo: 'Cor do destaque',
         opcoes: [
-          { valor: true, rotulo: 'Sim' },
-          { valor: false, rotulo: 'Não' },
+          { valor: 'verde', rotulo: 'Verde' },
+          { valor: 'azul', rotulo: 'Azul' },
+          { valor: 'roxo', rotulo: 'Roxo' },
+          { valor: 'rosa', rotulo: 'Rosa' },
+          { valor: 'amarelo', rotulo: 'Amarelo' },
+          { valor: 'branco', rotulo: 'Branco' },
+        ],
+      },
+      {
+        chave: 'alinhamento',
+        rotulo: 'Alinhamento',
+        opcoes: [
+          { valor: 'esquerda', rotulo: 'Esquerda' },
+          { valor: 'centro', rotulo: 'Centro' },
+          { valor: 'direita', rotulo: 'Direita' },
+        ],
+      },
+      {
+        chave: 'animacao',
+        rotulo: 'Troca de linha',
+        opcoes: [
+          { valor: 'suave', rotulo: 'Suave' },
+          { valor: 'deslizar', rotulo: 'Deslizar' },
+          { valor: 'nenhuma', rotulo: 'Nenhuma' },
         ],
       },
       {
@@ -104,14 +191,6 @@ export const GRUPOS_PREFERENCIAS: GrupoPreferencias[] = [
         opcoes: [
           { valor: 'pronunciaETraducao', rotulo: 'Linha completa' },
           { valor: 'nada', rotulo: 'Só a música' },
-        ],
-      },
-      {
-        chave: 'esconderPausado',
-        rotulo: 'Esconder quando pausado',
-        opcoes: [
-          { valor: true, rotulo: 'Sim' },
-          { valor: false, rotulo: 'Não' },
         ],
       },
     ],
@@ -137,11 +216,23 @@ export const GRUPOS_PREFERENCIAS: GrupoPreferencias[] = [
   },
 ]
 
-export const LARGURAS_PREVIA = { compacta: '190px', normal: '250px', larga: '300px' } as const
+export const LARGURAS_PREVIA = { compacta: 240, normal: 360, larga: 480 } as const
+
+export const CORES_PREVIA = {
+  verde: 'cirqueira.musica.verde',
+  azul: 'blue.300',
+  roxo: 'purple.300',
+  rosa: 'pink.300',
+  amarelo: 'yellow.300',
+  branco: 'cirqueira.grey.50',
+} as const
+
+export const ALINHAMENTOS_PREVIA = { esquerda: 'start', centro: 'center', direita: 'end' } as const
 
 interface ExemploPrevia {
   atual: string
   proxima: string
+  traducao: string | null
   pronuncia: Record<PreferenciasLetraPainel['tipoPronuncia'], [string, string]> | null
 }
 
@@ -149,6 +240,7 @@ export const EXEMPLOS_PREVIA: Record<'en' | 'pt', ExemploPrevia> = {
   en: {
     atual: 'We were dancing till the morning light',
     proxima: 'Holding on to every word you said',
+    traducao: 'Dançamos até a luz da manhã',
     pronuncia: {
       simples: ['ui uer dénsin tiu de mórnin laiti', 'roudin on tu évri uérdi iu sédi'],
       clara: ['uí uâr DÉN-sin TÍL dâ MÓR-nin LÁIT', 'RÔU-din ÓN tu É-vri UÂRD iu SÉD'],
@@ -158,6 +250,7 @@ export const EXEMPLOS_PREVIA: Record<'en' | 'pt', ExemploPrevia> = {
   pt: {
     atual: 'Volta pra casa que o café esfriou',
     proxima: 'E a saudade sentou no meu lugar',
+    traducao: null,
     pronuncia: null,
   },
 }
@@ -166,16 +259,26 @@ export function montarPrevia(preferencias: PreferenciasLetraPainel, idioma: 'en'
   const exemplo = EXEMPLOS_PREVIA[idioma]
   const modo = preferencias.pronunciaIngles
   const pronuncia = exemplo.pronuncia?.[preferencias.tipoPronuncia]
+  const traducao = exemplo.traducao
+  const letra = { principal: exemplo.atual, embaixo: null, proxima: exemplo.proxima }
 
-  if (!pronuncia || modo === 'desligada') {
-    return { principal: exemplo.atual, embaixo: null, proxima: exemplo.proxima }
-  }
-
-  if (modo === 'lugar') {
+  if (pronuncia && modo === 'lugar') {
     return { principal: pronuncia[0], embaixo: null, proxima: pronuncia[1] }
   }
 
-  return { principal: exemplo.atual, embaixo: pronuncia[0], proxima: exemplo.proxima }
+  if (pronuncia && modo === 'embaixo') {
+    return { ...letra, embaixo: pronuncia[0] }
+  }
+
+  if (traducao && modo === 'traducao') {
+    return { principal: traducao, embaixo: null, proxima: exemplo.proxima }
+  }
+
+  if (traducao && modo === 'traducaoEmbaixo') {
+    return { ...letra, embaixo: traducao }
+  }
+
+  return letra
 }
 
 export function comandoDeInstalacao(origem: string): string {

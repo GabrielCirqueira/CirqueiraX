@@ -402,4 +402,4 @@ Use estes textos inventados. **Não** use letras reais de músicas em código, t
 - Não há propriedade D-Bus `EstadoJson` nem as antigas: o JSON sai pelo método `Obter` e pelo sinal `Mudou`.
 - O instrumental por intervalo longo só começa se sobrarem 4 s depois da espera, para a linha antiga não voltar antes da próxima.
 - O LRC com tempo por palavra ficou para depois.
-
+- **M252**: o usuário pediu de volta o menu de player e os ajustes que esta especificação mandava remover. Voltaram o menu, os tamanhos, a largura em pixels e as opções de texto; a capa e outros liga/desliga viraram preferências. As larguras passaram a 240, 360 e 480 px. Onde este documento disser que uma opção sai, vale o `OpcoesPreferenciaLetraPainel.php`.
