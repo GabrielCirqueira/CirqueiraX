@@ -1,3 +1,4 @@
+import { LinkLetraNaBarra } from '@/features/letra-painel/components/LinkLetraNaBarra'
 import { useRelogioSpotify } from '@/features/spotify/hooks/useTocandoAgoraSpotify'
 import {
   mesclarTocandoAgora,
@@ -596,6 +597,7 @@ const CartaoMusica = memo(function CartaoMusica({
           </VStack>
         )}
 
+        <LinkLetraNaBarra />
         {tocando.urlSpotify && (
           <Link
             href={tocando.urlSpotify}

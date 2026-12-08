@@ -1,0 +1,6 @@
+1. Instale o plugin: sudo apt install xfce4-genmon-plugin
+2. Botão direito no painel > Painel > Adicionar novos itens > Monitor genérico
+3. Nas propriedades do item:
+   Comando: sh -c '$HOME/.local/bin/cirqueirax-letra saida --genmon'
+   Período: 1,00 s
+   Desmarque "Rótulo"

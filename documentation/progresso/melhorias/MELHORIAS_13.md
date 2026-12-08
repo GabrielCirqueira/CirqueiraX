@@ -213,3 +213,22 @@
   - `documentation/guias/GUIA_PDF_LIVRO_AUDIO.md` (novo)
   - `documentation/README.md`, `documentation/funcionalidades/LIVROS_AUDIO.md`
 
+---
+
+### ✅ Melhoria 248 — Letra da Música na Barra de Tarefas do Linux
+
+- **Status**: Concluído (fases 1 a 4; GNOME e KDE ficam para depois)
+- **Data**: 8 de dezembro de 2026
+- **Pedido**: mostrar a linha da música na barra do Linux, com pronúncia e tradução, configurável por um menu; token por aparelho; tutorial de instalação no site; funcionar em barras diferentes; músicas em português também aparecem; escolher entre os 3 tipos de pronúncia.
+- **Solução**:
+  - Backend: tokens `cxlp_` (até 5), preferências na conta, rotas `/api/v1/letra-painel/*`, detector de idioma por linha.
+  - `letra-painel/`: serviço em Python que lê o MPRIS (sem cota do Spotify), applet do Cinnamon, módulos para Waybar, Polybar e XFCE, instalador e desinstalador.
+  - Site: seção em Música > Gerenciar (tutorial, tokens, configurações) e link na aba Tocando agora.
+  - Migration `Version20261208123312`, gerada com `make doctrine-diff`.
+- **Validação**:
+  - API com requisições reais num MySQL descartável (token, limite, revogação, escopo, letra, idioma, preferências).
+  - Serviço com player MPRIS simulado; instalar, atualizar e desinstalar num `HOME` temporário.
+  - Seção do site no Chromium, em tela grande e de celular.
+  - Não testado: applet num Cinnamon de verdade, XFCE, Waybar, Polybar, players reais, systemd de usuário e a tradução pela rota nova.
+- **Documentação**: `funcionalidades/LETRA_PAINEL.md`, `planos/LETRA_BARRA_TAREFAS.md`.
+

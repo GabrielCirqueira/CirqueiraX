@@ -57,6 +57,7 @@ security:
             custom_authenticators:
                 - App\Security\TokenAgenteAuthenticator
                 - App\Security\TokenExtensaoYoutubeMusicAuthenticator
+                - App\Security\TokenLetraPainelAuthenticator
             jwt: ~
             logout:
                 path: auth_logout
@@ -73,5 +74,6 @@ security:
         - { path: ^/api/v1/livros-audio-arquivos/, roles: PUBLIC_ACCESS }
         - { path: ^/api/v1/musica/capa$,    roles: PUBLIC_ACCESS }
         - { path: ^/api/v1/youtube-music/extensao/eventos$, roles: ROLE_EXTENSAO_YOUTUBE_MUSIC }
+        - { path: ^/api/v1/letra-painel/,   roles: ROLE_LETRA_PAINEL }
         - { path: ^/api/v1/ingestao,        roles: ROLE_AGENTE }
         - { path: ^/api,                    roles: ROLE_USER }

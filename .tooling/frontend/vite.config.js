@@ -124,6 +124,66 @@ function pacoteExtensoes() {
   }
 }
 
+const PASTA_LETRA_PAINEL = path.resolve(__dirname, '..', '..', 'letra-painel')
+const TAMANHO_BLOCO_TAR = 512
+
+function campoOctal(valor, tamanho) {
+  return `${valor.toString(8).padStart(tamanho - 1, '0')}\0`
+}
+
+function cabecalhoTar(nome, tamanho, modo) {
+  const cabecalho = Buffer.alloc(TAMANHO_BLOCO_TAR)
+  cabecalho.write(nome, 0, 100, 'utf8')
+  cabecalho.write(campoOctal(modo, 8), 100)
+  cabecalho.write(campoOctal(0, 8), 108)
+  cabecalho.write(campoOctal(0, 8), 116)
+  cabecalho.write(campoOctal(tamanho, 12), 124)
+  cabecalho.write(campoOctal(0, 12), 136)
+  cabecalho.fill(' ', 148, 156)
+  cabecalho.write('0', 156)
+  cabecalho.write('ustar\u000000', 257)
+  const soma = cabecalho.reduce((total, byte) => total + byte, 0)
+  cabecalho.write(`${soma.toString(8).padStart(6, '0')}\0 `, 148)
+  return cabecalho
+}
+
+function montarTarGz(arquivos) {
+  const blocos = arquivos.flatMap(({ nome, caminho }) => {
+    const dados = fs.readFileSync(caminho)
+    const modo = nome.endsWith('.sh') || nome.endsWith('letra_painel.py') ? 0o755 : 0o644
+    const sobra = (TAMANHO_BLOCO_TAR - (dados.length % TAMANHO_BLOCO_TAR)) % TAMANHO_BLOCO_TAR
+    return [cabecalhoTar(nome, dados.length, modo), dados, Buffer.alloc(sobra)]
+  })
+  return zlib.gzipSync(Buffer.concat([...blocos, Buffer.alloc(TAMANHO_BLOCO_TAR * 2)]))
+}
+
+function pacoteLetraPainel() {
+  return {
+    name: 'pacote-letra-painel',
+    apply: 'build',
+    generateBundle() {
+      const versao = fs.readFileSync(path.join(PASTA_LETRA_PAINEL, 'VERSAO'), 'utf8').trim()
+      const arquivos = listarArquivos(PASTA_LETRA_PAINEL).filter(
+        ({ nome }) => !nome.includes('__pycache__')
+      )
+      const instalador = fs.readFileSync(
+        path.join(PASTA_LETRA_PAINEL, 'servico', 'instalar.sh'),
+        'utf8'
+      )
+      this.emitFile({
+        type: 'asset',
+        fileName: `letra-painel/cirqueirax-letra-painel-${versao}.tar.gz`,
+        source: montarTarGz(arquivos),
+      })
+      this.emitFile({
+        type: 'asset',
+        fileName: 'letra-painel/instalar.sh',
+        source: instalador.replace('__VERSAO__', versao),
+      })
+    },
+  }
+}
+
 const frontendPort = Number.parseInt(process.env.FRONTEND_PORT ?? '', 10) || 5173
 
 export default defineConfig((config) => ({
@@ -133,6 +193,7 @@ export default defineConfig((config) => ({
     symfonyPlugin(),
     recursosOffline(),
     pacoteExtensoes(),
+    pacoteLetraPainel(),
     tsconfigPaths({
       projects: [path.resolve(__dirname, '..', '..', 'tsconfig.json')],
     }),

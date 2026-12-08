@@ -1,0 +1,7 @@
+{
+  "uuid": "letra-painel@cirqueirax",
+  "name": "Letra na barra (CirqueiraX)",
+  "description": "Mostra a linha atual da música, com pronúncia e tradução",
+  "max-instances": 1,
+  "version": "1.0.0"
+}

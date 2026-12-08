@@ -270,3 +270,4 @@
 | M245 | Azure DevOps: Marcar Itens e Copiar ou Exportar Só os Marcados | ✅ Concluído | 04/12/2026 | [ver](MELHORIAS_13.md#melhoria-245--azure-devops-marcar-itens-e-copiar-ou-exportar-só-os-marcados) |
 | M246 | Azure DevOps: Copiar Item com Filhos Respeita os Filtros | ✅ Concluído | 04/12/2026 | [ver](MELHORIAS_13.md#melhoria-246--azure-devops-copiar-item-com-filhos-respeita-os-filtros) |
 | M247 | Livros em Áudio: Guia de Como Escrever um PDF para Ouvir | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-247--livros-em-áudio-guia-de-como-escrever-um-pdf-para-ouvir) |
+| M248 | Letra da Música na Barra de Tarefas do Linux | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-248--letra-da-música-na-barra-de-tarefas-do-linux) |

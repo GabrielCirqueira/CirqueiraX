@@ -1,0 +1,7 @@
+"custom/letra": {
+  "exec": "$HOME/.local/bin/cirqueirax-letra saida --waybar",
+  "return-type": "json",
+  "on-scroll-up": "$HOME/.local/bin/cirqueirax-letra sincronia 500",
+  "on-scroll-down": "$HOME/.local/bin/cirqueirax-letra sincronia -500",
+  "on-click-right": "$HOME/.local/bin/cirqueirax-letra traduzir"
+}

@@ -1,3 +1,4 @@
+import { BlocoLetraPainelGerenciar } from '@/features/letra-painel/components/BlocoLetraPainelGerenciar'
 import { ModalUploadHistoricoSpotify } from '@/features/spotify/components/ModalUploadHistoricoSpotify'
 import { PainelConexaoSpotify } from '@/features/spotify/components/PainelConexaoSpotify'
 import { SecaoTutorialHistoricoSpotify } from '@/features/spotify/components/SecaoTutorialHistoricoSpotify'
@@ -79,6 +80,8 @@ export function GerenciarMusica() {
               />
               <SecaoExtensaoYtmSpotifySkin />
             </VStack>
+
+            <BlocoLetraPainelGerenciar />
 
             <VStack align="stretch" gap={4}>
               <CabecalhoSecaoMusica

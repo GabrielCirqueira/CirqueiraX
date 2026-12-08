@@ -29,3 +29,8 @@ framework:
             policy: 'token_bucket'
             limit: 60
             rate: { interval: '1 minute', amount: 60 }
+
+        letra_painel:
+            policy: 'token_bucket'
+            limit: 120
+            rate: { interval: '1 minute', amount: 120 }

@@ -12,6 +12,8 @@ A aba **Tocando agora** mostra a música que a pessoa está ouvindo, com a letra
 
 ---
 
+A mesma letra também aparece na barra de tarefas do Linux: [LETRA_PAINEL.md](LETRA_PAINEL.md).
+
 ## 1. Como usar
 
 - Dê play numa música no **Spotify** (conta conectada em `/musica`) ou no **YouTube Music** aberto no computador com a extensão do CirqueiraX.

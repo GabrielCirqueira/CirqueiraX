@@ -1,0 +1,11 @@
+[Unit]
+Description=CirqueiraX - letra da música na barra
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/cirqueirax-letra start
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

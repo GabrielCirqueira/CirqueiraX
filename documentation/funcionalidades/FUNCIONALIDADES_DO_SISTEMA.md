@@ -191,8 +191,9 @@ Escreva em português ou inglês e veja a tradução e como se fala, escrito do 
 - Três jeitos de ver a pronúncia: **Simples** (o padrão, lido como português), **Clara** (sílabas com a mais forte em maiúsculas: **ai DÔUNT NÔU**) e **Fala natural** (como o nativo fala rápido).
 - Áudio normal e devagar, palavra por palavra com dicas para brasileiros, histórico com favoritas e botão para reportar erro.
 - **Tocando agora**: a letra da música que você está ouvindo, acompanhando o tempo, com a pronúncia embaixo de cada linha e tradução se quiser. Funciona com o Spotify e, no computador com a extensão do CirqueiraX, com o YouTube Music.
+- **Letra na barra de tarefas (Linux)**: a linha da música que está tocando aparece na barra do computador, com pronúncia e tradução. Instalação em Música > Gerenciar.
 
-Detalhes em [PRONUNCIA.md](PRONUNCIA.md), [MOTOR_PRONUNCIA.md](MOTOR_PRONUNCIA.md) e [LETRAS_MUSICA.md](LETRAS_MUSICA.md).
+Detalhes em [PRONUNCIA.md](PRONUNCIA.md), [MOTOR_PRONUNCIA.md](MOTOR_PRONUNCIA.md), [LETRAS_MUSICA.md](LETRAS_MUSICA.md) e [LETRA_PAINEL.md](LETRA_PAINEL.md).
 
 ### Azure DevOps
 
