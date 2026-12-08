@@ -26,6 +26,7 @@
 | [funcionalidades/MULTIUSUARIO.md](funcionalidades/MULTIUSUARIO.md) | Vários usuários: o que é de cada conta, pastas, Google Fotos por pessoa e como adicionar alguém |
 | [funcionalidades/PERMISSOES.md](funcionalidades/PERMISSOES.md) | Permissões por funcionalidade, papéis ADM/usuário, `/usuarios` e `/perfil` |
 | [guias/GUIA_SINCRONIZACAO_ECOSSISTEMA.md](guias/GUIA_SINCRONIZACAO_ECOSSISTEMA.md) | **Manual do ecossistema**: sincronização, Google Fotos, Celular (Syncthing-Fork) e Agente PC |
+| [guias/GUIA_PDF_LIVRO_AUDIO.md](guias/GUIA_PDF_LIVRO_AUDIO.md) | **Guia do PDF para áudio**: como o Livro para Áudio lê o PDF e como escrever um para ouvir com clareza |
 | [funcionalidades/DASHBOARD.md](funcionalidades/DASHBOARD.md) | Painel inicial: completo para ADM, início pessoal para usuário comum |
 | [funcionalidades/CENTRAL_MIDIAS.md](funcionalidades/CENTRAL_MIDIAS.md) | Biblioteca unificada, abas, filtros, ações em lote e atalhos |
 | [funcionalidades/DOWNLOADS_VIDEOS.md](funcionalidades/DOWNLOADS_VIDEOS.md) | Download de vídeos, fila, estratégias por plataforma, triagem e horários em lote |

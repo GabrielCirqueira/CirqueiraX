@@ -194,3 +194,22 @@
   - `web/features/azure-devops/components/{ArvoreItensAzureDevops,LinhaItemAzureDevops,DetalheItemAzureDevops}.tsx`
   - `documentation/funcionalidades/AZURE_DEVOPS.md`
 
+---
+
+### ✅ Melhoria 247 — Livros em Áudio: Guia de Como Escrever um PDF para Ouvir
+
+- **Status**: Concluído
+- **Data**: 8 de dezembro de 2026
+- **Pedido**: um guia, sem explicação técnica, de como o Livro para Áudio interpreta o PDF e como escrever um PDF para ele ler tudo com clareza. Um PDF com tabelas e caracteres estranhos ficou difícil de ouvir.
+- **Solução**:
+  - Novo `documentation/guias/GUIA_PDF_LIVRO_AUDIO.md`, escrito a partir das regras reais da extração (`MontarTextoNarracaoLivroService`, `LimpezaTextoPdfService`, índice de `utils/capitulos.ts`):
+    - como o sistema lê o PDF (só texto selecionável, ordem por blocos e colunas, cabeçalho e rodapé repetidos em 3+ páginas, títulos 20% maiores, "Capítulo N", notas de letra pequena no pé da página, idioma);
+    - tabela do que atrapalha a escuta (tabelas, símbolos, colunas, caixas, texto pequeno, imagens, links, siglas);
+    - 27 regras de escrita, exemplos de antes e depois (tabela, símbolos, datas, fórmulas, código, listas);
+    - como gerar o PDF no Word ou Google Docs e uma lista de conferência.
+  - Link no índice (`documentation/README.md`) e em `funcionalidades/LIVROS_AUDIO.md`.
+- **Validação**: conteúdo conferido contra o código da extração. Como a voz trata cada símbolo não foi testado; o guia diz para não usar símbolos.
+- **Arquivos**:
+  - `documentation/guias/GUIA_PDF_LIVRO_AUDIO.md` (novo)
+  - `documentation/README.md`, `documentation/funcionalidades/LIVROS_AUDIO.md`
+
