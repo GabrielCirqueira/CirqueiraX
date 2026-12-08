@@ -1,4 +1,159 @@
 {
+  "layout": {
+    "type": "layout",
+    "pages": [
+      "aparencia",
+      "letra",
+      "sincronia",
+      "avancado"
+    ],
+    "aparencia": {
+      "type": "page",
+      "title": "Aparência",
+      "sections": [
+        "tamanho",
+        "enfeites"
+      ]
+    },
+    "letra": {
+      "type": "page",
+      "title": "Letra e pronúncia",
+      "sections": [
+        "conteudo"
+      ]
+    },
+    "sincronia": {
+      "type": "page",
+      "title": "Sincronia",
+      "sections": [
+        "tempo"
+      ]
+    },
+    "avancado": {
+      "type": "page",
+      "title": "Avançado",
+      "sections": [
+        "outros"
+      ]
+    },
+    "tamanho": {
+      "type": "section",
+      "title": "Tamanho",
+      "keys": [
+        "larguraPx",
+        "tamanhoFonte",
+        "textoLongo",
+        "velocidadeLetreiro"
+      ]
+    },
+    "enfeites": {
+      "type": "section",
+      "title": "Visual",
+      "keys": [
+        "mostrarCapa",
+        "equalizador",
+        "animacao",
+        "progresso",
+        "fundo"
+      ]
+    },
+    "conteudo": {
+      "type": "section",
+      "title": "O que aparece",
+      "keys": [
+        "mostrar",
+        "modoPronuncia",
+        "outrosIdiomas",
+        "intervaloAlternar",
+        "tooltip"
+      ]
+    },
+    "tempo": {
+      "type": "section",
+      "title": "Tempo",
+      "keys": [
+        "antecipacaoMs"
+      ]
+    },
+    "outros": {
+      "type": "section",
+      "title": "Comportamento",
+      "keys": [
+        "player",
+        "esconderPausado",
+        "semLetra"
+      ]
+    }
+  },
+  "larguraPx": {
+    "type": "spinbutton",
+    "description": "Largura reservada na barra",
+    "default": 420,
+    "min": 220,
+    "max": 900,
+    "step": 20,
+    "units": "px"
+  },
+  "tamanhoFonte": {
+    "type": "combobox",
+    "description": "Tamanho da letra",
+    "default": 0,
+    "options": {
+      "Automático": 0,
+      "8 pt": 8,
+      "9 pt": 9,
+      "10 pt": 10,
+      "11 pt": 11,
+      "12 pt": 12,
+      "13 pt": 13,
+      "14 pt": 14,
+      "16 pt": 16
+    }
+  },
+  "textoLongo": {
+    "type": "combobox",
+    "description": "Quando a linha não cabe",
+    "default": "reticencias",
+    "options": {
+      "Cortar com …": "reticencias",
+      "Letreiro correndo": "letreiro",
+      "Duas linhas": "duasLinhas"
+    }
+  },
+  "velocidadeLetreiro": {
+    "type": "spinbutton",
+    "description": "Velocidade do letreiro",
+    "default": 4,
+    "min": 1,
+    "max": 10,
+    "step": 1,
+    "units": "letras/s"
+  },
+  "mostrarCapa": {
+    "type": "switch",
+    "description": "Mostrar a capa do álbum no lugar do ícone",
+    "default": true
+  },
+  "equalizador": {
+    "type": "switch",
+    "description": "Equalizador animado",
+    "default": true
+  },
+  "animacao": {
+    "type": "switch",
+    "description": "Animar a troca de linha",
+    "default": true
+  },
+  "progresso": {
+    "type": "switch",
+    "description": "Barra de progresso da linha",
+    "default": true
+  },
+  "fundo": {
+    "type": "switch",
+    "description": "Fundo arredondado",
+    "default": true
+  },
   "mostrar": {
     "type": "combobox",
     "description": "O que mostrar na barra",
@@ -23,7 +178,7 @@
   },
   "outrosIdiomas": {
     "type": "combobox",
-    "description": "Músicas e linhas que não são em inglês",
+    "description": "Músicas que não são em inglês",
     "default": "letra",
     "options": {
       "Mostrar a letra": "letra",
@@ -33,49 +188,12 @@
   },
   "intervaloAlternar": {
     "type": "spinbutton",
-    "description": "Trocar a cada, ao alternar",
+    "description": "Ao alternar, trocar a cada",
     "default": 3,
     "min": 1,
     "max": 10,
     "step": 1,
     "units": "s"
-  },
-  "largura": {
-    "type": "spinbutton",
-    "description": "Largura máxima",
-    "default": 60,
-    "min": 20,
-    "max": 200,
-    "step": 5,
-    "units": "caracteres"
-  },
-  "tamanhoFonte": {
-    "type": "spinbutton",
-    "description": "Tamanho da letra (0 = o da barra)",
-    "default": 0,
-    "min": 0,
-    "max": 32,
-    "step": 1,
-    "units": "pt"
-  },
-  "textoLongo": {
-    "type": "combobox",
-    "description": "Quando a linha não cabe",
-    "default": "reticencias",
-    "options": {
-      "Cortar com …": "reticencias",
-      "Letreiro correndo": "letreiro",
-      "Duas linhas": "duasLinhas"
-    }
-  },
-  "velocidadeLetreiro": {
-    "type": "spinbutton",
-    "description": "Velocidade do letreiro",
-    "default": 4,
-    "min": 1,
-    "max": 10,
-    "step": 1,
-    "units": "letras/s"
   },
   "tooltip": {
     "type": "combobox",
@@ -95,8 +213,18 @@
     "step": 100,
     "units": "ms"
   },
+  "player": {
+    "type": "combobox",
+    "description": "De qual player ler",
+    "default": "auto",
+    "options": {
+      "Automático": "auto",
+      "Spotify": "spotify",
+      "Navegador": "navegador"
+    }
+  },
   "esconderPausado": {
-    "type": "checkbox",
+    "type": "switch",
     "description": "Esconder o texto quando pausado",
     "default": true
   },
@@ -107,16 +235,6 @@
     "options": {
       "Mostrar artista e música": "titulo",
       "Não mostrar nada": "nada"
-    }
-  },
-  "player": {
-    "type": "combobox",
-    "description": "De qual player ler",
-    "default": "auto",
-    "options": {
-      "Automático": "auto",
-      "Spotify": "spotify",
-      "Navegador": "navegador"
     }
   }
 }

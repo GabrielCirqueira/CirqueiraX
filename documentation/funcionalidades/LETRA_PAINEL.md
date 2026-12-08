@@ -7,17 +7,27 @@ Mostra na barra do Linux a linha atual da música, com pronúncia e tradução. 
 1. Em **Música > Gerenciar > Letra na barra de tarefas** (precisa da permissão `pronuncia`), gere um token para o computador.
 2. No Linux, rode o comando que a página mostra, sem `sudo`:
    `curl -fsSL https://SEU_SITE/build/letra-painel/instalar.sh | CIRQUEIRAX_URL=https://SEU_SITE bash`
-3. Cole o token e coloque o item na barra. Rodar o comando de novo atualiza.
+3. Cole o token (Ctrl+Shift+V). O instalador confirma com o servidor e pede de novo se for recusado. Rodar o comando outra vez atualiza.
 
 A aba **Tocando agora** tem um link direto para essa seção.
 
 | Ambiente | Item na barra |
 | :--- | :--- |
-| Cinnamon (Linux Mint) | Applet com menu (o que mostrar, tipo de pronúncia, sincronia, traduzir) e janela de configurações |
+| Cinnamon (Linux Mint) | Applet colocado à esquerda do painel pelo instalador (ver abaixo) |
 | XFCE | Plugin "Monitor genérico" com `cirqueirax-letra saida --genmon` |
 | Waybar | Módulo `custom/letra` (`adaptadores/waybar/modulo.jsonc`) |
 | Polybar | Módulo `custom/script` (`adaptadores/polybar/modulo.ini`) |
 | GNOME e KDE | Ainda sem adaptador |
+
+### Applet do Cinnamon
+
+- Na barra: capa do álbum (ou ícone do Spotify/YouTube), equalizador animado, linha atual com a pronúncia embaixo e barra de progresso da linha. A largura é fixa, para não empurrar os outros itens.
+- Mouse: clique abre o menu, roda ajusta a sincronia, botão do meio pausa.
+- Menu: capa, tempo, anterior/tocar/próxima, linha atual e próximas, o que mostrar, tipo de pronúncia e sincronia.
+- Configurações em abas: Aparência, Letra e pronúncia, Sincronia e Avançado.
+- Posição: `cirqueirax-letra posicao esquerda|centro|direita|remover`.
+
+Quando não há letra, o applet diz o motivo (token recusado, sem conexão, sem letra sincronizada).
 
 ## 2. Como funciona
 
@@ -35,7 +45,7 @@ Player (Spotify, navegador) --MPRIS--> serviço local --X-Letra-Token--> Cirquei
 
 ## 3. Configurações
 
-Ficam na conta e chegam aos computadores em até um minuto. **Largura**, **tamanho da letra** e **player**, quando mudados no próprio computador, valem só para ele. O ajuste de sincronia é por música e fica no computador.
+Ficam na conta e chegam aos computadores em até um minuto. **Tamanho da letra** e **player**, quando mudados no próprio computador, valem só para ele; o visual do applet (largura, capa, animações) é só do computador. O ajuste de sincronia é por música e fica no computador.
 
 Lista de chaves, valores aceitos e padrões: `src/Domain/LetraPainel/OpcoesPreferenciaLetraPainel.php`.
 

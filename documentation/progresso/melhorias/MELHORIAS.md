@@ -272,3 +272,4 @@
 | M247 | Livros em Áudio: Guia de Como Escrever um PDF para Ouvir | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-247--livros-em-áudio-guia-de-como-escrever-um-pdf-para-ouvir) |
 | M248 | Letra da Música na Barra de Tarefas do Linux | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-248--letra-da-música-na-barra-de-tarefas-do-linux) |
 | M249 | Deploy de Produção Mais Rápido e Sem Segredos na Imagem | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-249--deploy-de-produção-mais-rápido-e-sem-segredos-na-imagem) |
+| M250 | Letra na Barra: Token Conferido, Posição à Esquerda e Applet Novo | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-250--letra-na-barra-token-conferido-posição-à-esquerda-e-applet-novo) |

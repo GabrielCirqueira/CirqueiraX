@@ -1,4 +1,4 @@
-import { Box, Button, Code, HStack, SimpleGrid, Text, VStack } from '@chakra-ui/react'
+import { Box, Button, Code, Flex, HStack, SimpleGrid, Text, VStack } from '@chakra-ui/react'
 import { ChevronDown, ChevronUp, Copy } from 'lucide-react'
 import { memo, useState } from 'react'
 import { useCopiarTextoLetraPainel } from '../hooks/useTokensLetraPainel'
@@ -48,18 +48,39 @@ export const SecaoLetraPainel = memo(function SecaoLetraPainel({
         <>
           <VStack align="stretch" gap={3}>
             <TituloBloco>Como instalar</TituloBloco>
-            <VStack as="ol" align="stretch" gap={1.5} pl={4} fontSize="xs">
-              {PASSOS_INSTALACAO.map((passo) => (
-                <Text
+            <SimpleGrid as="ol" columns={{ base: 1, sm: 2, lg: 4 }} gap={2} listStyleType="none">
+              {PASSOS_INSTALACAO.map((passo, indice) => (
+                <VStack
                   as="li"
-                  key={passo}
-                  color="cirqueira.musica.textoSecundario"
-                  listStyleType="decimal"
+                  key={passo.titulo}
+                  align="start"
+                  gap={2}
+                  p={3}
+                  borderRadius="xl"
+                  bg="cirqueira.musica.fundo"
                 >
-                  {passo}
-                </Text>
+                  <Flex
+                    w={7}
+                    h={7}
+                    align="center"
+                    justify="center"
+                    borderRadius="full"
+                    bg="cirqueira.musica.verde"
+                    color="cirqueira.grey.950"
+                    fontSize="xs"
+                    fontWeight="black"
+                  >
+                    {indice + 1}
+                  </Flex>
+                  <Text fontSize="xs" fontWeight="bold" color="cirqueira.musica.textoPrincipal">
+                    {passo.titulo}
+                  </Text>
+                  <Text fontSize="xs" color="cirqueira.musica.textoSecundario">
+                    {passo.texto}
+                  </Text>
+                </VStack>
               ))}
-            </VStack>
+            </SimpleGrid>
             <HStack gap={2} align="stretch">
               <Box
                 flex="1"

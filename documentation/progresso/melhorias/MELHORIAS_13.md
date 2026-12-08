@@ -252,3 +252,21 @@
 - **Observação**: a migration `Version20261110151341` falha num banco vazio (instalação do zero). Já existia e não foi alterada.
 - **Arquivos**: `devops/php/{Dockerfile.prod,Dockerfile.prod.dockerignore}`, `devops/docker-compose.prod.yaml`, `scripts/{update,deploy}.sh`, `documentation/ops/DEPLOY.md`.
 
+
+---
+
+### ✅ Melhoria 250 — Letra na Barra: Token Conferido, Posição à Esquerda e Applet Novo
+
+- **Status**: Concluído
+- **Data**: 8 de dezembro de 2026
+- **Pedido**: a letra não aparecia (só o título), o applet ficava no lugar errado e encolhia os aplicativos, e o applet e o instalador estavam feios.
+- **Causa de só aparecer o título**: o servidor recusava (401) o token salvo no computador e a barra mostrava o título sem avisar. O instalador não pedia outro token quando o arquivo já existia.
+- **Solução**:
+  - `config` e instalador validam o formato do token, testam no servidor e pedem de novo se for recusado;
+  - sem letra, a barra mostra o motivo;
+  - instalador em 5 passos, que coloca o applet à esquerda do painel e o recarrega;
+  - applet com largura fixa, capa, equalizador, troca de linha animada, progresso, menu em formato de player e configurações em abas;
+  - pacote na versão 1.1.0.
+- **Validação**: Cinnamon real num contêiner (Ubuntu 24.04, X virtual), com servidor e player simulados: instalação, posição, menu, pausa, token recusado, janela de configurações e colagem de token errado. Saídas do Waybar, XFCE e texto.
+- **Não testado**: Linux Mint, Spotify de verdade, systemd de usuário, XFCE e Waybar reais, e os cliques do mouse na barra.
+- **Arquivos**: `letra-painel/`, `web/features/letra-painel/`, `documentation/funcionalidades/LETRA_PAINEL.md`.

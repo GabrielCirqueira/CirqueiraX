@@ -49,7 +49,7 @@ export const OPCOES_PREFERENCIAS: OpcaoPreferencia[] = [
   },
   {
     chave: 'largura',
-    rotulo: 'Largura máxima',
+    rotulo: 'Largura máxima (XFCE, Waybar, Polybar)',
     opcoes: [30, 40, 50, 60, 80, 100, 130, 160].map((valor) => ({
       valor,
       rotulo: `${valor} caracteres`,
@@ -118,18 +118,29 @@ export function comandoDeInstalacao(origem: string): string {
 }
 
 export const PASSOS_INSTALACAO = [
-  'Gere um token abaixo, com um nome para este computador, e copie.',
-  'Abra o terminal no Linux e cole o comando de instalação (sem sudo).',
-  'Cole o token quando o instalador pedir. Ele não aparece enquanto é digitado.',
-  'Coloque o item na barra seguindo o passo do seu ambiente.',
-  'Toque uma música no Spotify ou no navegador.',
+  {
+    titulo: 'Gere o token',
+    texto: 'Dê um nome para este computador em "Computadores conectados" e copie o token.',
+  },
+  {
+    titulo: 'Rode o instalador',
+    texto: 'Abra o terminal no Linux e cole o comando abaixo, sem sudo.',
+  },
+  {
+    titulo: 'Cole o token uma vez',
+    texto: 'Use Ctrl+Shift+V e Enter. Ele não aparece na tela, mas o instalador confirma na hora.',
+  },
+  {
+    titulo: 'Toque uma música',
+    texto: 'No Cinnamon o applet já aparece à esquerda do painel.',
+  },
 ]
 
 export const AMBIENTES_LINUX = [
   {
     nome: 'Cinnamon (Linux Mint)',
     passo:
-      'Botão direito no painel > Applets > "Letra na barra (CirqueiraX)" > botão +. Clique no ícone de música para o menu.',
+      'Nada a fazer. Clique para o menu, role o mouse para ajustar a sincronia e use o botão do meio para pausar.',
   },
   {
     nome: 'XFCE',

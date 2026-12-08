@@ -12,6 +12,7 @@ CAMINHO_MPRIS = "/org/mpris/MediaPlayer2"
 INTERFACE_PLAYER = "org.mpris.MediaPlayer2.Player"
 INTERFACE_PROPRIEDADES = "org.freedesktop.DBus.Properties"
 TEMPO_LIMITE_SEGUNDOS = 1.0
+ACOES = ("PlayPause", "Next", "Previous")
 NAVEGADORES = ("chrom", "firefox", "brave", "edge", "vivaldi", "opera", "plasma-browser-integration")
 PADRAO_SPOTIFY = re.compile(r"(?:spotify[:/]|/com/spotify/|open\.spotify\.com/(?:intl-\w+/)?)track[:/]([A-Za-z0-9]{10,40})")
 PADRAO_YOUTUBE = re.compile(r"(?:youtube\.com/watch\?(?:[^#]*&)?v=|youtu\.be/)([A-Za-z0-9_-]{11})")
@@ -28,6 +29,8 @@ class Leitura:
     duracao_ms: int
     posicao_ms: int
     codigo_faixa: str | None
+    capa_url: str = ""
+    url: str = ""
 
     @property
     def tocando(self) -> bool:
@@ -69,7 +72,18 @@ def montar_leitura(player: str, propriedades: dict) -> Leitura | None:
         duracao_ms=max(0, int(metadados.get("mpris:length") or 0) // 1000),
         posicao_ms=max(0, int(propriedades.get("Position", ("x", 0))[1]) // 1000),
         codigo_faixa=codigo_da_faixa(identificador, str(metadados.get("xesam:url") or "")),
+        capa_url=str(metadados.get("mpris:artUrl") or ""),
+        url=str(metadados.get("xesam:url") or ""),
     )
+
+
+def fonte(leitura: Leitura) -> str:
+    nome = leitura.player[len(PREFIXO_MPRIS):].lower()
+    if "spotify" in nome or "spotify.com" in leitura.url:
+        return "spotify"
+    if "youtube" in nome or "youtube.com" in leitura.url or "youtu.be" in leitura.url:
+        return "youtube"
+    return "outro"
 
 
 def aceita(player: str, preferencia: str) -> bool:
@@ -94,6 +108,15 @@ class LeitorMpris:
         escolhida = self._escolher(leituras)
         self.ultimo = escolhida.player if escolhida else self.ultimo
         return escolhida
+
+    def controlar(self, player: str, acao: str) -> None:
+        if acao not in ACOES:
+            return
+        endereco = DBusAddress(CAMINHO_MPRIS, bus_name=player, interface=INTERFACE_PLAYER)
+        try:
+            self.conexao.send_and_get_reply(new_method_call(endereco, acao), timeout=TEMPO_LIMITE_SEGUNDOS)
+        except (DBusErrorResponse, TimeoutError):
+            return
 
     def _players(self, preferencia: str) -> list[str]:
         resposta = self.conexao.send_and_get_reply(message_bus.ListNames(), timeout=TEMPO_LIMITE_SEGUNDOS)

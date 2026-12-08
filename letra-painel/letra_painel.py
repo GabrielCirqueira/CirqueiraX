@@ -5,6 +5,7 @@ import argparse
 import getpass
 import html
 import json
+import re
 import sys
 import time
 
@@ -12,11 +13,14 @@ from jeepney import DBusAddress, new_method_call
 from jeepney.io.blocking import open_dbus_connection
 from jeepney.wrappers import DBusErrorResponse, unwrap_msg
 
-from core import config
-from core.cliente import Cliente, ErroCliente
+from core import config, painel
+from core.cliente import Cliente, ErroCliente, TokenRecusado
 from core.publicacao import CAMINHO, INTERFACE, NOME_BARRAMENTO, JaEstaRodando
 
 INTERVALO_SAIDA_SEGUNDOS = 0.2
+PADRAO_TOKEN = re.compile(r"cxlp_[0-9a-f]{64}")
+TENTATIVAS_TOKEN = 3
+SAIDA_TOKEN_RECUSADO = 2
 
 
 def chamar(conexao, metodo: str, assinatura: str = "", argumentos: tuple = ()):
@@ -62,6 +66,9 @@ def testar() -> int:
     url, token = config.carregar_credenciais()
     try:
         dados = Cliente(url, token).status()
+    except TokenRecusado:
+        print(f"O servidor {url} recusou o token salvo.")
+        return SAIDA_TOKEN_RECUSADO
     except ErroCliente as erro:
         print(f"Falhou ({url}): {erro}")
         return 1
@@ -69,13 +76,33 @@ def testar() -> int:
     return 0
 
 
+def extrair_token(colado: str) -> str:
+    encontrado = PADRAO_TOKEN.search(colado)
+    return encontrado.group(0) if encontrado else ""
+
+
+def pedir_token() -> str:
+    colado = getpass.getpass("Cole o token e aperte Enter (ele não aparece na tela): ")
+    token = extrair_token(colado)
+    if token:
+        print(f"Recebido: {token[:9]}…{token[-4:]}")
+        return token
+    print(f"Isso não é um token: chegaram {len(colado)} caracteres e ele precisa começar com cxlp_.")
+    print("No terminal, cole com Ctrl+Shift+V.")
+    return ""
+
+
 def configurar(url: str | None) -> int:
-    atual, token_atual = config.carregar_credenciais()
-    url = url or atual
-    token = getpass.getpass("Token (cxlp_..., Enter mantém o atual): ").strip() or token_atual
-    caminho = config.salvar_credenciais(url, token)
-    print(f"Configuração salva em {caminho}")
-    return testar()
+    url = url or config.carregar_credenciais()[0]
+    for _ in range(TENTATIVAS_TOKEN):
+        token = pedir_token()
+        if not token:
+            continue
+        config.salvar_credenciais(url, token)
+        resultado = testar()
+        if resultado != SAIDA_TOKEN_RECUSADO:
+            return resultado
+    return SAIDA_TOKEN_RECUSADO
 
 
 def iniciar() -> int:
@@ -107,6 +134,7 @@ def montar_argumentos() -> argparse.ArgumentParser:
     comandos.add_parser("sincronia", help="adianta (+) ou atrasa (-) a letra, em ms").add_argument("milissegundos", type=int)
     comandos.add_parser("traduzir", help="traduz a música atual")
     comandos.add_parser("recarregar", help="busca a letra de novo")
+    comandos.add_parser("posicao", help="move o applet do Cinnamon").add_argument("zona", choices=[*painel.ZONAS, "remover"])
     return analisador
 
 
@@ -128,6 +156,9 @@ def main() -> int:
         return configurar(argumentos.url)
     if argumentos.comando == "saida":
         return saida(argumentos.formato or "texto", argumentos.seguir or argumentos.formato == "waybar")
+    if argumentos.comando == "posicao":
+        painel.remover() if argumentos.zona == "remover" else painel.posicionar(argumentos.zona)
+        return 0
     conexao = open_dbus_connection(bus="SESSION")
     try:
         if argumentos.comando == "status":

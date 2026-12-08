@@ -71,8 +71,15 @@ def compor(linha: dict, preferencias: dict, segundos: float) -> str:
     return texto
 
 
-def dica(linha: dict | None, musica: str, preferencias: dict) -> str:
-    partes = [musica]
+def partes_da_linha(linha: dict, preferencias: dict, segundos: float) -> tuple[str, str]:
+    texto = linha.get("texto") or ""
+    if preferencias["mostrar"] != "letraEPronuncia":
+        return compor(linha, preferencias, segundos), ""
+    return texto, pronuncia_da_linha(linha, preferencias)
+
+
+def dica(linha: dict | None, musica: str, preferencias: dict, aviso: str = "") -> str:
+    partes = [musica, aviso]
     if linha and preferencias["tooltip"] != "nada":
         partes += [linha.get("texto") or "", pronuncia_da_linha(linha, preferencias), traducao_da_linha(linha)]
     return "\n".join(parte for parte in partes if parte)

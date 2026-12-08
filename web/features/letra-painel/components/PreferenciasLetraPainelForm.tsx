@@ -56,8 +56,8 @@ export const PreferenciasLetraPainelForm = memo(function PreferenciasLetraPainel
         ))}
       </SimpleGrid>
       <Text fontSize="xs" color="cirqueira.musica.textoSecundario">
-        Salva sozinho e chega aos computadores em até um minuto. Largura, tamanho da letra e player
-        mudados direto na barra valem só para aquele computador.
+        Salva sozinho e chega aos computadores em até um minuto. O visual do applet do Cinnamon
+        (largura, capa, animações) é ajustado nas configurações dele.
       </Text>
     </VStack>
   )

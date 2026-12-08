@@ -16,6 +16,7 @@ ASSINATURAS = {
     "ZerarSincronia": "",
     "Traduzir": "",
     "RecarregarLetra": "",
+    "Controlar": "s",
 }
 INTROSPECCAO = f"""<node>
   <interface name="{INTERFACE}">
@@ -25,6 +26,7 @@ INTROSPECCAO = f"""<node>
     <method name="ZerarSincronia"/>
     <method name="Traduzir"/>
     <method name="RecarregarLetra"/>
+    <method name="Controlar"><arg type="s" direction="in"/></method>
     <signal name="Mudou"><arg type="s"/></signal>
   </interface>
 </node>"""

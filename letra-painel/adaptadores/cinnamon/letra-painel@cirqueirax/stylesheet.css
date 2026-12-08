@@ -1,0 +1,121 @@
+.letra-pilula {
+  spacing: 8px;
+  padding: 0 10px 0 5px;
+  margin: 3px 4px;
+  border-radius: 999px;
+  color: #ffffff;
+}
+
+.letra-pilula-fundo {
+  background-color: rgba(255, 255, 255, 0.09);
+}
+
+.letra-principal {
+  text-align: left;
+  font-weight: bold;
+}
+
+.letra-secundaria {
+  text-align: left;
+  font-size: 0.82em;
+  color: #5ee7a0;
+}
+
+.letra-secundaria-aviso {
+  color: #ffc857;
+}
+
+.letra-trilho {
+  height: 2px;
+  margin-top: 1px;
+  border-radius: 1px;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.letra-preenchimento {
+  height: 2px;
+  border-radius: 1px;
+  background-color: #1ed760;
+}
+
+.letra-menu {
+  spacing: 10px;
+  padding: 6px 16px;
+  width: 340px;
+}
+
+.letra-cartao {
+  spacing: 12px;
+}
+
+.letra-titulo {
+  font-weight: bold;
+  font-size: 1.1em;
+}
+
+.letra-apagado {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.9em;
+}
+
+.letra-tempo {
+  spacing: 8px;
+}
+
+.letra-trilho-menu {
+  height: 4px;
+  width: 240px;
+  border-radius: 2px;
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.letra-preenchimento-menu {
+  height: 4px;
+  border-radius: 2px;
+  background-color: #1ed760;
+}
+
+.letra-controles {
+  spacing: 18px;
+}
+
+.letra-controle {
+  padding: 6px;
+  border-radius: 999px;
+}
+
+.letra-controle:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.letra-linhas {
+  spacing: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.letra-linha-atual {
+  font-weight: bold;
+}
+
+.letra-opcoes {
+  spacing: 4px;
+}
+
+.letra-opcao {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.9em;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.letra-opcao:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+.letra-opcao:checked {
+  background-color: #1ed760;
+  color: #08130c;
+  font-weight: bold;
+}

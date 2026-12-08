@@ -10,7 +10,8 @@ APPLET="letra-painel@cirqueirax"
 if systemctl --user show-environment >/dev/null 2>&1; then
   systemctl --user disable --now --quiet "$SERVICO" 2>/dev/null || true
 fi
-rm -f "$CONFIG/systemd/user/$SERVICO.service" "$CONFIG/autostart/$SERVICO.desktop" "$HOME/.local/bin/cirqueirax-letra"
+"$HOME/.local/bin/cirqueirax-letra" posicao remover >/dev/null 2>&1 || true
+rm -f "$CONFIG/systemd/user/$SERVICO.service" "$CONFIG/autostart/$SERVICO.desktop" "$HOME/.local/bin/cirqueirax-letra" "$CONFIG/cirqueirax/letra-painel.posicionado"
 pkill -u "$(id -u)" -f "letra_painel.py start" 2>/dev/null || true
 rm -rf "${BASE:?}/cinnamon/applets/$APPLET" "${BASE:?}/cirqueirax-letra-painel" "${CACHE:?}/cirqueirax-letra-painel"
 
