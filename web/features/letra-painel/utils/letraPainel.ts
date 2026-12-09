@@ -19,6 +19,27 @@ export interface GrupoPreferencias {
   preferencias: OpcaoPreferencia[]
 }
 
+const LADOS_DA_BARRA = [
+  { valor: 'esquerda', rotulo: 'Esquerda' },
+  { valor: 'direita', rotulo: 'Direita' },
+]
+
+const POSICOES_DAS_PECAS: Array<[ChavePreferenciaLetraPainel, string]> = [
+  ['posicaoControles', 'Botões anterior, pausar e próxima'],
+  ['posicaoPausa', 'Botão de pausa'],
+  ['posicaoCapa', 'Capa da música'],
+  ['posicaoIcone', 'Ícone do player'],
+  ['posicaoEqualizador', 'Equalizador'],
+  ['posicaoTempo', 'Tempo'],
+]
+
+const ACOES_DO_MOUSE = [
+  { valor: 'pausar', rotulo: 'Pausar ou continuar' },
+  { valor: 'proxima', rotulo: 'Próxima música' },
+  { valor: 'anterior', rotulo: 'Música anterior' },
+  { valor: 'nada', rotulo: 'Nada' },
+]
+
 function opcoesDeTamanho() {
   return [
     { valor: 0, rotulo: 'Automático' },
@@ -53,6 +74,7 @@ export const GRUPOS_PREFERENCIAS: GrupoPreferencias[] = [
       { chave: 'mostrarNome', rotulo: 'Nome da música' },
       { chave: 'mostrarTempo', rotulo: 'Tempo' },
       { chave: 'controlesNaBarra', rotulo: 'Botões na barra' },
+      { chave: 'botaoPausa', rotulo: 'Botão de pausa' },
       { chave: 'fundo', rotulo: 'Fundo' },
       { chave: 'negrito', rotulo: 'Negrito' },
       { chave: 'mostrarIdioma', rotulo: 'EN/PT na introdução' },
@@ -186,12 +208,55 @@ export const GRUPOS_PREFERENCIAS: GrupoPreferencias[] = [
         ],
       },
       {
+        chave: 'arredondamento',
+        rotulo: 'Cantos do fundo',
+        opcoes: [
+          { valor: 'quadrado', rotulo: 'Quadrado' },
+          { valor: 'suave', rotulo: 'Suave' },
+          { valor: 'pilula', rotulo: 'Pílula' },
+        ],
+      },
+      {
         chave: 'tooltip',
         rotulo: 'Ao passar o mouse',
         opcoes: [
           { valor: 'pronunciaETraducao', rotulo: 'Linha completa' },
           { valor: 'nada', rotulo: 'Só a música' },
         ],
+      },
+    ],
+  },
+  {
+    titulo: 'Onde fica cada peça na barra',
+    preferencias: POSICOES_DAS_PECAS.map(([chave, rotulo]) => ({
+      chave,
+      rotulo,
+      opcoes: LADOS_DA_BARRA,
+    })),
+  },
+  {
+    titulo: 'Mouse',
+    preferencias: [
+      {
+        chave: 'acaoCtrlClique',
+        rotulo: 'Ctrl + clique no applet',
+        opcoes: ACOES_DO_MOUSE,
+      },
+      {
+        chave: 'acaoCliqueMeio',
+        rotulo: 'Clique do meio no applet',
+        opcoes: ACOES_DO_MOUSE,
+      },
+    ],
+  },
+  {
+    titulo: 'Fila de reprodução',
+    alternaveis: [{ chave: 'capasNaFila', rotulo: 'Capas na fila' }],
+    preferencias: [
+      {
+        chave: 'itensDaFila',
+        rotulo: 'Músicas mostradas na fila',
+        opcoes: [5, 10, 15, 20].map((valor) => ({ valor, rotulo: `${valor} músicas` })),
       },
     ],
   },
@@ -226,6 +291,8 @@ export const CORES_PREVIA = {
   amarelo: 'yellow.300',
   branco: 'cirqueira.grey.50',
 } as const
+
+export const RAIOS_PREVIA = { quadrado: '2px', suave: '8px', pilula: 'full' } as const
 
 export const ALINHAMENTOS_PREVIA = { esquerda: 'start', centro: 'center', direita: 'end' } as const
 
@@ -308,7 +375,7 @@ export const AMBIENTES_LINUX = [
   {
     nome: 'Cinnamon (Linux Mint)',
     passo:
-      'Nada a fazer. Clique para o menu, Ctrl + clique para pausar, Ctrl + rodinha para o volume e rodinha para a sincronia.',
+      'Nada a fazer. Clique para o menu, Ctrl + clique para pausar (muda nas opções), Ctrl + rodinha para o volume e rodinha para a sincronia.',
   },
   {
     nome: 'XFCE',

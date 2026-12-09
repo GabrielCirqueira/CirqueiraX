@@ -5,6 +5,7 @@
       "letra",
       "mostrar",
       "aparencia",
+      "posicoes",
       "sincronia",
       "avancado"
     ],
@@ -69,6 +70,7 @@
         "mostrarNome",
         "mostrarTempo",
         "controlesNaBarra",
+        "botaoPausa",
         "fundo"
       ]
     },
@@ -117,6 +119,44 @@
         "player",
         "esconderPausado",
         "semLetra"
+      ]
+    },
+    "posicoes": {
+      "type": "page",
+      "title": "Posições e mouse",
+      "sections": [
+        "lados",
+        "mouse",
+        "fila"
+      ]
+    },
+    "lados": {
+      "type": "section",
+      "title": "Lado de cada peça",
+      "keys": [
+        "posicaoControles",
+        "posicaoPausa",
+        "posicaoCapa",
+        "posicaoIcone",
+        "posicaoEqualizador",
+        "posicaoTempo",
+        "arredondamento"
+      ]
+    },
+    "mouse": {
+      "type": "section",
+      "title": "Mouse no applet",
+      "keys": [
+        "acaoCtrlClique",
+        "acaoCliqueMeio"
+      ]
+    },
+    "fila": {
+      "type": "section",
+      "title": "Fila",
+      "keys": [
+        "itensDaFila",
+        "capasNaFila"
       ]
     }
   },
@@ -425,5 +465,110 @@
       "Mostrar música e artista": "titulo",
       "Não mostrar nada": "nada"
     }
+  },
+  "botaoPausa": {
+    "type": "switch",
+    "description": "Botão de pausa",
+    "default": false
+  },
+  "posicaoControles": {
+    "type": "combobox",
+    "description": "Botões anterior, pausar e próxima",
+    "default": "esquerda",
+    "options": {
+      "Esquerda": "esquerda",
+      "Direita": "direita"
+    }
+  },
+  "posicaoPausa": {
+    "type": "combobox",
+    "description": "Botão de pausa",
+    "default": "direita",
+    "options": {
+      "Esquerda": "esquerda",
+      "Direita": "direita"
+    }
+  },
+  "posicaoCapa": {
+    "type": "combobox",
+    "description": "Capa da música",
+    "default": "esquerda",
+    "options": {
+      "Esquerda": "esquerda",
+      "Direita": "direita"
+    }
+  },
+  "posicaoIcone": {
+    "type": "combobox",
+    "description": "Ícone do player",
+    "default": "esquerda",
+    "options": {
+      "Esquerda": "esquerda",
+      "Direita": "direita"
+    }
+  },
+  "posicaoEqualizador": {
+    "type": "combobox",
+    "description": "Equalizador",
+    "default": "esquerda",
+    "options": {
+      "Esquerda": "esquerda",
+      "Direita": "direita"
+    }
+  },
+  "posicaoTempo": {
+    "type": "combobox",
+    "description": "Tempo",
+    "default": "direita",
+    "options": {
+      "Esquerda": "esquerda",
+      "Direita": "direita"
+    }
+  },
+  "acaoCtrlClique": {
+    "type": "combobox",
+    "description": "Ctrl + clique",
+    "default": "pausar",
+    "options": {
+      "Pausar ou continuar": "pausar",
+      "Próxima música": "proxima",
+      "Música anterior": "anterior",
+      "Nada": "nada"
+    }
+  },
+  "acaoCliqueMeio": {
+    "type": "combobox",
+    "description": "Clique do meio",
+    "default": "pausar",
+    "options": {
+      "Pausar ou continuar": "pausar",
+      "Próxima música": "proxima",
+      "Música anterior": "anterior",
+      "Nada": "nada"
+    }
+  },
+  "arredondamento": {
+    "type": "combobox",
+    "description": "Cantos do fundo",
+    "default": "pilula",
+    "options": {
+      "Quadrado": "quadrado",
+      "Suave": "suave",
+      "Pílula": "pilula"
+    }
+  },
+  "itensDaFila": {
+    "type": "spinbutton",
+    "description": "Músicas mostradas na fila",
+    "default": 20,
+    "min": 3,
+    "max": 20,
+    "step": 1,
+    "units": "músicas"
+  },
+  "capasNaFila": {
+    "type": "switch",
+    "description": "Capas na fila",
+    "default": true
   }
 }

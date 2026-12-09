@@ -69,8 +69,19 @@
 
 .cxl-fundo {
   background-color: rgba(255, 255, 255, 0.09);
-  border-radius: 999px;
   padding: 1px 10px;
+}
+
+.cxl-cantos-pilula {
+  border-radius: 999px;
+}
+
+.cxl-cantos-suave {
+  border-radius: 8px;
+}
+
+.cxl-cantos-quadrado {
+  border-radius: 2px;
 }
 
 .cxl-nome {

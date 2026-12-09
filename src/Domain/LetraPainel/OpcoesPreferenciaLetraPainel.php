@@ -39,6 +39,18 @@ final readonly class OpcoesPreferenciaLetraPainel
         'semLetra' => 'titulo',
         'player' => 'auto',
         'tooltip' => 'pronunciaETraducao',
+        'botaoPausa' => false,
+        'posicaoControles' => 'esquerda',
+        'posicaoPausa' => 'direita',
+        'posicaoCapa' => 'esquerda',
+        'posicaoIcone' => 'esquerda',
+        'posicaoEqualizador' => 'esquerda',
+        'posicaoTempo' => 'direita',
+        'acaoCtrlClique' => 'pausar',
+        'acaoCliqueMeio' => 'pausar',
+        'arredondamento' => 'pilula',
+        'itensDaFila' => 20,
+        'capasNaFila' => true,
     ];
 
     public const array ESCOLHAS = [
@@ -52,6 +64,15 @@ final readonly class OpcoesPreferenciaLetraPainel
         'larguraBarra' => ['compacta', 'normal', 'larga'],
         'semLetra' => ['titulo', 'nada'],
         'tooltip' => ['pronunciaETraducao', 'nada'],
+        'posicaoControles' => ['esquerda', 'direita'],
+        'posicaoPausa' => ['esquerda', 'direita'],
+        'posicaoCapa' => ['esquerda', 'direita'],
+        'posicaoIcone' => ['esquerda', 'direita'],
+        'posicaoEqualizador' => ['esquerda', 'direita'],
+        'posicaoTempo' => ['esquerda', 'direita'],
+        'acaoCtrlClique' => ['pausar', 'proxima', 'anterior', 'nada'],
+        'acaoCliqueMeio' => ['pausar', 'proxima', 'anterior', 'nada'],
+        'arredondamento' => ['quadrado', 'suave', 'pilula'],
     ];
 
     public const array FAIXAS = [
@@ -61,6 +82,7 @@ final readonly class OpcoesPreferenciaLetraPainel
         'tamanhoFonte' => [0, 32],
         'tamanhoProxima' => [0, 32],
         'antecipacaoMs' => [0, 2000],
+        'itensDaFila' => [3, 20],
     ];
 
     public const array LOGICAS = [
@@ -79,6 +101,8 @@ final readonly class OpcoesPreferenciaLetraPainel
         'mostrarIdioma',
         'contagemIntro',
         'esconderPausado',
+        'botaoPausa',
+        'capasNaFila',
     ];
 
     public const array TEXTOS_LIVRES = ['player'];

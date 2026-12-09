@@ -90,8 +90,14 @@ class Comandos:
             self.fila_lida_em = 0.0
             self.pedir_fila(cliente, leitura)
             return
-        self.salto = Salto(self.leitor, self.executor, cliente, leitura, itens, indice)
+        self.salto = Salto(self.leitor, self.executor, cliente, leitura, itens, indice, time.monotonic())
         self.fila = {**self.fila, "situacao": "carregando"}
+
+    def cancelar_salto(self) -> None:
+        if not self.salto:
+            return
+        self.salto = None
+        self.silencio.devolver()
 
     def andar(self, cliente, leitura: mpris.Leitura | None, posicao_ms: int, agora: float) -> bool:
         self._receber_fila()

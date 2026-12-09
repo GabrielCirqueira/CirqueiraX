@@ -53,6 +53,18 @@ export const PreferenciasLetraPainelSchema = z.object({
   semLetra: z.enum(['titulo', 'nada']),
   player: z.string(),
   tooltip: z.enum(['pronunciaETraducao', 'nada']),
+  botaoPausa: z.boolean(),
+  posicaoControles: z.enum(['esquerda', 'direita']),
+  posicaoPausa: z.enum(['esquerda', 'direita']),
+  posicaoCapa: z.enum(['esquerda', 'direita']),
+  posicaoIcone: z.enum(['esquerda', 'direita']),
+  posicaoEqualizador: z.enum(['esquerda', 'direita']),
+  posicaoTempo: z.enum(['esquerda', 'direita']),
+  acaoCtrlClique: z.enum(['pausar', 'proxima', 'anterior', 'nada']),
+  acaoCliqueMeio: z.enum(['pausar', 'proxima', 'anterior', 'nada']),
+  arredondamento: z.enum(['quadrado', 'suave', 'pilula']),
+  itensDaFila: z.number(),
+  capasNaFila: z.boolean(),
 })
 
 export type TokenLetraPainel = z.infer<typeof TokenLetraPainelSchema>

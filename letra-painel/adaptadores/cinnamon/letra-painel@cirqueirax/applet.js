@@ -78,6 +78,18 @@ const CHAVES = [
   'semLetra',
   'player',
   'tooltip',
+  'botaoPausa',
+  'posicaoControles',
+  'posicaoPausa',
+  'posicaoCapa',
+  'posicaoIcone',
+  'posicaoEqualizador',
+  'posicaoTempo',
+  'acaoCtrlClique',
+  'acaoCliqueMeio',
+  'arredondamento',
+  'itensDaFila',
+  'capasNaFila',
 ]
 
 const NOMES_IDIOMA = { en: 'EN', pt: 'PT', misto: 'EN/PT' }
@@ -86,8 +98,9 @@ const ERROS = { token: 'token recusado', rede: 'sem conexão', servidor: 'erro n
 const MENU_ABAS = [
   ['letra', 'Letra'],
   ['fila', 'Fila'],
-  ['mostrar', 'O que mostrar'],
+  ['mostrar', 'Mostrar'],
   ['aparencia', 'Aparência'],
+  ['posicoes', 'Posições'],
 ]
 const MENU_EXIBIR = [
   ['desligada', 'Só a letra'],
@@ -113,6 +126,7 @@ const MENU_CHAVES = [
   ['mostrarNome', 'Nome da música'],
   ['mostrarTempo', 'Tempo'],
   ['controlesNaBarra', 'Botões na barra'],
+  ['botaoPausa', 'Botão de pausa'],
   ['fundo', 'Fundo'],
   ['negrito', 'Negrito'],
   ['mostrarIdioma', 'EN/PT'],
@@ -147,6 +161,36 @@ const MENU_ANIMACAO = [
   ['deslizar', 'Deslizar'],
   ['nenhuma', 'Nenhuma'],
 ]
+const MENU_LADOS = [
+  ['esquerda', 'Esquerda'],
+  ['direita', 'Direita'],
+]
+const MENU_ACOES = [
+  ['pausar', 'Pausar'],
+  ['proxima', 'Próxima'],
+  ['anterior', 'Anterior'],
+  ['nada', 'Nada'],
+]
+const MENU_CANTOS = [
+  ['quadrado', 'Quadrado'],
+  ['suave', 'Suave'],
+  ['pilula', 'Pílula'],
+]
+const MENU_ITENS_FILA = [
+  [5, '5'],
+  [10, '10'],
+  [15, '15'],
+  [20, '20'],
+]
+const MENU_POSICOES = [
+  ['posicaoControles', 'Botões'],
+  ['posicaoPausa', 'Pausa'],
+  ['posicaoCapa', 'Capa'],
+  ['posicaoIcone', 'Ícone'],
+  ['posicaoEqualizador', 'Equalizador'],
+  ['posicaoTempo', 'Tempo'],
+]
+const ACOES_DO_MOUSE = { pausar: 'PlayPause', proxima: 'Next', anterior: 'Previous' }
 const CONTROLES = [
   ['media-skip-backward-symbolic', 'Previous'],
   ['media-playback-start-symbolic', 'PlayPause'],
@@ -224,6 +268,11 @@ class LetraPainelApplet extends Applet.Applet {
     this.controles = new St.BoxLayout({ style_class: 'cxl-controles' })
     this.imagensTocar = []
     this.criarControles(this.controles, 14, 'cxl-controle')
+    this.pausaNaBarra = new St.Button({ style_class: 'cxl-controle', reactive: true, track_hover: true })
+    const imagemPausa = new St.Icon({ icon_name: 'media-playback-pause-symbolic', icon_type: St.IconType.SYMBOLIC, icon_size: 14 })
+    this.pausaNaBarra.set_child(imagemPausa)
+    this.pausaNaBarra.connect('clicked', () => this.controlar('PlayPause'))
+    this.imagensTocar.push(imagemPausa)
     this.capa = new St.Icon({ icon_type: St.IconType.FULLCOLOR })
     this.icone = new St.Icon({ icon_type: St.IconType.FULLCOLOR })
     this.equalizador = this.criarDesenho(10, 11, (area) => this.desenharEqualizador(area))
@@ -248,6 +297,7 @@ class LetraPainelApplet extends Applet.Applet {
     const centralizado = { y_align: St.Align.MIDDLE, y_fill: false }
     this.pecas = [
       this.controles,
+      this.pausaNaBarra,
       this.capa,
       this.icone,
       this.equalizador,
@@ -266,6 +316,36 @@ class LetraPainelApplet extends Applet.Applet {
     this.pilula.add(this.caixa, { x_fill: false, x_align: St.Align.START })
     this.pilula.add(this.trilhoMusica, { x_fill: true })
     this.actor.add(this.pilula, centralizado)
+  }
+
+  ordenarPecas(opcoes) {
+    const movediças = [
+      ['posicaoControles', this.controles],
+      ['posicaoPausa', this.pausaNaBarra],
+      ['posicaoCapa', this.capa],
+      ['posicaoIcone', this.icone],
+      ['posicaoEqualizador', this.equalizador],
+      ['posicaoTempo', this.tempo],
+    ]
+    const lado = (alvo) => movediças.filter(([chave]) => opcoes[chave] === alvo).map(([, peca]) => peca)
+    const fixas = [
+      this.nome,
+      this.coluna,
+      this.pontos,
+      this.idioma,
+      this.contagem,
+      this.semLetraEtiqueta,
+      this.espera,
+      this.separador,
+      this.proxima,
+    ]
+    const ordem = [...lado('esquerda'), ...fixas, ...lado('direita')]
+    const assinatura = ordem.map((peca) => this.pecas.indexOf(peca)).join(',')
+    if (assinatura === this.ordemDasPecas) {
+      return
+    }
+    this.ordemDasPecas = assinatura
+    ordem.forEach((peca, indice) => this.caixa.set_child_at_index(peca, indice))
   }
 
   criarTrilho(classe, classeCheia) {
@@ -378,15 +458,20 @@ class LetraPainelApplet extends Applet.Applet {
       estado.estado === 'escondida' ||
       (pausado && opcoes.esconderPausado) ||
       (estado.estado === 'semLetra' && opcoes.semLetra === 'nada')
-    this.pecas.forEach((peca) => {
-      peca.visible = false
-    })
+    this.pecas
+      .filter((peca) => peca !== this.controles && peca !== this.pausaNaBarra)
+      .forEach((peca) => {
+        peca.visible = false
+      })
     this.embaixo.visible = false
     this.trilhoLinha.visible = false
     this.trilhoMusica.visible = false
     this.corte = -1
     this.principal.translation_x = 0
-    this.pilula.set_style_class_name(opcoes.fundo && !compacto ? 'cxl-pilula cxl-fundo' : 'cxl-pilula')
+    this.ordenarPecas(opcoes)
+    this.pilula.set_style_class_name(
+      opcoes.fundo && !compacto ? `cxl-pilula cxl-fundo cxl-cantos-${opcoes.arredondamento}` : 'cxl-pilula',
+    )
     this.mostrarEnfeites(estado, compacto)
     if (!compacto) {
       this.mostrarConteudo(estado)
@@ -419,9 +504,8 @@ class LetraPainelApplet extends Applet.Applet {
   mostrarEnfeites(estado, compacto) {
     const opcoes = estado.opcoes
     const comProblema = estado.estado === 'nada' || estado.estado === 'buscando' || estado.estado === 'erro'
-    if (opcoes.controlesNaBarra && !compacto && estado.musica) {
-      this.controles.visible = true
-    }
+    this.controles.visible = Boolean(opcoes.controlesNaBarra && !compacto && estado.musica)
+    this.pausaNaBarra.visible = Boolean(opcoes.botaoPausa && !compacto && estado.musica)
     if (opcoes.mostrarCapa && estado.capa) {
       this.capa.set_gicon(new Gio.FileIcon({ file: Gio.File.new_for_path(estado.capa) }))
       this.capa.set_icon_size(this.lado())
@@ -780,6 +864,7 @@ class LetraPainelApplet extends Applet.Applet {
     this.montarAbaFila(this.abas.fila)
     this.montarAbaMostrar(this.abas.mostrar)
     this.montarAbaAparencia(this.abas.aparencia)
+    this.montarAbaPosicoes(this.abas.posicoes)
     this.abrirAba('letra')
     secao.actor.add_actor(conteudo)
     this.menu.addMenuItem(secao)
@@ -1039,42 +1124,58 @@ class LetraPainelApplet extends Applet.Applet {
     this.filaRolagem.add_actor(this.filaLista)
     aba.add(this.filaRolagem)
     this.filaDesenhada = ''
+    this.criarEscolha(aba, 'Músicas mostradas', 'itensDaFila', MENU_ITENS_FILA, 4)
+    const capas = this.criarFileira(aba, [['capasNaFila', 'Capas na fila']], 1, () => {
+      if (this.estado) {
+        this.enviarPreferencia('capasNaFila', !this.estado.opcoes.capasNaFila)
+      }
+    })
+    this.marcadores.push((atuais) => this.marcar(capas, () => atuais.capasNaFila))
   }
 
-  criarItemDaFila(item, indice) {
+  criarItemDaFila(item, indice, comCapa) {
     const botao = new St.Button({ style_class: 'cxl-item-fila', reactive: true, track_hover: true, x_align: St.Align.START })
     const linha = new St.BoxLayout({ style_class: 'cxl-item-caixa' })
     const arquivo = item.capa || `${this.pasta}/icones/spotify.svg`
-    linha.add(
-      new St.Icon({
-        gicon: new Gio.FileIcon({ file: Gio.File.new_for_path(arquivo) }),
-        icon_type: St.IconType.FULLCOLOR,
-        icon_size: TAMANHO_CAPA_FILA,
-      }),
-    )
+    if (comCapa) {
+      linha.add(
+        new St.Icon({
+          gicon: new Gio.FileIcon({ file: Gio.File.new_for_path(arquivo) }),
+          icon_type: St.IconType.FULLCOLOR,
+          icon_size: TAMANHO_CAPA_FILA,
+        }),
+      )
+    }
     const textos = new St.BoxLayout({ vertical: true, style_class: 'cxl-item-textos' })
     textos.add(rotulo('', item.titulo))
     textos.add(rotulo('cxl-apagado', item.artista))
     linha.add(textos, { y_align: St.Align.MIDDLE, y_fill: false })
     botao.set_child(linha)
-    botao.connect('clicked', () => this.chamar('PularNaFila', new GLib.Variant('(i)', [indice])))
+    botao.connect('clicked', () => {
+      if (this.estado && this.estado.fila.situacao === 'pronta') {
+        this.chamar('PularNaFila', new GLib.Variant('(i)', [indice]))
+      }
+    })
     return botao
   }
 
-  desenharFila(fila) {
+  desenharFila(fila, opcoes) {
     const vazia = fila.situacao === 'pronta' && !fila.itens.length
     const textos = { carregando: 'Carregando a fila…', aviso: fila.aviso, vazia: 'Carregando a fila…' }
     const aviso = vazia ? 'A fila está vazia' : textos[fila.situacao] || 'Clique para pular até a música'
     this.filaAviso.set_text(aviso)
     this.filaAviso.clutter_text.line_wrap = true
-    this.filaRolagem.visible = fila.itens.length > 0
-    const assinatura = JSON.stringify(fila.itens)
+    this.filaRolagem.visible = fila.itens.length > 0 && opcoes.itensDaFila > 0
+    const itens = fila.itens.slice(0, opcoes.itensDaFila)
+    const assinatura = JSON.stringify([itens, opcoes.capasNaFila])
     if (assinatura === this.filaDesenhada) {
       return
     }
     this.filaDesenhada = assinatura
     this.filaLista.destroy_all_children()
-    fila.itens.forEach((item, indice) => this.filaLista.add(this.criarItemDaFila(item, indice), { x_fill: true }))
+    itens.forEach((item, indice) =>
+      this.filaLista.add(this.criarItemDaFila(item, indice, opcoes.capasNaFila), { x_fill: true }),
+    )
   }
 
   montarAbaMostrar(aba) {
@@ -1099,6 +1200,20 @@ class LetraPainelApplet extends Applet.Applet {
     this.criarEscolha(aba, 'Alinhamento', 'alinhamento', MENU_ALINHAMENTO, 3)
     this.criarEscolha(aba, 'Quando a linha não cabe', 'textoLongo', MENU_TEXTO_LONGO, 3)
     this.criarEscolha(aba, 'Troca de linha', 'animacao', MENU_ANIMACAO, 3)
+  }
+
+  montarAbaPosicoes(aba) {
+    aba.add(rotulo('cxl-apagado', 'Em que lado da barra fica cada peça'))
+    MENU_POSICOES.forEach(([chave, titulo]) => {
+      const linha = new St.BoxLayout({ style_class: 'cxl-fileira' })
+      linha.add(rotulo('cxl-passo-titulo', titulo), { y_align: St.Align.MIDDLE, y_fill: false })
+      const botoes = this.criarFileira(linha, MENU_LADOS, 2, (valor) => this.enviarPreferencia(chave, valor))
+      aba.add(linha)
+      this.marcadores.push((atuais) => this.marcar(botoes, (valor) => atuais[chave] === valor))
+    })
+    this.criarEscolha(aba, 'Ctrl + clique no applet', 'acaoCtrlClique', MENU_ACOES, 4)
+    this.criarEscolha(aba, 'Clique do meio no applet', 'acaoCliqueMeio', MENU_ACOES, 4)
+    this.criarEscolha(aba, 'Cantos do fundo', 'arredondamento', MENU_CANTOS, 3)
   }
 
   marcar(botoes, escolhido) {
@@ -1137,7 +1252,7 @@ class LetraPainelApplet extends Applet.Applet {
     const tocar = estado.tocando ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic'
     this.imagensTocar.forEach((imagem) => imagem.set_icon_name(tocar))
     this.desenharLinhas(estado)
-    this.desenharFila(estado.fila)
+    this.desenharFila(estado.fila, estado.opcoes)
     this.desenharVolume(estado.volume)
     this.pedirFila(estado)
     this.marcadores.forEach((marcador) => marcador(estado.opcoes))
@@ -1236,14 +1351,21 @@ class LetraPainelApplet extends Applet.Applet {
 
   on_applet_clicked(evento) {
     if (evento && evento.get_state() & Clutter.ModifierType.CONTROL_MASK) {
-      this.controlar('PlayPause')
+      this.executarAcaoDoMouse('acaoCtrlClique')
       return
     }
     this.menu.toggle()
   }
 
   on_applet_middle_clicked() {
-    this.controlar('PlayPause')
+    this.executarAcaoDoMouse('acaoCliqueMeio')
+  }
+
+  executarAcaoDoMouse(chave) {
+    const escolhida = this.estado ? this.estado.opcoes[chave] : 'pausar'
+    if (ACOES_DO_MOUSE[escolhida]) {
+      this.controlar(ACOES_DO_MOUSE[escolhida])
+    }
   }
 
   on_panel_height_changed() {

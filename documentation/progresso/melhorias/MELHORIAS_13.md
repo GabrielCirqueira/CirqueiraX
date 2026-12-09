@@ -346,3 +346,21 @@
 - **Validação**: seis cenários do salto com PulseAudio de verdade e player simulado; chamadas ao Spotify com respostas simuladas.
 - **Não testado**: Linux Mint e Spotify de verdade (inclusive com o modo aleatório).
 - **Arquivos**: `letra-painel/core/{salto,comandos,volume}.py`, `src/{Controller,Service,DataObject}/LetraPainel/`, `src/Infra/Spotify/SpotifyClient.php`.
+
+---
+
+### ✅ Melhoria 256 — Letra na Barra: Fila Sem Trocar Sozinha, Botão de Pausa, Posição das Peças e Mais Opções
+
+- **Status**: Concluído
+- **Data**: 9 de dezembro de 2026
+- **Pedido**: corrigir a música que trocava sozinha depois de escolher na fila; botão só de pausa no canto direito; escolher onde fica cada peça; mais opções nas abas.
+- **Causa provável**: depois de ir direto para a música, o serviço esperava 4 s, relia a fila (que ainda podia estar desatualizada) e apertava "próxima" de novo.
+- **Solução**:
+  - depois de um pedido aceito pelo Spotify o serviço nunca mais aperta "próxima"; só espera até 6 s e avisa se não trocou; qualquer pulo tem limite de 45 s e é cancelado por Ctrl + clique, botões ou barra de tempo;
+  - opção `botaoPausa` (botão só de pausa) e lado esquerdo ou direito para botões, pausa, capa, ícone, equalizador e tempo;
+  - novas opções: ação do Ctrl + clique e do botão do meio, cantos do fundo, quantas músicas e capas na fila;
+  - aba Posições no menu, opções no applet e na página do site com a prévia; pacote 1.6.0;
+  - os botões da barra deixaram de ser escondidos e mostrados a cada atualização, o que fazia o segundo clique no mesmo lugar não valer.
+- **Validação**: Cinnamon real num contêiner (menu, cliques, mouse, PulseAudio) com Spotify simulado em três modos (ida direta, ida lenta e recusa); nenhum clique fora da fila trocou música.
+- **Não testado**: Spotify de verdade (não reproduzi o bug original), Linux Mint e a página do site no navegador.
+- **Arquivos**: `letra-painel/`, `src/Domain/LetraPainel/OpcoesPreferenciaLetraPainel.php`, `web/features/letra-painel/`.

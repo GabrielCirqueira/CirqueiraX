@@ -187,9 +187,11 @@ class Servico:
         if metodo == "ZerarSincronia" and self.faixa:
             self.preferencias.ajustar(self.faixa, None)
         if metodo == "Controlar" and self.leitura:
+            self.comandos.cancelar_salto()
             self.leitor.controlar(self.leitura.player, argumentos[0])
             self.proxima_leitura = 0.0
         if metodo == "Posicionar" and self.leitura:
+            self.comandos.cancelar_salto()
             self.comandos.posicionar(self.leitura, argumentos[0])
             self.proxima_leitura = 0.0
         if metodo == "PedirFila" and self.leitura:

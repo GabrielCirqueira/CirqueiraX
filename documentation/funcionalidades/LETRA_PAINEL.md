@@ -28,7 +28,9 @@ Visual "Karaokê + próxima linha" (especificação: [planos/LETRA_BARRA_KARAOKE
 - Texto da linha: letra, pronúncia, letra com pronúncia, tradução, letra com tradução ou alternando.
 - Tamanho e estilo: largura (três opções ou em pixels), tamanho da letra e da próxima, cor, alinhamento, animação e o que fazer quando a linha não cabe.
 - Menu: player (capa, tempo, anterior/pausar/próxima) e as abas Letra, O que mostrar e Aparência. Configurações completas em cinco páginas.
-- Mouse: clique abre o menu, Ctrl + clique ou botão do meio pausa, roda ajusta a sincronia, Ctrl + roda muda o volume.
+- Mouse: clique abre o menu, roda ajusta a sincronia, Ctrl + roda muda o volume. Ctrl + clique e botão do meio fazem o que as opções `acaoCtrlClique` e `acaoCliqueMeio` mandarem (pausar, próxima, anterior ou nada; padrão pausar).
+- Peças da barra: capa, ícone, equalizador, tempo, botões anterior/pausar/próxima e o botão de pausa (`botaoPausa`) ficam no lado escolhido (`posicaoControles`, `posicaoPausa`, `posicaoCapa`, `posicaoIcone`, `posicaoEqualizador`, `posicaoTempo`: esquerda ou direita). Na aba Posições do menu, na página do applet e na página de configuração do site.
+- Cantos do fundo (`arredondamento`) e, na aba Fila, quantas músicas mostrar (`itensDaFila`) e se mostra capas (`capasNaFila`).
 - Volume: barra no menu e botão de silenciar. Muda o volume do player no mixer do Linux (`pactl`, pacote `pulseaudio-utils`), não o volume geral nem a barra dentro do Spotify. Só aparece enquanto o player tem som aberto.
 - Avançar e voltar: a barra de tempo do menu aceita clique e arraste, e clicar numa linha da letra leva a música até ela. O serviço tenta `SetPosition` e depois `Seek`; se o Spotify ignorar, usa `POST /api/v1/letra-painel/posicao` (exige Premium).
 - Fila: aba **Fila** com até 20 músicas, só com Spotify, lida de `GET /api/v1/letra-painel/fila` ao abrir a aba e ao trocar de música. Ao escolher uma, o servidor tenta ir direto (`POST /api/v1/letra-painel/fila/tocar`: playlist, álbum ou curtidas a partir da faixa, exige Premium). Se não der, o serviço avança faixa por faixa no player local com o som do player silenciado e o devolve ao chegar.

@@ -1,11 +1,13 @@
 import { Box, Button, Flex, HStack, Text, VStack } from '@chakra-ui/react'
 import { Pause, SkipBack, SkipForward } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { memo, useState } from 'react'
 import type { PreferenciasLetraPainel } from '../types'
 import {
   ALINHAMENTOS_PREVIA,
   CORES_PREVIA,
   LARGURAS_PREVIA,
+  RAIOS_PREVIA,
   montarPrevia,
 } from '../utils/letraPainel'
 
@@ -29,6 +31,72 @@ export const PreviaBarraLetra = memo(function PreviaBarraLetra({
   const largura = preferencias.larguraPx || LARGURAS_PREVIA[preferencias.larguraBarra]
   const tamanho = `${preferencias.tamanhoFonte || (previa.embaixo ? 10 : 11)}px`
   const tamanhoProxima = `${preferencias.tamanhoProxima || 9}px`
+
+  const pecas = { esquerda: [] as ReactNode[], direita: [] as ReactNode[] }
+  const colocar = (lado: 'esquerda' | 'direita', peca: ReactNode) => pecas[lado].push(peca)
+  if (preferencias.controlesNaBarra)
+    colocar(
+      preferencias.posicaoControles,
+      <HStack key="controles" gap="4px" flexShrink={0} color="cirqueira.grey.50">
+        <SkipBack size={11} />
+        <Pause size={11} />
+        <SkipForward size={11} />
+      </HStack>
+    )
+  if (preferencias.botaoPausa)
+    colocar(
+      preferencias.posicaoPausa,
+      <Flex key="pausa" flexShrink={0} color="cirqueira.grey.50">
+        <Pause size={13} />
+      </Flex>
+    )
+  if (preferencias.mostrarCapa)
+    colocar(
+      preferencias.posicaoCapa,
+      <Box
+        key="capa"
+        w="28px"
+        h="28px"
+        flexShrink={0}
+        bgGradient="to-b"
+        gradientFrom="yellow.400"
+        gradientTo="red.500"
+      />
+    )
+  if (preferencias.mostrarIcone)
+    colocar(
+      preferencias.posicaoIcone,
+      <Flex
+        key="icone"
+        w="17px"
+        h="17px"
+        flexShrink={0}
+        align="center"
+        justify="center"
+        borderRadius="full"
+        bg="cirqueira.musica.verde"
+        color="cirqueira.grey.950"
+        fontSize="9px"
+      >
+        ♪
+      </Flex>
+    )
+  if (preferencias.mostrarEqualizador)
+    colocar(
+      preferencias.posicaoEqualizador,
+      <Flex key="equalizador" h="11px" flexShrink={0} align="end" gap="2px">
+        {['7px', '11px', '5px'].map((altura) => (
+          <Box key={altura} w="2px" h={altura} bg={cor} />
+        ))}
+      </Flex>
+    )
+  if (preferencias.mostrarTempo)
+    colocar(
+      preferencias.posicaoTempo,
+      <Text key="tempo" flexShrink={0} fontSize={tamanhoProxima} color="cirqueira.grey.400">
+        1:23
+      </Text>
+    )
 
   return (
     <VStack align="stretch" gap={2}>
@@ -62,49 +130,11 @@ export const PreviaBarraLetra = memo(function PreviaBarraLetra({
           gap="2px"
           px={preferencias.fundo ? '10px' : '4px'}
           py="1px"
-          borderRadius="full"
+          borderRadius={RAIOS_PREVIA[preferencias.arredondamento]}
           bg={preferencias.fundo ? 'whiteAlpha.200' : 'transparent'}
         >
           <Flex maxW="100%" align="center" gap="6px" overflow="hidden">
-            {preferencias.controlesNaBarra && (
-              <HStack gap="4px" flexShrink={0} color="cirqueira.grey.50">
-                <SkipBack size={11} />
-                <Pause size={11} />
-                <SkipForward size={11} />
-              </HStack>
-            )}
-            {preferencias.mostrarCapa && (
-              <Box
-                w="28px"
-                h="28px"
-                flexShrink={0}
-                bgGradient="to-b"
-                gradientFrom="yellow.400"
-                gradientTo="red.500"
-              />
-            )}
-            {preferencias.mostrarIcone && (
-              <Flex
-                w="17px"
-                h="17px"
-                flexShrink={0}
-                align="center"
-                justify="center"
-                borderRadius="full"
-                bg="cirqueira.musica.verde"
-                color="cirqueira.grey.950"
-                fontSize="9px"
-              >
-                ♪
-              </Flex>
-            )}
-            {preferencias.mostrarEqualizador && (
-              <Flex h="11px" flexShrink={0} align="end" gap="2px">
-                {['7px', '11px', '5px'].map((altura) => (
-                  <Box key={altura} w="2px" h={altura} bg={cor} />
-                ))}
-              </Flex>
-            )}
+            {pecas.esquerda}
             {preferencias.mostrarNome && (
               <Text
                 flexShrink={0}
@@ -143,11 +173,7 @@ export const PreviaBarraLetra = memo(function PreviaBarraLetra({
                 › {previa.proxima}
               </Text>
             )}
-            {preferencias.mostrarTempo && (
-              <Text flexShrink={0} fontSize={tamanhoProxima} color="cirqueira.grey.400">
-                1:23
-              </Text>
-            )}
+            {pecas.direita}
           </Flex>
           {preferencias.progressoMusica && <Box alignSelf="start" w="35%" h="2px" bg={cor} />}
         </VStack>

@@ -35,6 +35,18 @@ PADRAO = {
     "semLetra": "titulo",
     "player": "auto",
     "tooltip": "pronunciaETraducao",
+    "botaoPausa": False,
+    "posicaoControles": "esquerda",
+    "posicaoPausa": "direita",
+    "posicaoCapa": "esquerda",
+    "posicaoIcone": "esquerda",
+    "posicaoEqualizador": "esquerda",
+    "posicaoTempo": "direita",
+    "acaoCtrlClique": "pausar",
+    "acaoCliqueMeio": "pausar",
+    "arredondamento": "pilula",
+    "itensDaFila": 20,
+    "capasNaFila": True,
 }
 
 CHAVES_DA_MAQUINA = {"larguraBarra", "larguraPx", "tamanhoFonte", "tamanhoProxima", "player"}
