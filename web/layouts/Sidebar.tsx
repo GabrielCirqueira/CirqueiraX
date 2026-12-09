@@ -23,6 +23,7 @@ import {
   Music,
   Network,
   PenLine,
+  Puzzle,
   Radio,
   ScanText,
   Sun,
@@ -60,6 +61,12 @@ const navItems = [
     cor: 'cirqueira.orange.300',
   },
   { href: '/google-fotos', label: 'Google Fotos', icon: Images, cor: 'cirqueira.blue.300' },
+  {
+    href: '/servicos-externos',
+    label: 'Serviços externos',
+    icon: Puzzle,
+    cor: 'cirqueira.teal.400',
+  },
   { href: '/usuarios', label: 'Usuários', icon: Users, cor: 'cirqueira.brand.300' },
 ]
 

@@ -37,6 +37,7 @@
 | [funcionalidades/MOTOR_PRONUNCIA.md](funcionalidades/MOTOR_PRONUNCIA.md) | Motor de pronúncia: resolvedores, modos Simples, Clara e Fala natural, versão do motor |
 | [funcionalidades/LETRAS_MUSICA.md](funcionalidades/LETRAS_MUSICA.md) | Aba Tocando agora: letra sincronizada com pronúncia, Spotify e YouTube Music, LRCLIB |
 | [funcionalidades/LETRA_PAINEL.md](funcionalidades/LETRA_PAINEL.md) | Letra na barra de tarefas do Linux: instalação, token por aparelho, API e comandos |
+| [funcionalidades/SERVICOS_EXTERNOS.md](funcionalidades/SERVICOS_EXTERNOS.md) | Página de serviços externos: extensões, Letra na barra, agente, CirqueiraX Shot e ClipV, com downloads e instalação |
 | [funcionalidades/LIVROS_AUDIO.md](funcionalidades/LIVROS_AUDIO.md) | Livros em áudio: PDF narrado por voz neural, leitor sincronizado e progresso |
 | [funcionalidades/EXTRAIR_TEXTO.md](funcionalidades/EXTRAIR_TEXTO.md) | Extrair texto de imagem direto no navegador, sem servidor |
 | [funcionalidades/AZURE_DEVOPS.md](funcionalidades/AZURE_DEVOPS.md) | Azure DevOps: árvore de work items em cascata, filtros, detalhes e exportação |

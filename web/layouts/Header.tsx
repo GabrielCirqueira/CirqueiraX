@@ -28,6 +28,7 @@ function getTituloRota(pathname: string): string {
   if (pathname.startsWith('/azure-devops')) return 'Azure DevOps'
   if (pathname.startsWith('/upload-manual')) return 'Upload Manual'
   if (pathname.startsWith('/google-fotos')) return 'Google Fotos'
+  if (pathname.startsWith('/servicos-externos')) return 'Serviços externos'
   return 'Dashboard'
 }
 

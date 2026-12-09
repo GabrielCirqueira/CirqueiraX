@@ -184,6 +184,44 @@ function pacoteLetraPainel() {
   }
 }
 
+const RAIZ_REPOSITORIO = path.resolve(__dirname, '..', '..')
+const FERRAMENTAS_PARA_PACOTE = [
+  { pasta: 'cirqueirashot', prefixo: 'cirqueirax-shot', raizNoPacote: 'CirqueiraShot', formato: 'tar' },
+  { pasta: 'clipv', prefixo: 'cirqueirax-clipv', raizNoPacote: 'ClipV', formato: 'tar' },
+  { pasta: 'agente', prefixo: 'cirqueirax-agente', raizNoPacote: 'agente', formato: 'zip' },
+]
+const NOMES_FORA_DO_PACOTE = ['__pycache__', '.venv', 'node_modules']
+
+function arquivoPermitidoNoPacote(nome) {
+  const partes = nome.split('/')
+  if (partes.some((parte) => NOMES_FORA_DO_PACOTE.includes(parte))) return false
+  const arquivo = partes[partes.length - 1]
+  if (arquivo.endsWith('.pyc') || arquivo.endsWith('.log')) return false
+  return !arquivo.startsWith('.env') || arquivo.endsWith('.example')
+}
+
+function pacoteFerramentas() {
+  return {
+    name: 'pacote-ferramentas',
+    apply: 'build',
+    generateBundle() {
+      for (const { pasta, prefixo, raizNoPacote, formato } of FERRAMENTAS_PARA_PACOTE) {
+        const caminhoPasta = path.join(RAIZ_REPOSITORIO, pasta)
+        const versao = fs.readFileSync(path.join(caminhoPasta, 'VERSAO'), 'utf8').trim()
+        const arquivos = listarArquivos(caminhoPasta)
+          .filter(({ nome }) => arquivoPermitidoNoPacote(nome))
+          .map(({ nome, caminho }) => ({ nome: `${raizNoPacote}/${nome}`, caminho }))
+        const extensao = formato === 'tar' ? 'tar.gz' : 'zip'
+        this.emitFile({
+          type: 'asset',
+          fileName: `ferramentas/${prefixo}-${versao}.${extensao}`,
+          source: formato === 'tar' ? montarTarGz(arquivos) : montarZip(arquivos),
+        })
+      }
+    },
+  }
+}
+
 const frontendPort = Number.parseInt(process.env.FRONTEND_PORT ?? '', 10) || 5173
 
 export default defineConfig((config) => ({
@@ -194,6 +232,7 @@ export default defineConfig((config) => ({
     recursosOffline(),
     pacoteExtensoes(),
     pacoteLetraPainel(),
+    pacoteFerramentas(),
     tsconfigPaths({
       projects: [path.resolve(__dirname, '..', '..', 'tsconfig.json')],
     }),

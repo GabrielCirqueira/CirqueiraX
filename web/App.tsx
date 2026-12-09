@@ -99,6 +99,12 @@ const router = createBrowserRouter(
               lazy={() => lazyWithRetry(() => import('@/features/usuarios/Usuarios'))}
             />
             <Route
+              path="servicos-externos"
+              lazy={() =>
+                lazyWithRetry(() => import('@/features/servicos-externos/ServicosExternos'))
+              }
+            />
+            <Route
               path="perfil"
               lazy={() => lazyWithRetry(() => import('@/features/perfil/Perfil'))}
             />
