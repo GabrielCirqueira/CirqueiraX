@@ -55,7 +55,8 @@
         "outrosIdiomas",
         "intervaloAlternar",
         "proximaLinha",
-        "pintarLinha"
+        "pintarLinha",
+        "traducaoAbaixo"
       ]
     },
     "enfeites": {
@@ -90,6 +91,7 @@
         "larguraPx",
         "tamanhoFonte",
         "tamanhoProxima",
+        "tamanhoEmbaixo",
         "textoLongo",
         "velocidadeLetreiro"
       ]
@@ -101,6 +103,7 @@
         "corDestaque",
         "alinhamento",
         "animacao",
+        "corEmbaixo",
         "negrito",
         "tooltip"
       ]
@@ -570,5 +573,34 @@
     "type": "switch",
     "description": "Capas na fila",
     "default": true
+  },
+  "traducaoAbaixo": {
+    "type": "switch",
+    "description": "Tradução embaixo da letra",
+    "default": false
+  },
+  "tamanhoEmbaixo": {
+    "type": "spinbutton",
+    "description": "Tamanho da linha de baixo (0 = automático)",
+    "default": 0,
+    "min": 0,
+    "max": 32,
+    "step": 1,
+    "units": "px"
+  },
+  "corEmbaixo": {
+    "type": "combobox",
+    "description": "Cor da linha de baixo",
+    "default": "destaque",
+    "options": {
+      "Destaque": "destaque",
+      "Branco": "branco",
+      "Cinza": "cinza",
+      "Verde": "verde",
+      "Azul": "azul",
+      "Roxo": "roxo",
+      "Rosa": "rosa",
+      "Amarelo": "amarelo"
+    }
   }
 }

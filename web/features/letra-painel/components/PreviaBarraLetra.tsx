@@ -8,6 +8,7 @@ import {
   CORES_PREVIA,
   LARGURAS_PREVIA,
   RAIOS_PREVIA,
+  corDaLinhaDeBaixoPrevia,
   montarPrevia,
 } from '../utils/letraPainel'
 
@@ -162,7 +163,11 @@ export const PreviaBarraLetra = memo(function PreviaBarraLetra({
                 {palavras.slice(cantadas).join(' ')}
               </Text>
               {previa.embaixo && (
-                <Text fontSize="9px" color={cor} truncate>
+                <Text
+                  fontSize={`${preferencias.tamanhoEmbaixo || 9}px`}
+                  color={corDaLinhaDeBaixoPrevia(preferencias)}
+                  truncate
+                >
                   {previa.embaixo}
                 </Text>
               )}

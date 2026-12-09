@@ -403,3 +403,18 @@
 - **Validação**: Cinnamon num contêiner, com o applet largo (706 px) e normal (366 px) e nas cinco abas: antes o menu abria em x=198 com o applet em x=38; depois abre em x=38.
 - **Não testado**: Linux Mint e applet perto da borda direita da tela.
 - **Arquivos**: `letra-painel/adaptadores/cinnamon/letra-painel@cirqueirax/applet.js`.
+
+---
+
+### ✅ Melhoria 260 — Letra na Barra: Tradução Embaixo da Letra com Tamanho e Cor
+
+- **Status**: Concluído
+- **Data**: 9 de dezembro de 2026
+- **Pedido**: em músicas em inglês, mostrar a tradução abaixo da letra original (a original em foco) e poder mudar tamanho e cor, porque as duas linhas pareciam iguais.
+- **Solução**:
+  - opção `traducaoAbaixo`, independente do modo escolhido; em painel baixo a original não é mais trocada pela tradução (vale também para o modo "Letra + tradução");
+  - `tamanhoEmbaixo` e `corEmbaixo` para a linha de baixo (tradução ou pronúncia); automático: letra um pouco maior e linha de baixo de 9 px no mínimo;
+  - botão e passo de tamanho na aba Mostrar do menu, opções na página do applet e na página do site, com prévia; pacote 1.7.0.
+- **Validação**: Cinnamon num contêiner com servidor simulado: tradução embaixo ligada, tamanho 14 px, cor branca e cinza aplicados na linha de baixo; com painel de 24 px a original continua; checagem de tipos e estilo do site e do PHP.
+- **Não testado**: Linux Mint e a página do site no navegador.
+- **Arquivos**: `letra-painel/`, `src/Domain/LetraPainel/OpcoesPreferenciaLetraPainel.php`, `web/features/letra-painel/`.

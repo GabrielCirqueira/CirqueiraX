@@ -9,6 +9,7 @@ INSTRUMENTAL_MINIMO_MS = 4000
 PROPORCAO_MISTA = 0.15
 LINHAS_ANTERIORES = 2
 LINHAS_NO_MENU = 6
+MODOS_COM_ORIGINAL = ("desligada", "lugar", "embaixo")
 CAMPOS_PRONUNCIA = {"simples": "simples", "clara": "clara", "falaNatural": "natural"}
 
 
@@ -36,11 +37,17 @@ def traducao_da_linha(linha: dict) -> str:
     return "" if linha.get("idioma") == "pt" else linha.get("traducao") or ""
 
 
+def traducao_abaixo(linha: dict, preferencias: dict) -> bool:
+    return bool(preferencias["traducaoAbaixo"] and traducao_da_linha(linha) and preferencias["pronunciaIngles"] in MODOS_COM_ORIGINAL)
+
+
 def partes_da_linha(linha: dict, preferencias: dict, segundos: float = 0) -> tuple[str, str]:
     texto = (linha.get("texto") or "").strip()
     fala = pronuncia_da_linha(linha, preferencias)
     traducao = traducao_da_linha(linha)
     modo = preferencias["pronunciaIngles"]
+    if traducao_abaixo(linha, preferencias):
+        return (fala or texto) if modo == "lugar" else texto, traducao
     if modo == "lugar":
         return fala or texto, ""
     if modo == "embaixo":
@@ -102,6 +109,7 @@ def montar(linhas: list[dict], alvo_ms: int, duracao_ms: int, preferencias: dict
             "fimMs": inicio + pintura,
             "principal": principal,
             "embaixo": embaixo,
+            "traducaoAbaixo": traducao_abaixo(atual, preferencias) or preferencias["pronunciaIngles"] == "traducaoEmbaixo" and bool(traducao_da_linha(atual)),
             "idioma": atual.get("idioma") or "outro",
         },
         "proxima": proxima,

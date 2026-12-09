@@ -4,5 +4,5 @@
   "description": "A linha atual da música, com pronúncia e tradução",
   "icon": "audio-x-generic",
   "max-instances": 1,
-  "version": "1.6.3"
+  "version": "1.7.0"
 }

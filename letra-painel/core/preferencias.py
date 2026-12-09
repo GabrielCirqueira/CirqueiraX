@@ -47,9 +47,12 @@ PADRAO = {
     "arredondamento": "pilula",
     "itensDaFila": 20,
     "capasNaFila": True,
+    "traducaoAbaixo": False,
+    "tamanhoEmbaixo": 0,
+    "corEmbaixo": "destaque",
 }
 
-CHAVES_DA_MAQUINA = {"larguraBarra", "larguraPx", "tamanhoFonte", "tamanhoProxima", "player"}
+CHAVES_DA_MAQUINA = {"larguraBarra", "larguraPx", "tamanhoFonte", "tamanhoProxima", "tamanhoEmbaixo", "player"}
 
 
 class Preferencias:

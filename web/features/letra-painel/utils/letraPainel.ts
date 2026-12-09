@@ -68,6 +68,7 @@ export const GRUPOS_PREFERENCIAS: GrupoPreferencias[] = [
       { chave: 'mostrarIcone', rotulo: 'Ícone do player' },
       { chave: 'mostrarEqualizador', rotulo: 'Equalizador' },
       { chave: 'proximaLinha', rotulo: 'Próxima linha' },
+      { chave: 'traducaoAbaixo', rotulo: 'Tradução embaixo da letra' },
       { chave: 'pintarLinha', rotulo: 'Karaokê' },
       { chave: 'progressoLinha', rotulo: 'Barra da linha' },
       { chave: 'progressoMusica', rotulo: 'Barra da música' },
@@ -159,6 +160,11 @@ export const GRUPOS_PREFERENCIAS: GrupoPreferencias[] = [
         opcoes: opcoesDeTamanho(),
       },
       {
+        chave: 'tamanhoEmbaixo',
+        rotulo: 'Tamanho da linha de baixo (tradução ou pronúncia)',
+        opcoes: opcoesDeTamanho(),
+      },
+      {
         chave: 'textoLongo',
         rotulo: 'Quando a linha não cabe',
         opcoes: [
@@ -187,6 +193,20 @@ export const GRUPOS_PREFERENCIAS: GrupoPreferencias[] = [
           { valor: 'rosa', rotulo: 'Rosa' },
           { valor: 'amarelo', rotulo: 'Amarelo' },
           { valor: 'branco', rotulo: 'Branco' },
+        ],
+      },
+      {
+        chave: 'corEmbaixo',
+        rotulo: 'Cor da linha de baixo',
+        opcoes: [
+          { valor: 'destaque', rotulo: 'Igual ao destaque' },
+          { valor: 'branco', rotulo: 'Branco' },
+          { valor: 'cinza', rotulo: 'Cinza' },
+          { valor: 'verde', rotulo: 'Verde' },
+          { valor: 'azul', rotulo: 'Azul' },
+          { valor: 'roxo', rotulo: 'Roxo' },
+          { valor: 'rosa', rotulo: 'Rosa' },
+          { valor: 'amarelo', rotulo: 'Amarelo' },
         ],
       },
       {
@@ -294,6 +314,23 @@ export const CORES_PREVIA = {
 
 export const RAIOS_PREVIA = { quadrado: '2px', suave: '8px', pilula: 'full' } as const
 
+export const CORES_EMBAIXO_PREVIA = {
+  branco: 'cirqueira.grey.50',
+  cinza: 'cirqueira.grey.400',
+  verde: CORES_PREVIA.verde,
+  azul: CORES_PREVIA.azul,
+  roxo: CORES_PREVIA.roxo,
+  rosa: CORES_PREVIA.rosa,
+  amarelo: CORES_PREVIA.amarelo,
+} as const
+
+export function corDaLinhaDeBaixoPrevia(preferencias: PreferenciasLetraPainel): string {
+  const escolhida = preferencias.corEmbaixo
+  return escolhida === 'destaque'
+    ? CORES_PREVIA[preferencias.corDestaque]
+    : CORES_EMBAIXO_PREVIA[escolhida]
+}
+
 export const ALINHAMENTOS_PREVIA = { esquerda: 'start', centro: 'center', direita: 'end' } as const
 
 interface ExemploPrevia {
@@ -328,6 +365,15 @@ export function montarPrevia(preferencias: PreferenciasLetraPainel, idioma: 'en'
   const pronuncia = exemplo.pronuncia?.[preferencias.tipoPronuncia]
   const traducao = exemplo.traducao
   const letra = { principal: exemplo.atual, embaixo: null, proxima: exemplo.proxima }
+  const modosComOriginal = ['desligada', 'lugar', 'embaixo']
+
+  if (preferencias.traducaoAbaixo && traducao && modosComOriginal.includes(modo)) {
+    return {
+      principal: modo === 'lugar' && pronuncia ? pronuncia[0] : exemplo.atual,
+      embaixo: traducao,
+      proxima: exemplo.proxima,
+    }
+  }
 
   if (pronuncia && modo === 'lugar') {
     return { principal: pronuncia[0], embaixo: null, proxima: pronuncia[1] }

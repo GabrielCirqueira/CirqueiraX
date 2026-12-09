@@ -65,6 +65,9 @@ export const PreferenciasLetraPainelSchema = z.object({
   arredondamento: z.enum(['quadrado', 'suave', 'pilula']),
   itensDaFila: z.number(),
   capasNaFila: z.boolean(),
+  traducaoAbaixo: z.boolean(),
+  tamanhoEmbaixo: z.number(),
+  corEmbaixo: z.enum(['destaque', 'branco', 'cinza', 'verde', 'azul', 'roxo', 'rosa', 'amarelo']),
 })
 
 export type TokenLetraPainel = z.infer<typeof TokenLetraPainelSchema>

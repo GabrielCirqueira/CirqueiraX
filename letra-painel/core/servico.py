@@ -147,7 +147,8 @@ class Servico:
         letra = self.letra
         if self.pedido or not letra or letra.get("traduzida") or letra.get("idiomaPrincipal") == "pt":
             return
-        quer = forcar or self.preferencias.atuais()["pronunciaIngles"] in MODOS_COM_TRADUCAO
+        atuais = self.preferencias.atuais()
+        quer = forcar or atuais["traducaoAbaixo"] or atuais["pronunciaIngles"] in MODOS_COM_TRADUCAO
         if not quer or not letra.get("linhas") or (self.traducao_pedida == letra["uuid"] and not forcar):
             return
         self.traducao_pedida = letra["uuid"]

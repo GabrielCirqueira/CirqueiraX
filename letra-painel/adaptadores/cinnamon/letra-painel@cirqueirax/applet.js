@@ -91,6 +91,9 @@ const CHAVES = [
   'arredondamento',
   'itensDaFila',
   'capasNaFila',
+  'traducaoAbaixo',
+  'tamanhoEmbaixo',
+  'corEmbaixo',
 ]
 
 const NOMES_IDIOMA = { en: 'EN', pt: 'PT', misto: 'EN/PT' }
@@ -121,6 +124,7 @@ const MENU_CHAVES = [
   ['mostrarIcone', 'Ícone do player'],
   ['mostrarEqualizador', 'Equalizador'],
   ['proximaLinha', 'Próxima linha'],
+  ['traducaoAbaixo', 'Tradução embaixo'],
   ['pintarLinha', 'Karaokê'],
   ['progressoLinha', 'Barra da linha'],
   ['progressoMusica', 'Barra da música'],
@@ -171,6 +175,16 @@ const MENU_ACOES = [
   ['proxima', 'Próxima'],
   ['anterior', 'Anterior'],
   ['nada', 'Nada'],
+]
+const MENU_COR_EMBAIXO = [
+  ['destaque', 'Destaque'],
+  ['branco', 'Branco'],
+  ['cinza', 'Cinza'],
+  ['verde', 'Verde'],
+  ['azul', 'Azul'],
+  ['roxo', 'Roxo'],
+  ['rosa', 'Rosa'],
+  ['amarelo', 'Amarelo'],
 ]
 const MENU_CANTOS = [
   ['quadrado', 'Quadrado'],
@@ -391,6 +405,14 @@ class LetraPainelApplet extends Applet.Applet {
     })
   }
 
+  corDaLinhaDeBaixo() {
+    const escolhida = this.estado ? this.estado.opcoes.corEmbaixo : 'destaque'
+    if (escolhida === 'cinza') {
+      return SECUNDARIO
+    }
+    return CORES[escolhida] || this.cor()
+  }
+
   cor() {
     return this.estado ? CORES[this.estado.opcoes.corDestaque] : CORES.verde
   }
@@ -561,8 +583,10 @@ class LetraPainelApplet extends Applet.Applet {
     const proxima = opcoes.tamanhoProxima
     return {
       principal: fonte || Math.max(10, Math.round(altura * 0.28)),
-      dupla: fonte || Math.max(10, Math.round(altura * 0.25)),
-      menor: fonte ? Math.max(TAMANHO_MINIMO, fonte - 2) : Math.max(9, Math.round(altura * 0.22)),
+      dupla: fonte || Math.max(10, Math.round(altura * 0.27)),
+      menor:
+        opcoes.tamanhoEmbaixo ||
+        (fonte ? Math.max(TAMANHO_MINIMO, Math.round(fonte * 0.8)) : Math.max(9, Math.round(altura * 0.2))),
       proxima: proxima || Math.max(9, Math.round(altura * 0.22)),
     }
   }
@@ -670,7 +694,7 @@ class LetraPainelApplet extends Applet.Applet {
 
   textoPintado(estado) {
     const linha = estado.linha
-    const substituir = linha.embaixo && !this.emDuasLinhas(estado)
+    const substituir = linha.embaixo && !linha.traducaoAbaixo && !this.emDuasLinhas(estado)
     return substituir ? linha.embaixo : linha.principal
   }
 
@@ -709,7 +733,7 @@ class LetraPainelApplet extends Applet.Applet {
     )
     if (duas) {
       this.escrever(this.embaixo, 'cxl-embaixo', escapar(estado.linha.embaixo), tamanhos.menor)
-      this.embaixo.set_style(`font-size: ${tamanhos.menor}px; color: ${this.cor()};`)
+      this.embaixo.set_style(`font-size: ${tamanhos.menor}px; color: ${this.corDaLinhaDeBaixo()};`)
     }
     if (estado.opcoes.progressoLinha) {
       this.trilhoLinha.visible = true
@@ -1087,7 +1111,8 @@ class LetraPainelApplet extends Applet.Applet {
       return
     }
     const atual = this.estado.opcoes[chave]
-    const base = atual || (chave === 'tamanhoFonte' ? this.tamanhos().principal : this.tamanhos().proxima)
+    const padroes = { tamanhoFonte: this.tamanhos().principal, tamanhoEmbaixo: this.tamanhos().menor }
+    const base = atual || padroes[chave] || this.tamanhos().proxima
     const novo = direcao ? Math.max(TAMANHO_MINIMO, Math.min(TAMANHO_MAXIMO, base + direcao)) : 0
     this.enviarPreferencia(chave, novo)
   }
@@ -1251,6 +1276,11 @@ class LetraPainelApplet extends Applet.Applet {
       }
     })
     this.marcadores.push((atuais) => this.marcar(botoes, (chave) => atuais[chave]))
+    aba.add(rotulo('cxl-apagado', 'Linha de baixo (tradução ou pronúncia)'))
+    this.criarPasso(aba, 'Tamanho', (atuais) => (atuais.tamanhoEmbaixo ? `${atuais.tamanhoEmbaixo} px` : 'auto'), (direcao) =>
+      this.mudarTamanho('tamanhoEmbaixo', direcao),
+    )
+    this.criarEscolha(aba, 'Cor da linha de baixo', 'corEmbaixo', MENU_COR_EMBAIXO, 4)
   }
 
   montarAbaAparencia(aba) {

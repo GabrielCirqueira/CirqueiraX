@@ -51,6 +51,9 @@ final readonly class OpcoesPreferenciaLetraPainel
         'arredondamento' => 'pilula',
         'itensDaFila' => 20,
         'capasNaFila' => true,
+        'traducaoAbaixo' => false,
+        'tamanhoEmbaixo' => 0,
+        'corEmbaixo' => 'destaque',
     ];
 
     public const array ESCOLHAS = [
@@ -73,6 +76,7 @@ final readonly class OpcoesPreferenciaLetraPainel
         'acaoCtrlClique' => ['pausar', 'proxima', 'anterior', 'nada'],
         'acaoCliqueMeio' => ['pausar', 'proxima', 'anterior', 'nada'],
         'arredondamento' => ['quadrado', 'suave', 'pilula'],
+        'corEmbaixo' => ['destaque', 'branco', 'cinza', 'verde', 'azul', 'roxo', 'rosa', 'amarelo'],
     ];
 
     public const array FAIXAS = [
@@ -83,6 +87,7 @@ final readonly class OpcoesPreferenciaLetraPainel
         'tamanhoProxima' => [0, 32],
         'antecipacaoMs' => [0, 2000],
         'itensDaFila' => [3, 20],
+        'tamanhoEmbaixo' => [0, 32],
     ];
 
     public const array LOGICAS = [
@@ -103,6 +108,7 @@ final readonly class OpcoesPreferenciaLetraPainel
         'esconderPausado',
         'botaoPausa',
         'capasNaFila',
+        'traducaoAbaixo',
     ];
 
     public const array TEXTOS_LIVRES = ['player'];
