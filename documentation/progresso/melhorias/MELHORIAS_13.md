@@ -364,3 +364,16 @@
 - **Validação**: Cinnamon real num contêiner (menu, cliques, mouse, PulseAudio) com Spotify simulado em três modos (ida direta, ida lenta e recusa); nenhum clique fora da fila trocou música.
 - **Não testado**: Spotify de verdade (não reproduzi o bug original), Linux Mint e a página do site no navegador.
 - **Arquivos**: `letra-painel/`, `src/Domain/LetraPainel/OpcoesPreferenciaLetraPainel.php`, `web/features/letra-painel/`.
+
+---
+
+### ✅ Melhoria 257 — Letra na Barra: Peças do Lado Direito Fixas na Borda
+
+- **Status**: Concluído
+- **Data**: 9 de dezembro de 2026
+- **Pedido**: o botão de pausa (e as outras peças do lado direito) devem ficar fixos na borda direita, sem acompanhar o fim da linha.
+- **Causa**: todas as peças ficavam numa única fileira do tamanho do conteúdo; as da direita só vinham depois do texto.
+- **Solução**: a letra ficou numa área que ocupa o espaço do meio, com as peças da esquerda e da direita nas pontas; o alinhamento escolhido vale só para a letra; pacote 1.6.1.
+- **Validação**: Cinnamon real num contêiner; com linhas curtas e longas, e alinhamento esquerda, centro e direita, o fim do botão de pausa e do tempo não saiu do lugar.
+- **Não testado**: Linux Mint.
+- **Arquivos**: `letra-painel/adaptadores/cinnamon/letra-painel@cirqueirax/applet.js`.

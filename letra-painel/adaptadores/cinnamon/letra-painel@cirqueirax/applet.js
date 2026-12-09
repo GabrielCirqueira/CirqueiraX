@@ -312,10 +312,21 @@ class LetraPainelApplet extends Applet.Applet {
       this.proxima,
       this.tempo,
     ]
-    this.pecas.forEach((peca) => this.caixa.add(peca, centralizado))
-    this.pilula.add(this.caixa, { x_fill: false, x_align: St.Align.START })
+    this.meio = new St.BoxLayout({ style_class: 'cxl-caixa' })
+    this.miolo = new St.BoxLayout({ style_class: 'cxl-caixa' })
+    this.meio.add(this.miolo, { expand: true, x_fill: false, x_align: St.Align.START, y_align: St.Align.MIDDLE, y_fill: false })
+    this.caixa.add(this.meio, { expand: true, x_fill: true, y_align: St.Align.MIDDLE, y_fill: false })
+    this.pilula.add(this.caixa, { x_fill: true })
     this.pilula.add(this.trilhoMusica, { x_fill: true })
     this.actor.add(this.pilula, centralizado)
+    this.ordenarPecas({
+      posicaoControles: 'esquerda',
+      posicaoPausa: 'direita',
+      posicaoCapa: 'esquerda',
+      posicaoIcone: 'esquerda',
+      posicaoEqualizador: 'esquerda',
+      posicaoTempo: 'direita',
+    })
   }
 
   ordenarPecas(opcoes) {
@@ -339,13 +350,24 @@ class LetraPainelApplet extends Applet.Applet {
       this.separador,
       this.proxima,
     ]
-    const ordem = [...lado('esquerda'), ...fixas, ...lado('direita')]
-    const assinatura = ordem.map((peca) => this.pecas.indexOf(peca)).join(',')
+    const esquerda = lado('esquerda')
+    const direita = lado('direita')
+    const assinatura = [esquerda, direita].map((grupo) => grupo.map((peca) => this.pecas.indexOf(peca)).join(',')).join('|')
     if (assinatura === this.ordemDasPecas) {
       return
     }
     this.ordemDasPecas = assinatura
-    ordem.forEach((peca, indice) => this.caixa.set_child_at_index(peca, indice))
+    const centralizado = { y_align: St.Align.MIDDLE, y_fill: false }
+    ;[...movediças.map(([, peca]) => peca), ...fixas].forEach((peca) => {
+      if (peca.get_parent()) {
+        peca.get_parent().remove_child(peca)
+      }
+    })
+    this.caixa.remove_child(this.meio)
+    esquerda.forEach((peca) => this.caixa.add(peca, centralizado))
+    this.caixa.add(this.meio, { expand: true, x_fill: true, y_align: St.Align.MIDDLE, y_fill: false })
+    direita.forEach((peca) => this.caixa.add(peca, centralizado))
+    fixas.forEach((peca) => this.miolo.add(peca, centralizado))
   }
 
   criarTrilho(classe, classeCheia) {
@@ -784,7 +806,7 @@ class LetraPainelApplet extends Applet.Applet {
 
   alinhar() {
     const alinhamentos = { esquerda: St.Align.START, centro: St.Align.MIDDLE, direita: St.Align.END }
-    this.pilula.child_set_property(this.caixa, 'x-align', alinhamentos[this.estado.opcoes.alinhamento])
+    this.meio.child_set_property(this.miolo, 'x-align', alinhamentos[this.estado.opcoes.alinhamento])
   }
 
   larguraNatural(peca) {

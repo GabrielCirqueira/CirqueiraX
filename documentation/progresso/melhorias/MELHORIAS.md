@@ -278,4 +278,5 @@
 | M253 | Letra na Barra: Ctrl + Clique, Avançar a Música e Fila de Reprodução | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-253--letra-na-barra-ctrl--clique-avançar-a-música-e-fila-de-reprodução) |
 | M254 | Letra na Barra: Controle de Volume | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-254--letra-na-barra-controle-de-volume) |
 | M255 | Letra na Barra: Escolher na Fila sem Ouvir as Músicas do Meio | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-255--letra-na-barra-escolher-na-fila-sem-ouvir-as-músicas-do-meio) |
+| M257 | Letra na Barra: Peças do Lado Direito Fixas na Borda | ✅ Concluído | 09/12/2026 | [ver](MELHORIAS_13.md#melhoria-257--letra-na-barra-peças-do-lado-direito-fixas-na-borda) |
 | M256 | Letra na Barra: Fila Sem Trocar Sozinha, Botão de Pausa, Posição das Peças e Mais Opções | ✅ Concluído | 09/12/2026 | [ver](MELHORIAS_13.md#melhoria-256--letra-na-barra-fila-sem-trocar-sozinha-botão-de-pausa-posição-das-peças-e-mais-opções) |
