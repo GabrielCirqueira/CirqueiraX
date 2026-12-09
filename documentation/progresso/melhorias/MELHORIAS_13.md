@@ -377,3 +377,16 @@
 - **Validação**: Cinnamon real num contêiner; com linhas curtas e longas, e alinhamento esquerda, centro e direita, o fim do botão de pausa e do tempo não saiu do lugar.
 - **Não testado**: Linux Mint.
 - **Arquivos**: `letra-painel/adaptadores/cinnamon/letra-painel@cirqueirax/applet.js`.
+
+---
+
+### ✅ Melhoria 258 — Letra na Barra: Fila Rolada Não Pode Clicar nas Músicas Escondidas
+
+- **Status**: Concluído
+- **Data**: 9 de dezembro de 2026
+- **Pedido**: ao clicar no volume ou em outra coisa acima da fila, a música trocava sozinha.
+- **Causa**: ao rolar a fila, as músicas que saem de vista ficam só escondidas, mas continuam clicáveis por cima do volume e das abas; o clique caía nelas. Os registros do servidor mostraram um segundo pedido de tocar na fila poucos segundos depois do primeiro.
+- **Solução**: só os itens inteiramente visíveis recebem clique, o clique só vale com o botão esquerdo pressionado e solto no mesmo item e com o mouse dentro da área da fila; a lista recalcula isso ao rolar e ao redesenhar; pacote 1.6.2.
+- **Validação**: reproduzido no Cinnamon de um contêiner (fila de 20 músicas rolada até o fim: o clique no volume gerava um pedido de tocar); depois da correção nenhum item escondido responde, o volume e as abas funcionam, a roda do mouse só rola e o clique num item visível toca.
+- **Não testado**: Linux Mint e Spotify de verdade.
+- **Arquivos**: `letra-painel/adaptadores/cinnamon/letra-painel@cirqueirax/applet.js`.

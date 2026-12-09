@@ -1144,6 +1144,7 @@ class LetraPainelApplet extends Applet.Applet {
     this.filaRolagem = new St.ScrollView({ style_class: 'cxl-fila', hscrollbar_policy: St.PolicyType.NEVER })
     this.filaLista = new St.BoxLayout({ vertical: true })
     this.filaRolagem.add_actor(this.filaLista)
+    this.filaRolagem.get_vscroll_bar().get_adjustment().connect('notify::value', () => this.atualizarItensClicaveis())
     aba.add(this.filaRolagem)
     this.filaDesenhada = ''
     this.criarEscolha(aba, 'Músicas mostradas', 'itensDaFila', MENU_ITENS_FILA, 4)
@@ -1173,12 +1174,38 @@ class LetraPainelApplet extends Applet.Applet {
     textos.add(rotulo('cxl-apagado', item.artista))
     linha.add(textos, { y_align: St.Align.MIDDLE, y_fill: false })
     botao.set_child(linha)
-    botao.connect('clicked', () => {
-      if (this.estado && this.estado.fila.situacao === 'pronta') {
+    botao.connect('button-press-event', (ator, evento) => {
+      this.itemPressionado = evento.get_button() === 1 ? botao : null
+      return Clutter.EVENT_PROPAGATE
+    })
+    botao.connect('button-release-event', (ator, evento) => {
+      const valido = this.itemPressionado === botao && evento.get_button() === 1 && this.itemVisivel(botao) && this.ponteiroNaFila()
+      this.itemPressionado = null
+      if (valido && this.estado && this.estado.fila.situacao === 'pronta') {
         this.chamar('PularNaFila', new GLib.Variant('(i)', [indice]))
       }
+      return Clutter.EVENT_PROPAGATE
     })
     return botao
+  }
+
+  itemVisivel(item) {
+    const [, topo] = this.filaRolagem.get_transformed_position()
+    const [, alto] = item.get_transformed_position()
+    const dentro = (valor) => valor >= topo - 1 && valor <= topo + this.filaRolagem.height + 1
+    return dentro(alto) && dentro(alto + item.height)
+  }
+
+  ponteiroNaFila() {
+    const [, topo] = this.filaRolagem.get_transformed_position()
+    const [, ponteiroY] = global.get_pointer()
+    return ponteiroY >= topo && ponteiroY <= topo + this.filaRolagem.height
+  }
+
+  atualizarItensClicaveis() {
+    this.filaLista.get_children().forEach((item) => {
+      item.reactive = this.itemVisivel(item)
+    })
   }
 
   desenharFila(fila, opcoes) {
@@ -1198,6 +1225,10 @@ class LetraPainelApplet extends Applet.Applet {
     itens.forEach((item, indice) =>
       this.filaLista.add(this.criarItemDaFila(item, indice, opcoes.capasNaFila), { x_fill: true }),
     )
+    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+      this.atualizarItensClicaveis()
+      return GLib.SOURCE_REMOVE
+    })
   }
 
   montarAbaMostrar(aba) {
