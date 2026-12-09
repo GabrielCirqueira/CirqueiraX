@@ -2,6 +2,7 @@ const Applet = imports.ui.applet
 const PopupMenu = imports.ui.popupMenu
 const Settings = imports.ui.settings
 const Tweener = imports.ui.tweener
+const Cinnamon = imports.gi.Cinnamon
 const Clutter = imports.gi.Clutter
 const Gio = imports.gi.Gio
 const GLib = imports.gi.GLib
@@ -867,6 +868,7 @@ class LetraPainelApplet extends Applet.Applet {
     this.gerenciadorMenu = new PopupMenu.PopupMenuManager(this)
     this.menu = new Applet.AppletPopupMenu(this, orientacao)
     this.gerenciadorMenu.addMenu(this.menu)
+    this.alinharMenuAEsquerda()
     const secao = new PopupMenu.PopupMenuSection()
     const conteudo = new St.BoxLayout({ vertical: true, style_class: 'cxl-menu' })
     conteudo.add(this.criarCartao())
@@ -895,6 +897,16 @@ class LetraPainelApplet extends Applet.Applet {
     this.menu.addAction('Buscar a letra de novo', () => this.chamar('RecarregarLetra'))
     this.menu.addAction('Todas as configurações…', () => this.configureApplet())
     this.menu.connect('open-state-changed', (menu, aberto) => this.acompanharMenu(aberto))
+  }
+
+  alinharMenuAEsquerda() {
+    const calcular = this.menu._calculatePosition.bind(this.menu)
+    this.menu._calculatePosition = () => {
+      const caixa = Cinnamon.util_get_transformed_allocation(this.actor)
+      const [, , largura] = this.menu.actor.get_preferred_size()
+      this.menu._slidePosition = caixa.x1 + largura / 2
+      return calcular()
+    }
   }
 
   abrirAba(escolhida) {

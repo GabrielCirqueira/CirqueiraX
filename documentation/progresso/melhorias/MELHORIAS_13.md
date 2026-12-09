@@ -390,3 +390,16 @@
 - **Validação**: reproduzido no Cinnamon de um contêiner (fila de 20 músicas rolada até o fim: o clique no volume gerava um pedido de tocar); depois da correção nenhum item escondido responde, o volume e as abas funcionam, a roda do mouse só rola e o clique num item visível toca.
 - **Não testado**: Linux Mint e Spotify de verdade.
 - **Arquivos**: `letra-painel/adaptadores/cinnamon/letra-painel@cirqueirax/applet.js`.
+
+---
+
+### ✅ Melhoria 259 — Letra na Barra: Menu Alinhado à Esquerda do Applet
+
+- **Status**: Concluído
+- **Data**: 9 de dezembro de 2026
+- **Pedido**: o menu abria centralizado no applet; deve abrir com a borda esquerda alinhada à do applet.
+- **Causa**: o Cinnamon centraliza o menu no applet.
+- **Solução**: o cálculo da posição do menu passou a usar a borda esquerda do applet, mantendo o ajuste para não sair da tela; pacote 1.6.3.
+- **Validação**: Cinnamon num contêiner, com o applet largo (706 px) e normal (366 px) e nas cinco abas: antes o menu abria em x=198 com o applet em x=38; depois abre em x=38.
+- **Não testado**: Linux Mint e applet perto da borda direita da tela.
+- **Arquivos**: `letra-painel/adaptadores/cinnamon/letra-painel@cirqueirax/applet.js`.
