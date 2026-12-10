@@ -71,6 +71,10 @@ const router = createBrowserRouter(
               lazy={() => lazyWithRetry(() => import('@/features/editor-imagem/EditorImagemLote'))}
             />
             <Route
+              path="editor-midias"
+              lazy={() => lazyWithRetry(() => import('@/features/editor-midias/EditorMidias'))}
+            />
+            <Route
               path="editor-video"
               lazy={() => lazyWithRetry(() => import('@/features/editor-video/EditorVideo'))}
             />

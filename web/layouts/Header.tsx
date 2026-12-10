@@ -23,6 +23,7 @@ function getTituloRota(pathname: string): string {
   if (pathname.startsWith('/downloads')) return 'Downloads de Vídeo'
   if (pathname.startsWith('/prints')) return 'Prints & Capturas'
   if (pathname.startsWith('/editor-imagem')) return 'Editor de Imagem'
+  if (pathname.startsWith('/editor-midias')) return 'Editor de mídias'
   if (pathname.startsWith('/extrair-texto')) return 'Extrair Texto'
   if (pathname.startsWith('/pronuncia')) return 'Inglês & Pronúncia'
   if (pathname.startsWith('/azure-devops')) return 'Azure DevOps'

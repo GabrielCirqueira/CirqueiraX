@@ -4,6 +4,26 @@
 
 ---
 
+### ✅ Melhoria 262 — Editor de Mídias: fotos e vídeos na mesma tela
+
+- **Status**: Concluído
+- **Data**: 10 de dezembro de 2026
+- **Pedido**: juntar as telas de editor de imagem e de vídeo numa página só: subir fotos e vídeos juntos, ter o botão de criar imagem com formas, aplicar um filtro em tudo de uma vez, ajustar e cortar cada mídia separadamente e enviar ao Google Fotos, com seleção por tipo ("todas as imagens", "todos os vídeos").
+- **Solução**:
+  - página `/editor-midias` ("Editor de mídias" no menu, visível a quem tem `editor_imagem` ou `editor_video`); `/editor-imagem` e `/editor-video` continuam como estão;
+  - área de soltar para fotos e vídeos juntos (e pastas, e Ctrl+V), botão **Criar imagem** que abre o editor de formas, grade com filtro Tudo/Imagens/Vídeos e menu **Selecionar** (tudo, todas as imagens, todos os vídeos);
+  - painel de ajustes único que vale para a mídia aberta, para a seleção ou para tudo; os ajustes comuns (cor, luz, efeitos, moldura) são convertidos para o formato do vídeo (`utils/ajustesComuns.ts`);
+  - foto individual no visualizador do lote; vídeo individual com player, prévia dos ajustes e corte de início e fim;
+  - exportação para uma categoria (Google Fotos): fotos geradas no navegador, vídeos enviados em partes e renderizados na fila do servidor, um por vez, com progresso por item; ZIP só para imagens.
+- **Validação**: tsc e Biome sem erros nos arquivos novos (os dois avisos de `Header.tsx` já existiam); build de produção; página renderizada no Chromium com 2 fotos, 1 vídeo WebM e 1 arquivo de texto (o texto ficou de fora, o cabeçalho contou "2 imagens · 1 vídeos"); "todos os vídeos" selecionou só o vídeo; brilho +20 aplicado em tudo marcou as 3 mídias; corte de 1 s a 6 s no vídeo e selo de corte no cartão; exportação com API simulada: foto em `/media-itens/edicoes` e vídeo em sessão → partes → concluir envio → exportar (trecho 2–6 s, destino `salvar_biblioteca`) → consulta até concluir.
+- **Não testado**: exportação real de vídeo e envio ao Google Fotos em produção, vídeos em H.264/HEVC no navegador (o Chromium de teste só abriu WebM), vídeos grandes, e o menu lateral com usuários de permissões parciais.
+- **Limites**: desfazer vale só para fotos; um corte por vídeo; sem "tentar de novo" para vídeo com erro; ajustes exclusivos do vídeo (proporção, rotação, texto, áudio) continuam no Editor de Vídeo.
+- **Arquivos**:
+  - `web/features/editor-midias/` (novo), `web/App.tsx`, `web/layouts/{Sidebar,Header}.tsx`
+  - `documentation/funcionalidades/EDITOR_MIDIAS.md`
+
+---
+
 ### ✅ Melhoria 261 — Página Serviços Externos com Downloads e Guia de Instalação
 
 - **Status**: Concluído

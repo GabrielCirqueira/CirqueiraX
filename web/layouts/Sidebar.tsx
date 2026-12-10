@@ -30,6 +30,7 @@ import {
   UploadCloud,
   User,
   Users,
+  WandSparkles,
   X,
 } from 'lucide-react'
 import { memo } from 'react'
@@ -49,6 +50,12 @@ const navItems = [
   { href: '/livros-audio', label: 'Livros em Áudio', icon: BookOpen, cor: 'cirqueira.emerald.400' },
   { href: '/transcricoes', label: 'Transcrições', icon: AudioLines, cor: 'cirqueira.teal.300' },
   { href: '/prints', label: 'Prints & Capturas', icon: Camera, cor: 'cirqueira.yellow.300' },
+  {
+    href: '/editor-midias',
+    label: 'Editor de mídias',
+    icon: WandSparkles,
+    cor: 'cirqueira.rose.300',
+  },
   { href: '/editor-imagem', label: 'Editor de Imagem', icon: PenLine, cor: 'cirqueira.rose.400' },
   { href: '/editor-video', label: 'Editor de Vídeo', icon: Film, cor: 'cirqueira.orange.400' },
   { href: '/extrair-texto', label: 'Extrair Texto', icon: ScanText, cor: 'cirqueira.purple.400' },
@@ -80,6 +87,12 @@ export const Sidebar = memo(function Sidebar({ isMobile = false, onClose }: Side
   const itensVisiveis = usuarioEhAdministrador(usuario)
     ? navItems
     : navItems.filter((item) => {
+        if (item.href === '/editor-midias') {
+          return (
+            usuarioPossuiPermissao(usuario, 'editor_imagem') ||
+            usuarioPossuiPermissao(usuario, 'editor_video')
+          )
+        }
         const funcionalidade = funcionalidadeDaRota(item.href)
         if (!funcionalidade) return true
         return usuarioPossuiPermissao(usuario, funcionalidade)
