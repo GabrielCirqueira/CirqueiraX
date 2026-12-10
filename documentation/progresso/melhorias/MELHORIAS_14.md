@@ -4,6 +4,23 @@
 
 ---
 
+### ✅ Melhoria 266 — Letras: Preferir a Versão com Tempo e Refazer as Salvas Só com Texto
+
+- **Status**: Concluído
+- **Data**: 10 de dezembro de 2026
+- **Pedido**: "Garota Nota 100" (MC Marcinho) aparecia como sem letra no applet apesar de ter no Spotify, e o mesmo acontecia com outras músicas.
+- **Causa**: o servidor buscava primeiro a versão "exata" no LRCLIB e parava nela. Quando essa versão só tinha o texto, sem tempo, a letra era salva como `simples` e nunca mais procurada; o applet só mostra letra com tempo e dizia "sem letra", embora o LRCLIB tivesse versões sincronizadas (para essa música, pelo menos 8, uma delas com a mesma duração). Das 27 letras salvas só com texto, 15 tinham versão sincronizada compatível (±4 s).
+- **Solução**:
+  - `LrclibClient`: se a versão exata não for sincronizada, consulta também a busca e usa a versão sincronizada com duração compatível mais próxima; o texto simples só entra se não houver nenhuma. Instrumental exato continua valendo;
+  - letras `simples` passam a ser procuradas de novo a cada 3 dias (quando a música toca), e só são trocadas se a nova versão for sincronizada; falha do LRCLIB não afeta a letra salva (`ProcurarVersaoComTempoService`);
+  - comando `app:letras:melhorar-sem-tempo` refaz agora a busca de todas as letras salvas só com texto.
+- **Validação**: php-cs-fixer e phpstan sem erros; o cliente real consultou o LRCLIB e devolveu letra sincronizada para "Garota Nota 100" (72 linhas), "Reflections", "Funk da antiga" e "Down", e manteve texto simples para "Change On Me" (não existe versão com tempo).
+- **Não testado**: a troca automática a cada 3 dias com a música tocando, e a aparência no applet depois da troca.
+- **Limites**: músicas que não têm versão sincronizada no LRCLIB (como "Change On Me", "Heritage" e "I'll Be Loving You", do Adam Marano) continuam sem letra com tempo; a letra do Spotify vem de um serviço fechado que não podemos consultar.
+- **Arquivos**: `src/Infra/Lrclib/LrclibClient.php`, `src/Entity/LetraMusicaPronuncia.php`, `src/Enum/SituacaoLetraMusica.php`, `src/Repository/LetraMusicaPronunciaRepository.php`, `src/Service/Pronuncia/{ObterLetraMusicaPronunciaService,ProcurarVersaoComTempoService}.php`, `src/Command/MelhorarLetrasSemTempoCommand.php`, `documentation/funcionalidades/LETRAS_MUSICA.md`.
+
+---
+
 ### ✅ Melhoria 265 — Menu Lateral: Dashboard e Serviços Externos como Ícones no Topo
 
 - **Status**: Concluído

@@ -18,6 +18,7 @@ use Symfony\Component\Uid\Uuid;
 class LetraMusicaPronuncia
 {
     private const string NOVA_BUSCA_SEM_LETRA = '-3 days';
+    private const string NOVA_BUSCA_SEM_TEMPO = '-3 days';
 
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
@@ -99,6 +100,24 @@ class LetraMusicaPronuncia
     public function isHoraDeBuscarDeNovo(): bool
     {
         return $this->situacao->isNaoEncontrada() && $this->buscadaEm < new \DateTimeImmutable(self::NOVA_BUSCA_SEM_LETRA);
+    }
+
+    public function isHoraDeProcurarVersaoComTempo(): bool
+    {
+        return $this->situacao->isSimples() && $this->buscadaEm < new \DateTimeImmutable(self::NOVA_BUSCA_SEM_TEMPO);
+    }
+
+    public function trocarSeSincronizada(LetraEncontradaDTO $letra): bool
+    {
+        if (SituacaoLetraMusica::Sincronizada !== $letra->situacao) {
+            $this->buscadaEm = new \DateTimeImmutable();
+
+            return false;
+        }
+
+        $this->atualizarLetra($letra);
+
+        return true;
     }
 
     /**

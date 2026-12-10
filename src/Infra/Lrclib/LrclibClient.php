@@ -43,13 +43,37 @@ final readonly class LrclibClient implements BuscadorLetraMusicaInterface
         ], static fn (mixed $valor): bool => null !== $valor);
 
         $exata = $this->requisitar(self::CAMINHO_EXATO, $parametros);
-        if (null !== $exata && $this->temConteudo($exata)) {
+        $exataUtil = null !== $exata && $this->temConteudo($exata);
+        if ($exataUtil && ($this->sincronizadaPreenchida($exata) || $this->instrumental($exata))) {
             return $this->converter($exata);
         }
 
         $candidato = $this->melhorDaBusca($titulo, $artista, $duracao);
+        if (null !== $candidato && $this->sincronizadaPreenchida($candidato)) {
+            return $this->converter($candidato);
+        }
+
+        if ($exataUtil) {
+            return $this->converter($exata);
+        }
 
         return null === $candidato ? LetraEncontradaDTO::naoEncontrada() : $this->converter($candidato);
+    }
+
+    /**
+     * @param array<mixed> $item
+     */
+    private function sincronizadaPreenchida(array $item): bool
+    {
+        return $this->textoPreenchido($item['syncedLyrics'] ?? null);
+    }
+
+    /**
+     * @param array<mixed> $item
+     */
+    private function instrumental(array $item): bool
+    {
+        return true === ($item['instrumental'] ?? false);
     }
 
     /**
@@ -67,7 +91,7 @@ final readonly class LrclibClient implements BuscadorLetraMusicaInterface
             fn (mixed $item): bool => is_array($item) && $this->temConteudo($item) && $this->duracaoCompativel($item, $duracao),
         ));
 
-        usort($candidatos, fn (array $a, array $b): int => $this->pontuar($b) <=> $this->pontuar($a));
+        usort($candidatos, fn (array $a, array $b): int => [$this->pontuar($b), $this->distanciaDuracao($a, $duracao)] <=> [$this->pontuar($a), $this->distanciaDuracao($b, $duracao)]);
 
         return $candidatos[0] ?? null;
     }
@@ -93,6 +117,16 @@ final readonly class LrclibClient implements BuscadorLetraMusicaInterface
         }
 
         return abs((float) $duracaoItem - $duracao) <= self::TOLERANCIA_DURACAO_SEGUNDOS;
+    }
+
+    /**
+     * @param array<mixed> $item
+     */
+    private function distanciaDuracao(array $item, int $duracao): float
+    {
+        $duracaoItem = $item['duration'] ?? null;
+
+        return $duracao > 0 && is_numeric($duracaoItem) ? abs((float) $duracaoItem - $duracao) : 0.0;
     }
 
     /**

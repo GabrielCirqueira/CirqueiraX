@@ -26,6 +26,11 @@ enum SituacaoLetraMusica: string
         return self::Sincronizada === $this || self::Simples === $this;
     }
 
+    public function isSimples(): bool
+    {
+        return self::Simples === $this;
+    }
+
     public function isNaoEncontrada(): bool
     {
         return self::NaoEncontrada === $this;

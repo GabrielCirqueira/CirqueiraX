@@ -16,6 +16,7 @@ final readonly class ObterLetraMusicaPronunciaService
         private LetraMusicaPronunciaRepository $letraRepository,
         private BuscadorLetraMusicaInterface $buscadorLetra,
         private GerarAnalisePronunciaService $gerarAnalise,
+        private ProcurarVersaoComTempoService $procurarVersaoComTempo,
     ) {
     }
 
@@ -30,6 +31,10 @@ final readonly class ObterLetraMusicaPronunciaService
         if ($letra->isHoraDeBuscarDeNovo() || $letra->isOutraBuscaSemLetra($dto->titulo, $dto->artista)) {
             $letra->trocarBusca($dto->titulo, $dto->artista, $dto->album(), $dto->duracaoMs, $this->buscadorLetra->buscar($dto->titulo, $dto->artista, $dto->album(), $dto->duracaoMs));
             $this->letraRepository->salvar($letra);
+        }
+
+        if ($letra->isHoraDeProcurarVersaoComTempo()) {
+            $this->procurarVersaoComTempo->executar($letra);
         }
 
         return $this->pronunciar($letra);

@@ -75,6 +75,7 @@ ObterLetraMusicaPronunciaService
   ├─ já existe letra_musica_pronuncia com esse codigoFaixa?
   │     não → busca no LRCLIB e salva
   │     sim, não achada e (passaram 3 dias ou chegou outro título/artista) → busca de novo
+  │     sim, só com texto (simples) há mais de 3 dias → procura uma versão com tempo (ProcurarVersaoComTempoService)
   └─ pronuncia todas as linhas na hora (GerarAnalisePronunciaService::executarLinhas)
 ```
 
@@ -82,7 +83,10 @@ ObterLetraMusicaPronunciaService
 
 1. `/api/get` com música, artista, álbum e duração exatos.
 2. Se não achar, `/api/search` com o título sem sufixos (`NormalizadorTituloMusica`: " - Remastered 2011", "(feat. …)", "(Official Video)", "[Lyric Video]"…) e duração com até 4 s de diferença. Sem duração (alguns vídeos), qualquer duração serve.
-3. Prefere a letra sincronizada (LRC); senão usa a simples.
+3. Prefere a letra sincronizada (LRC) em qualquer das duas buscas: se a versão exata só tem texto, o `/api/search` ainda é consultado e a versão sincronizada com duração compatível (a mais próxima da faixa) vence. A letra simples só é usada quando não existe nenhuma sincronizada compatível.
+4. Uma letra salva como `simples` é procurada de novo a cada 3 dias, quando a música toca. Só é trocada se a nova versão for sincronizada (a tradução salva é descartada nessa troca, porque as linhas mudam); se o LRCLIB estiver fora do ar, a letra salva continua valendo.
+
+Para refazer a busca de todas as letras salvas só com texto na hora: `php bin/console app:letras:melhorar-sem-tempo` (uma busca a cada 0,5 s).
 
 `LeitorLetraMusica` lê o LRC: várias marcações por linha, metadados ignorados, pausas repetidas removidas, até 400 linhas.
 
