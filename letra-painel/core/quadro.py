@@ -9,6 +9,7 @@ INSTRUMENTAL_MINIMO_MS = 4000
 PROPORCAO_MISTA = 0.15
 LINHAS_ANTERIORES = 2
 LINHAS_NO_MENU = 6
+LINHAS_DO_TEXTO_SIMPLES = 400
 MODOS_COM_ORIGINAL = ("desligada", "lugar", "embaixo")
 CAMPOS_PRONUNCIA = {"simples": "simples", "clara": "clara", "falaNatural": "natural"}
 
@@ -31,6 +32,15 @@ def pronuncia_da_linha(linha: dict, preferencias: dict) -> str:
         return ""
     campo = CAMPOS_PRONUNCIA.get(preferencias["tipoPronuncia"], "simples")
     return (linha.get("pronuncia") or {}).get(campo, "")
+
+
+def texto_sem_tempo(letra: dict, preferencias: dict) -> list[dict]:
+    linhas = [linha for linha in letra.get("linhas") or [] if tem_texto(linha)][:LINHAS_DO_TEXTO_SIMPLES]
+    resultado = []
+    for linha in linhas:
+        principal, embaixo = partes_da_linha(linha, preferencias)
+        resultado.append({"texto": principal, "embaixo": embaixo})
+    return resultado
 
 
 def traducao_da_linha(linha: dict) -> str:

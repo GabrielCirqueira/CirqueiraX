@@ -275,7 +275,7 @@ class Servico:
         pronuncia = quadro.pronuncia_da_linha(original, preferencias) if original else ""
         aviso = STATUS.get(estado["erro"], "") if estado["erro"] else self.comandos.aviso_atual(agora)
         estado["status"] = aviso or self._status(estado)
-        estado["dica"] = formatacao.dica(original, musica, preferencias, pronuncia, aviso)
+        estado["dica"] = formatacao.dica(original, musica, preferencias, pronuncia, aviso, estado["letraSimples"])
         if not leitura.tocando and estado["estado"] not in ("erro", "buscando"):
             estado.update(estado="pausado", proxima=None)
         return self._com_texto(estado)
@@ -286,7 +286,8 @@ class Servico:
     def _status(self, estado: dict) -> str:
         idioma = IDIOMAS.get(estado["idiomaMusica"], "")
         player = self.leitura.player[len(PREFIXO_MPRIS):].split(".")[0].capitalize()
-        situacao = {"buscando": STATUS["buscando"], "semLetra": STATUS["semLetra"]}.get(estado["estado"], idioma)
+        sem_letra = STATUS["soTexto"] if estado["letraSimples"] else STATUS["semLetra"]
+        situacao = {"buscando": STATUS["buscando"], "semLetra": sem_letra}.get(estado["estado"], idioma)
         return " · ".join(parte for parte in (situacao, f"lendo {player}") if parte)
 
     def _quadro(self, estado: dict, preferencias: dict) -> dict:
@@ -302,6 +303,9 @@ class Servico:
         sem_letra = {"estado": "semLetra", "idiomaMusica": idioma, "rotuloSemLetra": "sem letra"}
         if letra.get("situacao") == "instrumental":
             return {**sem_letra, "rotuloSemLetra": "instrumental"}
+        if letra.get("situacao") == "simples":
+            texto = quadro.texto_sem_tempo(letra, preferencias)
+            return {**sem_letra, "rotuloSemLetra": "só texto", "letraSimples": texto} if texto else sem_letra
         if letra.get("situacao") != "sincronizada":
             return sem_letra
         alvo = estado["posicaoMs"] + int(preferencias["antecipacaoMs"]) + estado["ajusteMs"]
@@ -326,6 +330,7 @@ ESTADO_VAZIO = {
     "volume": INDISPONIVEL,
     "idiomaMusica": "outro",
     "rotuloSemLetra": "",
+    "letraSimples": [],
     "tocando": False,
     "posicaoMs": 0,
     "duracaoMs": 0,
@@ -343,4 +348,5 @@ STATUS = {
     "servidor": "O servidor recusou o pedido desta música",
     "buscando": "Buscando a letra",
     "semLetra": "Sem letra sincronizada",
+    "soTexto": "Só texto: sem tempo para acompanhar a música",
 }

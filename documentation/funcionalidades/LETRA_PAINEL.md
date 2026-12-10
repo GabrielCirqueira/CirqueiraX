@@ -44,7 +44,7 @@ Visual "Karaokê + próxima linha" (especificação: [planos/LETRA_BARRA_KARAOKE
 | `linha` | Linha pintando e a próxima |
 | `instrumental` | Barra de espera e a próxima linha |
 | `pausado` | Ícone de pausa e texto apagado |
-| `semLetra` | Música e a etiqueta "sem letra" |
+| `semLetra` | Música e a etiqueta "sem letra" (ou "só texto", quando a letra existe mas não tem tempo) |
 | `erro` | "token recusado", "sem conexão" ou "erro no servidor" |
 
 ## 2. Como funciona
@@ -100,5 +100,6 @@ O token só vale nas rotas do painel. São até 5 aparelhos por usuário, guarda
 
 - Letras em espanhol costumam ser classificadas como português.
 - Sem letra sincronizada, a barra mostra artista e música (ou nada).
+- **Letra só com texto** (sem tempo, como as de algumas músicas do LRCLIB): a barra mostra a etiqueta **só texto** no lugar de "sem letra"; a dica do mouse traz as primeiras 14 linhas (com a pronúncia ou tradução escolhida em "Mostrar na barra") e a aba **Letra** do menu mostra o texto inteiro, rolável, com o aviso "Letra sem tempo: ela não acompanha a música". O applet não tenta adivinhar a linha atual. O estado `letraSimples` (lista de `{texto, embaixo}`, até 400 linhas) vem de `quadro.texto_sem_tempo`.
 - Se um player informar a posição errada, use o ajuste de sincronia.
 - Pacote: gerado no build pelo plugin `pacoteLetraPainel` (`.tooling/frontend/vite.config.js`). Para publicar uma versão nova, mude `letra-painel/VERSAO`.

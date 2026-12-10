@@ -4,6 +4,23 @@
 
 ---
 
+### ✅ Melhoria 267 — Letra na Barra: Mostrar o Texto Quando a Letra Não Tem Tempo (v1.7.1)
+
+- **Status**: Concluído
+- **Data**: 10 de dezembro de 2026
+- **Pedido**: opção 3 da conversa sobre "Garota Nota 100": para as músicas cuja letra existe só como texto (sem tempo), o applet deixar de dizer "sem letra" e mostrar o texto.
+- **Solução**:
+  - a barra mostra a etiqueta **só texto** (em vez de "sem letra"), e o status do menu passa a dizer "Só texto: sem tempo para acompanhar a música";
+  - a dica do mouse traz as primeiras 14 linhas da letra (com pronúncia ou tradução conforme "Mostrar na barra") e avisa quantas restam;
+  - a aba **Letra** do menu mostra o texto inteiro, rolável, no lugar da lista de linhas clicáveis, com o aviso "Letra sem tempo: ela não acompanha a música";
+  - o applet não tenta adivinhar a linha atual (dividir pela duração da faixa mostraria a linha errada quase sempre);
+  - serviço, XFCE, Waybar e Polybar também passam a mostrar "só texto"; a versão do pacote subiu para 1.7.1.
+- **Validação**: núcleo Python testado com letra só texto (rótulo, 20 linhas, dica com "mais 6 linhas", modo pronúncia embaixo, letra sem texto útil e não encontrada continuam "sem letra"); applet rodando num Cinnamon de teste em contêiner: etiqueta "só texto" na barra, texto rolável na aba Letra, sem erros do Cinnamon, e a letra sincronizada normal continua com a lista de linhas clicáveis (sem regressão).
+- **Não testado**: Linux Mint real, XFCE, Waybar e Polybar, e músicas com letra muito longa no menu real.
+- **Arquivos**: `letra-painel/core/{quadro,servico,formatacao}.py`, `letra-painel/adaptadores/cinnamon/letra-painel@cirqueirax/{applet.js,stylesheet.css,metadata.json}`, `letra-painel/VERSAO`, `documentation/funcionalidades/LETRA_PAINEL.md`.
+
+---
+
 ### ✅ Melhoria 266 — Letras: Preferir a Versão com Tempo e Refazer as Salvas Só com Texto
 
 - **Status**: Concluído

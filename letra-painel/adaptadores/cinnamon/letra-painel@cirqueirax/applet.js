@@ -1128,6 +1128,7 @@ class LetraPainelApplet extends Applet.Applet {
 
   montarAbaLetra(aba) {
     const caixa = new St.BoxLayout({ vertical: true, style_class: 'cxl-linhas' })
+    this.caixaLinhas = caixa
     this.semLinhas = rotulo('cxl-linha-atual')
     caixa.add(this.semLinhas)
     this.menuLinhas = Array.from({ length: LINHAS_NO_MENU }, (_, indice) => {
@@ -1139,7 +1140,14 @@ class LetraPainelApplet extends Applet.Applet {
       return [botao, texto]
     })
     aba.add(caixa)
-    aba.add(rotulo('cxl-apagado', 'Clique numa linha para a música ir até ela'))
+    this.textoSimplesRolagem = new St.ScrollView({ style_class: 'cxl-texto-simples', hscrollbar_policy: St.PolicyType.NEVER })
+    this.textoSimples = new St.BoxLayout({ vertical: true })
+    this.textoSimplesRolagem.add_actor(this.textoSimples)
+    this.textoSimplesRolagem.visible = false
+    aba.add(this.textoSimplesRolagem)
+    this.textoSimplesDesenhado = ''
+    this.dicaLinhas = rotulo('cxl-apagado', 'Clique numa linha para a música ir até ela')
+    aba.add(this.dicaLinhas)
     this.criarEscolha(aba, 'Mostrar na barra', 'pronunciaIngles', MENU_EXIBIR, 3)
     this.criarEscolha(aba, 'Tipo de pronúncia', 'tipoPronuncia', MENU_TIPO, 3)
     this.menuSincronia = rotulo('cxl-apagado', 'Sincronia')
@@ -1161,8 +1169,33 @@ class LetraPainelApplet extends Applet.Applet {
     }
   }
 
+  desenharTextoSimples(estado) {
+    const itens = estado.letraSimples || []
+    this.textoSimplesRolagem.visible = itens.length > 0
+    this.dicaLinhas.set_text(
+      itens.length ? 'Letra sem tempo: ela não acompanha a música' : 'Clique numa linha para a música ir até ela',
+    )
+    const assinatura = JSON.stringify(itens)
+    if (assinatura === this.textoSimplesDesenhado) {
+      return
+    }
+    this.textoSimplesDesenhado = assinatura
+    this.textoSimples.destroy_all_children()
+    itens.forEach((item) => {
+      const caixa = new St.BoxLayout({ vertical: true, style_class: 'cxl-linha-simples' })
+      caixa.add(rotulo('', item.texto))
+      if (item.embaixo) {
+        caixa.add(rotulo('cxl-apagado', item.embaixo))
+      }
+      this.textoSimples.add(caixa)
+    })
+  }
+
   desenharLinhas(estado) {
-    this.semLinhas.visible = !estado.vizinhas.length
+    this.desenharTextoSimples(estado)
+    const comTextoSimples = Boolean((estado.letraSimples || []).length)
+    this.caixaLinhas.visible = !comTextoSimples
+    this.semLinhas.visible = !estado.vizinhas.length && !comTextoSimples
     this.semLinhas.set_text(estado.texto || '—')
     this.menuLinhas.forEach(([botao, texto], indice) => {
       const linha = estado.vizinhas[indice]

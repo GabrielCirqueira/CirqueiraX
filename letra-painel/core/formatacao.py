@@ -20,6 +20,7 @@ CORES_DESTAQUE = {
     "branco": "#ffffff",
 }
 MINIMO_PROXIMA = 8
+LINHAS_NA_DICA = 14
 ERROS = {"token": "token recusado", "rede": "sem conexão", "servidor": "erro no servidor"}
 NOMES_IDIOMA = {"en": "EN", "pt": "PT", "misto": "EN/PT"}
 
@@ -136,9 +137,13 @@ def texto_marcado(estado: dict) -> str:
     return "".join(partes)
 
 
-def dica(linha: dict | None, musica: str, preferencias: dict, pronuncia: str, aviso: str = "") -> str:
+def dica(linha: dict | None, musica: str, preferencias: dict, pronuncia: str, aviso: str = "", texto_sem_tempo: list[dict] | None = None) -> str:
     partes = [musica, aviso]
     if linha and preferencias["tooltip"] != "nada":
         traducao = "" if linha.get("idioma") == "pt" else linha.get("traducao") or ""
         partes += [linha.get("texto") or "", pronuncia, traducao]
+    if texto_sem_tempo and preferencias["tooltip"] != "nada":
+        partes += [item["texto"] for item in texto_sem_tempo[:LINHAS_NA_DICA]]
+        if len(texto_sem_tempo) > LINHAS_NA_DICA:
+            partes.append(f"… mais {len(texto_sem_tempo) - LINHAS_NA_DICA} linhas no menu, aba Letra")
     return "\n".join(parte for parte in partes if parte)
