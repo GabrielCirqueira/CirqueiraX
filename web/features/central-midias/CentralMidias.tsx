@@ -1,3 +1,4 @@
+import { useSEO } from '@/shared/hooks'
 import {
   Badge,
   Box,
@@ -33,7 +34,6 @@ import { GridCentralMidias } from './components/GridCentralMidias'
 import { ModalCategorizarMidia } from './components/ModalCategorizarMidia'
 import { ModalVisualizarMidiaCentral } from './components/ModalVisualizarMidiaCentral'
 import { TabelaCentralMidias } from './components/TabelaCentralMidias'
-import { useSEO } from '@/shared/hooks'
 import {
   useApagarLoteMidias,
   useApagarMidia,
@@ -48,7 +48,8 @@ import type { FiltrosCentralMidias, MediaItem } from './types'
 const CentralMidias = memo(function CentralMidias() {
   useSEO({
     title: 'Central de Mídias',
-    description: 'Biblioteca multimídia unificada, visualização em alta resolução, cópia para clipboard e organização por categorias.',
+    description:
+      'Biblioteca multimídia unificada, visualização em alta resolução, cópia para clipboard e organização por categorias.',
     keywords: 'central de midias, fotos, videos, galeria, cirqueirax',
   })
 
@@ -253,7 +254,8 @@ const CentralMidias = memo(function CentralMidias() {
               </Badge>
             </HStack>
             <Text fontSize="xs" color="fg.subtle">
-              Galeria unificada com todas as fotos, vídeos de redes sociais, uploads manuais e prints do agente.
+              Galeria unificada com todas as fotos, vídeos de redes sociais, uploads manuais e
+              prints do agente.
             </Text>
           </VStack>
 
@@ -319,7 +321,9 @@ const CentralMidias = memo(function CentralMidias() {
                   >
                     <HStack gap={2} align="center">
                       <Icone size={14} />
-                      <Text as="span" fontSize="xs">{aba.label}</Text>
+                      <Text as="span" fontSize="xs">
+                        {aba.label}
+                      </Text>
                       {typeof aba.count === 'number' && (
                         <Badge
                           size="xs"
@@ -344,7 +348,16 @@ const CentralMidias = memo(function CentralMidias() {
               })}
             </HStack>
 
-            <HStack gap={1} bg="bg.muted" p={1} borderRadius="8px" borderWidth="1px" borderColor="border.subtle" alignSelf={{ base: 'flex-start', lg: 'center' }} flexShrink={0}>
+            <HStack
+              gap={1}
+              bg="bg.muted"
+              p={1}
+              borderRadius="8px"
+              borderWidth="1px"
+              borderColor="border.subtle"
+              alignSelf={{ base: 'flex-start', lg: 'center' }}
+              flexShrink={0}
+            >
               <IconButton
                 size="sm"
                 variant={modoVisualizacao === 'grid' ? 'solid' : 'ghost'}
@@ -546,8 +559,15 @@ const CentralMidias = memo(function CentralMidias() {
         >
           <HStack gap={3} flexWrap="wrap">
             <Text fontSize="xs" color="fg.subtle">
-              Exibindo <Text as="span" fontWeight="bold" color="fg">{itens.length}</Text> de{' '}
-              <Text as="span" fontWeight="bold" color="fg">{total}</Text> mídias
+              Exibindo{' '}
+              <Text as="span" fontWeight="bold" color="fg">
+                {itens.length}
+              </Text>{' '}
+              de{' '}
+              <Text as="span" fontWeight="bold" color="fg">
+                {total}
+              </Text>{' '}
+              mídias
             </Text>
 
             <HStack gap={1} align="center">
@@ -670,7 +690,13 @@ const CentralMidias = memo(function CentralMidias() {
               </HStack>
 
               <HStack gap={1.5} flexWrap="wrap" justify="center">
-                <Text as="span" fontSize="11px" color="fg.subtle" fontWeight="medium" display={{ base: 'none', lg: 'inline' }}>
+                <Text
+                  as="span"
+                  fontSize="11px"
+                  color="fg.subtle"
+                  fontWeight="medium"
+                  display={{ base: 'none', lg: 'inline' }}
+                >
                   Atribuir:
                 </Text>
                 {categorias.slice(0, 3).map((cat, idx) => (
@@ -754,7 +780,12 @@ const CentralMidias = memo(function CentralMidias() {
         <Portal>
           <Dialog.Backdrop bg="cirqueira.grey.950/80" />
           <Dialog.Positioner>
-            <Dialog.Content borderRadius="8px" bg="bg.panel" borderWidth="1px" borderColor="border.subtle">
+            <Dialog.Content
+              borderRadius="8px"
+              bg="bg.panel"
+              borderWidth="1px"
+              borderColor="border.subtle"
+            >
               <Dialog.Header pb={2}>
                 <HStack gap={2} color="cirqueira.red.500">
                   <AlertTriangle size={18} />

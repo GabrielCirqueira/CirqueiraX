@@ -1,3 +1,4 @@
+import { formatarTamanhoBytes } from '@/features/upload-manual/utils/arquivosUpload'
 import { addToast } from '@/shared/components/ui/toaster'
 import { Badge, Box, HStack, IconButton, Text, VStack } from '@chakra-ui/react'
 import {
@@ -22,7 +23,6 @@ import {
   obterUrlThumbnailMidia,
 } from '../api'
 import type { MediaItem } from '../types'
-import { formatarTamanhoBytes } from '@/features/upload-manual/utils/arquivosUpload'
 
 export interface TabelaCentralMidiasProps {
   itens: MediaItem[]
@@ -137,7 +137,15 @@ export const TabelaCentralMidias = memo(function TabelaCentralMidias({
             <Box as="th" p={3} fontSize="xs" fontWeight="bold" color="fg.subtle">
               Data
             </Box>
-            <Box as="th" p={3} pr={4} textAlign="right" fontSize="xs" fontWeight="bold" color="fg.subtle">
+            <Box
+              as="th"
+              p={3}
+              pr={4}
+              textAlign="right"
+              fontSize="xs"
+              fontWeight="bold"
+              color="fg.subtle"
+            >
               Ações
             </Box>
           </Box>
@@ -269,11 +277,7 @@ export const TabelaCentralMidias = memo(function TabelaCentralMidias({
                 </Box>
 
                 <Box as="td" p={3}>
-                  <Badge
-                    size="xs"
-                    variant="subtle"
-                    colorPalette={origemInfo.colorPalette}
-                  >
+                  <Badge size="xs" variant="subtle" colorPalette={origemInfo.colorPalette}>
                     {origemInfo.label}
                   </Badge>
                 </Box>

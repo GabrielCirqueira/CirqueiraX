@@ -15,19 +15,22 @@ interface HeaderProps {
 function getTituloRota(pathname: string): string {
   if (pathname.startsWith('/musica') || pathname.startsWith('/spotify'))
     return 'Música & Cápsula Sonora'
-  if (pathname.startsWith('/central-midias') || pathname.startsWith('/todas-midias'))
+  if (
+    pathname.startsWith('/central-midias') ||
+    pathname.startsWith('/todas-midias') ||
+    pathname.startsWith('/prints') ||
+    pathname.startsWith('/upload-manual')
+  )
     return 'Central de Mídias'
   if (pathname.startsWith('/downloads-mp3')) return 'Downloads MP3'
   if (pathname.startsWith('/livros-audio')) return 'Livros em Áudio'
   if (pathname.startsWith('/transcricoes')) return 'Transcrições'
   if (pathname.startsWith('/downloads')) return 'Downloads de Vídeo'
-  if (pathname.startsWith('/prints')) return 'Prints & Capturas'
   if (pathname.startsWith('/editor-imagem')) return 'Editor de Imagem'
   if (pathname.startsWith('/editor-midias')) return 'Editor de mídias'
   if (pathname.startsWith('/extrair-texto')) return 'Extrair Texto'
   if (pathname.startsWith('/pronuncia')) return 'Inglês & Pronúncia'
   if (pathname.startsWith('/azure-devops')) return 'Azure DevOps'
-  if (pathname.startsWith('/upload-manual')) return 'Upload Manual'
   if (pathname.startsWith('/google-fotos')) return 'Google Fotos'
   if (pathname.startsWith('/servicos-externos')) return 'Serviços externos'
   return 'Dashboard'

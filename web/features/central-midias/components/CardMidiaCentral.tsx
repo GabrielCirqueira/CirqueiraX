@@ -1,3 +1,5 @@
+import type { MediaItem as MediaItemDownload } from '@/features/downloads-video/types'
+import { formatarHorarioMidia } from '@/features/downloads-video/utils/formatadores'
 import {
   isMidiaEditavelNoEditor,
   montarRotaEditorImagem,
@@ -32,8 +34,6 @@ import {
   obterUrlThumbnailMidia,
 } from '../api'
 import type { MediaItem } from '../types'
-import { formatarHorarioMidia } from '@/features/downloads-video/utils/formatadores'
-import type { MediaItem as MediaItemDownload } from '@/features/downloads-video/types'
 
 export interface CardMidiaCentralProps {
   item: MediaItem
@@ -65,8 +65,11 @@ export const CardMidiaCentral = memo(function CardMidiaCentral({
   const isVideo = useMemo(() => {
     const temDuracao = Boolean(item.metadata?.duracao)
     const temCaminhoVideo = Boolean(item.caminhoLocal?.match(REGEX_VIDEO_EXT))
-    const temExtensaoVideo = Boolean(String(item.metadata?.extensao ?? '').match(/^(mp4|mkv|webm|mov)$/i))
-    const isOrigemDownload = item.origem === 'download' || (item.origem as string) === 'bot_telegram'
+    const temExtensaoVideo = Boolean(
+      String(item.metadata?.extensao ?? '').match(/^(mp4|mkv|webm|mov)$/i)
+    )
+    const isOrigemDownload =
+      item.origem === 'download' || (item.origem as string) === 'bot_telegram'
     return temDuracao || temCaminhoVideo || temExtensaoVideo || isOrigemDownload
   }, [item])
 
@@ -116,7 +119,9 @@ export const CardMidiaCentral = memo(function CardMidiaCentral({
 
   const streamUrl = obterUrlStreamMidia(item.uuid)
   const apiThumbUrl = obterUrlThumbnailMidia(item.uuid)
-  const remoteThumbUrl = item.thumbnailUrl || (typeof item.metadata?.thumbnail === 'string' ? item.metadata.thumbnail : null)
+  const remoteThumbUrl =
+    item.thumbnailUrl ||
+    (typeof item.metadata?.thumbnail === 'string' ? item.metadata.thumbnail : null)
 
   const displayUrl = useMemo(() => {
     if (isVideo) {
@@ -402,7 +407,11 @@ export const CardMidiaCentral = memo(function CardMidiaCentral({
                 w={6}
                 minW={6}
               >
-                {copiadoRecente ? <Check size={12} color="var(--chakra-colors-cirqueira-brand-400)" /> : <Copy size={12} />}
+                {copiadoRecente ? (
+                  <Check size={12} color="var(--chakra-colors-cirqueira-brand-400)" />
+                ) : (
+                  <Copy size={12} />
+                )}
               </IconButton>
             )}
 

@@ -34,7 +34,9 @@ export const GridCentralMidias = memo(function GridCentralMidias({
           <Box
             key={`sk-midia-${idx + 1}`}
             className="google-photos-item"
-            h={idx % 4 === 0 ? '240px' : idx % 3 === 0 ? '180px' : idx % 2 === 0 ? '290px' : '210px'}
+            h={
+              idx % 4 === 0 ? '240px' : idx % 3 === 0 ? '180px' : idx % 2 === 0 ? '290px' : '210px'
+            }
             bg="bg.muted"
             borderRadius="8px"
             animation="pulse 1.5s infinite"

@@ -4,6 +4,22 @@
 
 ---
 
+### ✅ Melhoria 264 — Central de Mídias Única: Mídias, Enviar Arquivos e Prints
+
+- **Status**: Concluído
+- **Data**: 10 de dezembro de 2026
+- **Pedido**: juntar Central de Mídias, Upload Manual e Prints & Capturas numa página só e deixar uma única opção no menu lateral.
+- **Solução**:
+  - as três telas passaram a dividir uma barra de abas (**Mídias**, **Enviar arquivos** e **Prints & Capturas**) no topo da Central de Mídias; cada aba aparece só para quem tem a permissão correspondente (`central_midias`, `upload_manual`, `prints`), e com uma permissão só a barra não aparece;
+  - nada foi removido: as telas continuam completas e as rotas `/central-midias`, `/todas-midias`, `/upload-manual` e `/prints` seguem funcionando (links e favoritos antigos não quebram), agora dentro de um layout comum (`LayoutCentralMidias`);
+  - no menu lateral saíram "Upload Manual" e "Prints & Capturas"; "Central de Mídias" aparece para quem tem qualquer uma das três permissões e fica marcada em qualquer aba;
+  - o título do cabeçalho passou a ser "Central de Mídias" nas três telas.
+- **Validação**: tsc e Biome sem erros nos arquivos alterados (os avisos que sobram são antigos, em `Header.tsx` e `ModalVisualizarMidiaCentral.tsx`); barra de abas renderizada no Chromium com perfil de administrador (3 abas, clique em "Enviar arquivos" trocou o conteúdo e marcou a aba), perfil parcial (2 abas) e perfil com uma permissão só (sem barra).
+- **Não testado**: as três telas reais dentro do novo layout no navegador, e o menu lateral com usuários reais de permissões parciais.
+- **Arquivos**: `web/features/central-midias/components/LayoutCentralMidias.tsx` (novo), `web/App.tsx`, `web/layouts/{Sidebar,Header}.tsx`.
+
+---
+
 ### ✅ Melhoria 263 — Editor de Mídias: Editores de Imagem e Vídeo como Links Internos
 
 - **Status**: Concluído

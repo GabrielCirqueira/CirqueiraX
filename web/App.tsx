@@ -6,6 +6,7 @@ import {
   createRoutesFromElements,
 } from 'react-router-dom'
 
+import { LayoutCentralMidias } from '@/features/central-midias/components/LayoutCentralMidias'
 import { RotaComPermissao, RotaProtegida, redirecionarComBusca } from '@/routes'
 import { lazyWithRetry } from '@/shared/utils/lazyWithRetry'
 
@@ -30,14 +31,24 @@ const router = createBrowserRouter(
               lazy={() => lazyWithRetry(() => import('@/features/musica/Musica'))}
             />
             <Route path="spotify" loader={redirecionarComBusca('/musica')} />
-            <Route
-              path="central-midias"
-              lazy={() => lazyWithRetry(() => import('@/features/central-midias/CentralMidias'))}
-            />
-            <Route
-              path="todas-midias"
-              lazy={() => lazyWithRetry(() => import('@/features/central-midias/CentralMidias'))}
-            />
+            <Route element={<LayoutCentralMidias />}>
+              <Route
+                path="central-midias"
+                lazy={() => lazyWithRetry(() => import('@/features/central-midias/CentralMidias'))}
+              />
+              <Route
+                path="todas-midias"
+                lazy={() => lazyWithRetry(() => import('@/features/central-midias/CentralMidias'))}
+              />
+              <Route
+                path="upload-manual"
+                lazy={() => lazyWithRetry(() => import('@/features/upload-manual/UploadManual'))}
+              />
+              <Route
+                path="prints"
+                lazy={() => lazyWithRetry(() => import('@/features/prints/Prints'))}
+              />
+            </Route>
             <Route
               path="downloads"
               lazy={() => lazyWithRetry(() => import('@/features/downloads-video/DownloadsVideo'))}
@@ -57,10 +68,6 @@ const router = createBrowserRouter(
             <Route
               path="transcricoes"
               lazy={() => lazyWithRetry(() => import('@/features/transcricoes/Transcricoes'))}
-            />
-            <Route
-              path="prints"
-              lazy={() => lazyWithRetry(() => import('@/features/prints/Prints'))}
             />
             <Route
               path="editor-imagem"
@@ -89,10 +96,6 @@ const router = createBrowserRouter(
             <Route
               path="azure-devops"
               lazy={() => lazyWithRetry(() => import('@/features/azure-devops/AzureDevops'))}
-            />
-            <Route
-              path="upload-manual"
-              lazy={() => lazyWithRetry(() => import('@/features/upload-manual/UploadManual'))}
             />
             <Route
               path="google-fotos"
