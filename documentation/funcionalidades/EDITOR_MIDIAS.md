@@ -1,6 +1,6 @@
 # Funcionalidade: Editor de mídias
 
-Página `/editor-midias` (menu lateral, para quem tem `editor_imagem` ou `editor_video`) que junta fotos e vídeos numa tela só: sobe tudo de uma vez, aplica o mesmo filtro em todos (ou só nos selecionados), ajusta cada mídia separadamente, corta vídeos e envia para uma categoria (Google Fotos). Não substitui as telas [Editor de Imagem](EDITOR_IMAGEM.md) e [Editor de Vídeo](EDITOR_VIDEO.md), que continuam como estão.
+Página `/editor-midias` (menu lateral, para quem tem `editor_imagem` ou `editor_video`; é o único item de edição do menu, e o cabeçalho traz os links para o Editor de Imagem e o Editor de Vídeo) que junta fotos e vídeos numa tela só: sobe tudo de uma vez, aplica o mesmo filtro em todos (ou só nos selecionados), ajusta cada mídia separadamente, corta vídeos e envia para uma categoria (Google Fotos). Não substitui as telas [Editor de Imagem](EDITOR_IMAGEM.md) e [Editor de Vídeo](EDITOR_VIDEO.md), que continuam como estão.
 
 ---
 

@@ -13,7 +13,6 @@ import {
   Camera,
   Code2,
   DownloadCloud,
-  Film,
   Images,
   Languages,
   Layers,
@@ -22,7 +21,6 @@ import {
   Moon,
   Music,
   Network,
-  PenLine,
   Puzzle,
   Radio,
   ScanText,
@@ -56,8 +54,6 @@ const navItems = [
     icon: WandSparkles,
     cor: 'cirqueira.rose.300',
   },
-  { href: '/editor-imagem', label: 'Editor de Imagem', icon: PenLine, cor: 'cirqueira.rose.400' },
-  { href: '/editor-video', label: 'Editor de Vídeo', icon: Film, cor: 'cirqueira.orange.400' },
   { href: '/extrair-texto', label: 'Extrair Texto', icon: ScanText, cor: 'cirqueira.purple.400' },
   { href: '/pronuncia', label: 'Inglês & Pronúncia', icon: Languages, cor: 'cirqueira.cyan.400' },
   { href: '/azure-devops', label: 'Azure DevOps', icon: Network, cor: 'cirqueira.indigo.400' },
@@ -199,6 +195,7 @@ export const Sidebar = memo(function Sidebar({ isMobile = false, onClose }: Side
             const Icone = item.icon
             const ativo =
               pathname === item.href ||
+              (item.href === '/editor-midias' && /^\/editor-(imagem|video)/.test(pathname)) ||
               (item.href !== '/dashboard' && pathname.startsWith(`${item.href}/`))
 
             return (

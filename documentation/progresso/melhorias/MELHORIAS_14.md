@@ -4,6 +4,21 @@
 
 ---
 
+### ✅ Melhoria 263 — Editor de Mídias: Editores de Imagem e Vídeo como Links Internos
+
+- **Status**: Concluído
+- **Data**: 10 de dezembro de 2026
+- **Pedido**: tirar "Editor de Imagem" e "Editor de Vídeo" do menu lateral, sem apagar as telas, e deixá-los como links dentro do Editor de mídias.
+- **Solução**:
+  - os dois itens saíram do menu lateral; as rotas `/editor-imagem` e `/editor-video` continuam funcionando;
+  - o cabeçalho do Editor de mídias ganhou os links **Editor de imagem** e **Editor de vídeo**, cada um só para quem tem a permissão correspondente;
+  - o item "Editor de mídias" do menu fica marcado também quando o usuário está numa das duas telas antigas.
+- **Validação**: tsc e Biome sem erros nos arquivos alterados.
+- **Não testado**: o menu lateral com usuários de permissões parciais e a navegação no navegador.
+- **Arquivos**: `web/layouts/Sidebar.tsx`, `web/features/editor-midias/` (`CabecalhoMidias`, `EditorMidias`, `utils/rotas.ts`).
+
+---
+
 ### ✅ Melhoria 262 — Editor de Mídias: fotos e vídeos na mesma tela
 
 - **Status**: Concluído

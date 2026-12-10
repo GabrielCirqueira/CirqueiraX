@@ -447,6 +447,8 @@ const EditorMidiasView = memo(function EditorMidiasView() {
         podeDesfazer={lote.podeDesfazer}
         podeRefazer={lote.podeRefazer}
         exportando={exportando}
+        podeImagem={podeImagem}
+        podeVideo={podeVideo}
         onDesfazer={lote.desfazer}
         onRefazer={lote.refazer}
         onEscolherArquivos={() => seletorArquivosRef.current?.click()}

@@ -4,8 +4,10 @@ import {
   Download,
   Eraser,
   FileVideo,
+  Film,
   FolderOpen,
   ImagePlus,
+  PenLine,
   Plus,
   Redo2,
   Shapes,
@@ -14,6 +16,7 @@ import {
 } from 'lucide-react'
 import { memo } from 'react'
 import { Link } from 'react-router-dom'
+import { ROTA_EDITOR_VIDEO } from '../utils/rotas'
 
 export interface CabecalhoMidiasProps {
   totalFotos: number
@@ -22,6 +25,8 @@ export interface CabecalhoMidiasProps {
   podeDesfazer: boolean
   podeRefazer: boolean
   exportando: boolean
+  podeImagem: boolean
+  podeVideo: boolean
   onDesfazer: () => void
   onRefazer: () => void
   onEscolherArquivos: () => void
@@ -37,6 +42,8 @@ export const CabecalhoMidias = memo(function CabecalhoMidias({
   podeDesfazer,
   podeRefazer,
   exportando,
+  podeImagem,
+  podeVideo,
   onDesfazer,
   onRefazer,
   onEscolherArquivos,
@@ -119,6 +126,22 @@ export const CabecalhoMidias = memo(function CabecalhoMidias({
       </HStack>
 
       <HStack gap={2}>
+        {podeImagem && (
+          <Button asChild size="sm" variant="ghost" borderRadius="lg" color="fg.muted">
+            <Link to={ROTA_EDITOR_IMAGEM}>
+              <PenLine size={15} />
+              Editor de imagem
+            </Link>
+          </Button>
+        )}
+        {podeVideo && (
+          <Button asChild size="sm" variant="ghost" borderRadius="lg" color="fg.muted">
+            <Link to={ROTA_EDITOR_VIDEO}>
+              <Film size={15} />
+              Editor de vídeo
+            </Link>
+          </Button>
+        )}
         <Button asChild size="sm" variant="outline" borderRadius="lg">
           <Link to={ROTA_EDITOR_IMAGEM}>
             <Shapes size={15} />
