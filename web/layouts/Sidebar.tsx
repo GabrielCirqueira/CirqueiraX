@@ -6,16 +6,16 @@ import {
   usuarioPossuiPermissao,
 } from '@/shared/utils/funcionalidadesSistema'
 import { useAuthStore } from '@/stores/useAuthStore'
-import { Badge, Box, Center, Flex, HStack, IconButton, Text, VStack } from '@chakra-ui/react'
+import { Box, Center, Flex, HStack, IconButton, Text, VStack } from '@chakra-ui/react'
 import {
   AudioLines,
   BookOpen,
   Code2,
   DownloadCloud,
+  House,
   Images,
   Languages,
   Layers,
-  LayoutDashboard,
   LogOut,
   Moon,
   Music,
@@ -38,7 +38,6 @@ interface SidebarProps {
 }
 
 const navItems = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, cor: 'cirqueira.brand.400' },
   { href: '/musica', label: 'Música', icon: Radio, cor: 'cirqueira.musica.verde' },
   { href: '/central-midias', label: 'Central de Mídias', icon: Layers, cor: 'cirqueira.cyan.300' },
   { href: '/downloads', label: 'Downloads', icon: DownloadCloud, cor: 'cirqueira.blue.400' },
@@ -55,12 +54,6 @@ const navItems = [
   { href: '/pronuncia', label: 'Inglês & Pronúncia', icon: Languages, cor: 'cirqueira.cyan.400' },
   { href: '/azure-devops', label: 'Azure DevOps', icon: Network, cor: 'cirqueira.indigo.400' },
   { href: '/google-fotos', label: 'Google Fotos', icon: Images, cor: 'cirqueira.blue.300' },
-  {
-    href: '/servicos-externos',
-    label: 'Serviços externos',
-    icon: Puzzle,
-    cor: 'cirqueira.teal.400',
-  },
   { href: '/usuarios', label: 'Usuários', icon: Users, cor: 'cirqueira.brand.300' },
 ]
 
@@ -91,6 +84,18 @@ export const Sidebar = memo(function Sidebar({ isMobile = false, onClose }: Side
         if (!funcionalidade) return true
         return usuarioPossuiPermissao(usuario, funcionalidade)
       })
+
+  const atalhosTopo = [
+    ...(usuarioPossuiPermissao(usuario, 'dashboard')
+      ? [{ href: '/dashboard', label: 'Dashboard', icon: House, cor: 'cirqueira.brand.400' }]
+      : []),
+    {
+      href: '/servicos-externos',
+      label: 'Serviços externos',
+      icon: Puzzle,
+      cor: 'cirqueira.teal.400',
+    },
+  ]
 
   function handleLogout() {
     sair()
@@ -142,24 +147,35 @@ export const Sidebar = memo(function Sidebar({ isMobile = false, onClose }: Side
                       X
                     </Text>
                   </Text>
-                  <Badge
-                    size="xs"
-                    variant="subtle"
-                    colorPalette="brand"
-                    px={2}
-                    py={0.2}
-                    fontSize="9px"
-                    fontWeight="bold"
-                    borderRadius="full"
-                    border="1px solid"
-                    borderColor="border.subtle"
-                  >
-                    Media
-                  </Badge>
                 </HStack>
               </Box>
             </HStack>
           </RouterLink>
+
+          <HStack gap={0.5} ms="auto">
+            {atalhosTopo.map((atalho) => {
+              const Icone = atalho.icon
+              const ativo = pathname === atalho.href || pathname.startsWith(`${atalho.href}/`)
+              return (
+                <IconButton
+                  key={atalho.href}
+                  asChild
+                  aria-label={atalho.label}
+                  title={atalho.label}
+                  variant="ghost"
+                  size="xs"
+                  borderRadius="full"
+                  color={ativo ? atalho.cor : 'fg.muted'}
+                  bg={ativo ? 'bg.muted' : undefined}
+                  _hover={{ color: atalho.cor, bg: 'bg.muted' }}
+                >
+                  <RouterLink to={atalho.href} onClick={handleItemClick}>
+                    <Icone size={16} />
+                  </RouterLink>
+                </IconButton>
+              )
+            })}
+          </HStack>
 
           {isMobile && onClose && (
             <IconButton

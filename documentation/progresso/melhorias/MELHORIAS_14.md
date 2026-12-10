@@ -4,6 +4,21 @@
 
 ---
 
+### ✅ Melhoria 265 — Menu Lateral: Dashboard e Serviços Externos como Ícones no Topo
+
+- **Status**: Concluído
+- **Data**: 10 de dezembro de 2026
+- **Pedido**: tirar "Dashboard" da lista do menu lateral e pôr um ícone de casinha no topo levando para ele; fazer o mesmo com "Serviços externos"; no topo, onde havia o selo "Media" ao lado do nome CirqueiraX, tirar o selo e colocar os dois ícones.
+- **Solução**:
+  - o selo "Media" saiu; no lugar, ao lado do logo, ficam dois ícones: casinha (Dashboard) e quebra-cabeça (Serviços externos), com dica ao passar o mouse e destaque quando a página está aberta;
+  - os dois itens saíram da lista "Navegação";
+  - o ícone do Dashboard só aparece para quem tem a permissão `dashboard`; o de Serviços externos aparece para todos.
+- **Validação**: tsc e Biome sem erros no arquivo; menu renderizado no Chromium com perfil de administrador (dois ícones com os links certos, sem "Media", sem os itens na lista, ícone de Serviços externos marcado na rota dele).
+- **Não testado**: o menu no celular (com o botão de fechar ao lado dos ícones) e com usuários sem a permissão do Dashboard.
+- **Arquivos**: `web/layouts/Sidebar.tsx`.
+
+---
+
 ### ✅ Melhoria 264 — Central de Mídias Única: Mídias, Enviar Arquivos e Prints
 
 - **Status**: Concluído
