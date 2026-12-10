@@ -10,7 +10,7 @@ Página `/servicos-externos` (menu lateral, qualquer usuário logado) que reúne
 | :--- | :--- | :--- | :--- |
 | CirqueiraX — YouTube Music | Extensão do Chrome | `extensao/youtube-music/` | `build/extensao/cirqueirax-youtube-music-<versão>.zip` |
 | YT Music Spotify Skin | Extensão do Chrome | `extensao/ytm-spotify-skin/` | `build/extensao/ytm-spotify-skin-<versão>.zip` |
-| Letra na barra | Applet e serviço Linux | `letra-painel/` | `build/letra-painel/cirqueirax-letra-painel-<versão>.tar.gz` (e `instalar.sh`) |
+| Lyrix (letra na barra) | Applet e serviço Linux | `letra-painel/` | `build/letra-painel/cirqueirax-letra-painel-<versão>.tar.gz` (e `instalar.sh`) |
 | Agente de prints | Serviço (Windows, Linux, macOS, WSL2) | `agente/` | `build/ferramentas/cirqueirax-agente-<versão>.zip` |
 | CirqueiraX Shot | Programa Linux (Cinnamon, X11) | `cirqueirashot/` | `build/ferramentas/cirqueirax-shot-<versão>.tar.gz` |
 | ClipV | Programa e applet Linux (Cinnamon, X11) | `clipv/` | `build/ferramentas/cirqueirax-clipv-<versão>.tar.gz` |
@@ -35,7 +35,7 @@ A versão de cada item vem do arquivo `VERSAO` da pasta (`letra-painel/`, `agent
 
 - `utils/servicosExternos.ts`: catálogo (`montarServicosExternos(origem)`), com resumo, funcionamento, recursos, requisitos, downloads, roteiros de instalação, atualização, remoção e avisos de cada serviço. Para incluir um serviço novo, acrescente um item aqui e gere o pacote no Vite.
 - `components/`: `CartaoServicoExterno` (cartão com abas), `PassosInstalacao`, `BlocoComando` (comando com botão de copiar), `ListaMarcada`.
-- Os atalhos "Gerar o token" levam a `/musica/gerenciar` (extensão do YouTube Music e Letra na barra), onde os tokens são criados.
+- Os atalhos "Gerar o token" levam a `/musica/gerenciar` (extensão do YouTube Music e Lyrix), onde os tokens são criados.
 
 ---
 

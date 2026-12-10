@@ -1,10 +1,12 @@
-# Letra na barra de tarefas (Linux)
+# Lyrix: letra na barra de tarefas (Linux)
+
+> Nome de exibição: **Lyrix** (antes "Letra na barra"). Os nomes internos (pasta `letra-painel`, UUID `letra-painel@cirqueirax`, comando `cirqueirax-letra`, rotas `/api/v1/letra-painel`) não mudaram, para o applet instalado continuar sendo reconhecido na atualização.
 
 Mostra na barra do Linux a linha atual da música, com pronúncia e tradução. Plano original: [planos/LETRA_BARRA_TAREFAS.md](../planos/LETRA_BARRA_TAREFAS.md).
 
 ## 1. Como usar
 
-1. Em **Música > Gerenciar > Letra na barra de tarefas** (precisa da permissão `pronuncia`), gere um token para o computador.
+1. Em **Música > Gerenciar > Lyrix** (precisa da permissão `pronuncia`), gere um token para o computador.
 2. No Linux, rode o comando que a página mostra, sem `sudo`:
    `curl -fsSL https://SEU_SITE/build/letra-painel/instalar.sh | CIRQUEIRAX_URL=https://SEU_SITE bash`
 3. Cole o token (Ctrl+Shift+V). O instalador confirma com o servidor e pede de novo se for recusado. Rodar o comando outra vez atualiza.

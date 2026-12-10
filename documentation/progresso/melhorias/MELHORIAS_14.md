@@ -4,6 +4,17 @@
 
 ---
 
+### ✅ Melhoria 268 — Letra na Barra Agora se Chama Lyrix (v1.7.2)
+
+- **Status**: Concluído
+- **Data**: 10 de dezembro de 2026
+- **Pedido**: dar um nome em inglês ao "Letra na barra"; o usuário escolheu **Lyrix** e pediu a troca no pacote e na página.
+- **Solução**: nome de exibição trocado no applet (`metadata.json`), no instalador (título, atalho de inicialização e dica de como adicionar o applet), no README do pacote, na descrição do comando, na página Serviços externos (que passou a ter a âncora `lyrix`), em Música > Gerenciar, nas mensagens de erro do token e nas docs vivas. O histórico das melhorias antigas manteve o nome da época.
+- **Não mudou de propósito**: nomes internos (pasta `letra-painel`, UUID `letra-painel@cirqueirax`, comando `cirqueirax-letra`, rotas `/api/v1/letra-painel`, prefixo de token `cxlp_`), para o applet já instalado continuar sendo reconhecido na atualização.
+- **Arquivos**: `letra-painel/{README.md,VERSAO,letra_painel.py,servico/instalar.sh,adaptadores/cinnamon/.../metadata.json}`, `src/Security/TokenLetraPainelAuthenticator.php`, `src/Exception/LetraPainel/LetraPainelException.php`, `web/features/{letra-painel,servicos-externos}`, docs.
+
+---
+
 ### ✅ Melhoria 267 — Letra na Barra: Mostrar o Texto Quando a Letra Não Tem Tempo (v1.7.1)
 
 - **Status**: Concluído

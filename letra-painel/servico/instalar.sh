@@ -58,7 +58,7 @@ fi
 
 ANTERIOR="$(cat "$DESTINO/app/VERSAO" 2>/dev/null || true)"
 
-printf '\n%s  ♪ CirqueiraX · Letra na barra%s  %s%s%s\n' "$NEGRITO$VERDE" "$FIM" "$CINZA" "$VERSAO" "$FIM"
+printf '\n%s  ♪ CirqueiraX · Lyrix%s  %s%s%s\n' "$NEGRITO$VERDE" "$FIM" "$CINZA" "$VERSAO" "$FIM"
 if [ -n "$ANTERIOR" ]; then
   printf '  %sAtualizando %s → %s%s\n' "$CINZA" "$ANTERIOR" "$VERSAO" "$FIM"
 fi
@@ -120,7 +120,7 @@ if systemctl --user show-environment >/dev/null 2>&1; then
   certo "Ativo, e inicia junto com a sessão"
 else
   mkdir -p "$CONFIG/autostart"
-  printf '[Desktop Entry]\nType=Application\nName=CirqueiraX Letra na barra\nExec=%s start\nX-GNOME-Autostart-enabled=true\n' "$BINARIO" > "$CONFIG/autostart/$SERVICO.desktop"
+  printf '[Desktop Entry]\nType=Application\nName=CirqueiraX Lyrix\nExec=%s start\nX-GNOME-Autostart-enabled=true\n' "$BINARIO" > "$CONFIG/autostart/$SERVICO.desktop"
   pkill -u "$(id -u)" -f "letra_painel.py start" 2>/dev/null && sleep 1 || true
   nohup "$BINARIO" start >/dev/null 2>&1 &
   certo "Iniciado e colocado na inicialização automática"
@@ -142,7 +142,7 @@ case "$AMBIENTE" in
     elif "$BINARIO" posicao "$POSICAO" >/dev/null 2>&1; then
       certo "Colocado à $POSICAO do painel"
     else
-      atencao "Adicione pelo painel: botão direito > Applets > Letra na barra > +"
+      atencao "Adicione pelo painel: botão direito > Applets > Lyrix > +"
     fi
     if command -v dbus-send >/dev/null && dbus-send --session --print-reply --dest=org.Cinnamon.LookingGlass /org/Cinnamon/LookingGlass org.Cinnamon.LookingGlass.ReloadExtension "string:$APPLET" string:APPLET >/dev/null 2>&1; then
       certo "Applet recarregado"

@@ -25,8 +25,8 @@ export const SecaoLetraPainel = memo(function SecaoLetraPainel({
     <VStack align="stretch" gap={5} p={4} borderRadius="xl" bg="cirqueira.musica.cartao">
       <HStack justify="space-between" gap={3} flexWrap="wrap">
         <Text fontSize="sm" color="cirqueira.musica.textoSecundario" flex="1" minW="220px">
-          A linha atual da música aparece na barra de tarefas do Linux, com pronúncia e tradução,
-          lendo direto do player do computador.
+          O Lyrix mostra a linha atual da música na barra de tarefas do Linux, com pronúncia e
+          tradução, lendo direto do player do computador.
         </Text>
         <Button
           size="sm"

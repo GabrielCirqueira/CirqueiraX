@@ -29,7 +29,7 @@ export const BlocoLetraPainelGerenciar = memo(function BlocoLetraPainelGerenciar
       scrollMarginTop="80px"
     >
       <CabecalhoSecaoMusica
-        titulo="Letra na barra de tarefas"
+        titulo="Lyrix (letra na barra de tarefas)"
         descricao="Para Linux: instale, gere o token do computador e escolha como a letra aparece."
       />
       <SecaoLetraPainel abertaDeInicio={pedido} />

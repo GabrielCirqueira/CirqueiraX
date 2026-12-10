@@ -117,7 +117,7 @@ def iniciar() -> int:
 
 
 def montar_argumentos() -> argparse.ArgumentParser:
-    analisador = argparse.ArgumentParser(prog="cirqueirax-letra", description="Letra da música na barra de tarefas")
+    analisador = argparse.ArgumentParser(prog="cirqueirax-letra", description="Lyrix: letra da música na barra de tarefas")
     comandos = analisador.add_subparsers(dest="comando", required=True)
     comandos.add_parser("start", help="roda o serviço")
     comandos.add_parser("test", help="testa a conexão com o servidor")

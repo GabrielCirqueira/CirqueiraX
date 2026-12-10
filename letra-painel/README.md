@@ -1,4 +1,4 @@
-# Letra na barra de tarefas
+# Lyrix (letra na barra de tarefas)
 
 Serviço local em Python (única dependência: `jeepney`) e adaptadores para as barras do Linux.
 

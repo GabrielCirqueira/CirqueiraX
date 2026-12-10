@@ -23,7 +23,7 @@ export const LinkLetraNaBarra = memo(function LinkLetraNaBarra() {
     >
       <RouterLink to={`/musica/gerenciar#${ANCORA_LETRA_PAINEL}`}>
         <PanelTop size={12} />
-        Ver na barra de tarefas (Linux)
+        Ver o Lyrix (Linux)
       </RouterLink>
     </Link>
   )

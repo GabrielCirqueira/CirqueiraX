@@ -37,7 +37,7 @@ final class TokenLetraPainelAuthenticator extends AbstractAuthenticator
     {
         $token = $this->tokenRepository->buscarAtivoPorHash(hash(self::ALGORITMO_HASH, (string) $request->headers->get(self::CABECALHO)));
         if (null === $token || !$token->usuario()->possuiPermissao(FuncionalidadeSistema::Pronuncia)) {
-            throw new CustomUserMessageAuthenticationException('Token da letra na barra inválido ou revogado. Gere um novo na página Música, em Gerenciar.');
+            throw new CustomUserMessageAuthenticationException('Token do Lyrix inválido ou revogado. Gere um novo na página Música, em Gerenciar.');
         }
 
         $agora = new \DateTimeImmutable();

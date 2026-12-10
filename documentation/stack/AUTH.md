@@ -12,7 +12,7 @@ O CirqueiraX usa autenticação sem sessão no servidor, com mecanismos diferent
 | Stream, thumbnail e áudio | JWT na query | `?token=<token>` | Recursos abertos por tags de mídia |
 | Agente de prints | Token de agente | `X-Agent-Token: cx_ag_...` | `POST /api/v1/ingestao/print` |
 | Extensão do YouTube Music | Token por aparelho | `X-Extensao-Token: cxyt_...` | `POST /api/v1/youtube-music/extensao/eventos` |
-| Letra na barra de tarefas | Token por aparelho | `X-Letra-Token: cxlp_...` | `/api/v1/letra-painel/*` |
+| Lyrix (letra na barra) | Token por aparelho | `X-Letra-Token: cxlp_...` | `/api/v1/letra-painel/*` |
 | Administração | JWT master | Gerado por `app:jwt:master` | Uso em linha de comando |
 | Google Fotos | OAuth 2.0 | Tokens em `ContaGoogleFotos` | Backup e álbuns |
 | Spotify | OAuth 2.0 PKCE | Tokens em `ContaSpotify` | Histórico de reproduções e perfil |
@@ -104,7 +104,7 @@ A chave em texto aberto aparece só na geração. No banco fica apenas o hash.
 
 ---
 
-### Letra na barra de tarefas
+### Lyrix (letra na barra de tarefas)
 
 `TokenLetraPainelAuthenticator` atua só em `/api/v1/letra-painel/*` e autentica `LetraPainelUser` (`ROLE_LETRA_PAINEL`), no mesmo modelo do token da extensão. O dono precisa ter a permissão `pronuncia`. Limite de 120 pedidos por minuto por token. Detalhes em [LETRA_PAINEL.md](../funcionalidades/LETRA_PAINEL.md).
 

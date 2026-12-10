@@ -142,14 +142,14 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
       avisos: [AVISO_CHROME],
     },
     {
-      id: 'letra-na-barra',
-      nome: 'Letra na barra',
+      id: 'lyrix',
+      nome: 'Lyrix',
       categoria: 'Applet e serviço para Linux',
       plataformas: ['Linux Mint (Cinnamon)', 'XFCE', 'Waybar e Polybar'],
       versao: VERSAO_LETRA_PAINEL,
       icone: PanelTop,
       resumo:
-        'Mostra na barra de tarefas do Linux a linha da letra que está tocando, sincronizada, com pronúncia, tradução, fila de reprodução e volume.',
+        'O Lyrix mostra na barra de tarefas do Linux a linha da letra que está tocando, sincronizada, com pronúncia, tradução, fila de reprodução e volume.',
       comoFunciona: [
         'Um serviço em Python lê a música que toca no player do computador (Spotify, por exemplo) pelo padrão MPRIS e pede a letra ao CirqueiraX. A letra, a pronúncia e a tradução vêm do servidor; o tempo é acompanhado localmente.',
         'No Cinnamon, o applet desenha a linha atual na barra. Clique abre o menu (letra, fila, o que mostrar, aparência e posições), Ctrl + clique pausa, Ctrl + rodinha muda o volume e a rodinha ajusta a sincronia.',

@@ -12,7 +12,7 @@ final class LetraPainelException extends \DomainException
 
     public static function limiteDeAparelhos(int $limite): self
     {
-        return new self(sprintf('Você já tem %d aparelhos com a letra na barra. Revogue um antes de gerar outro token.', $limite), self::CODIGO_INVALIDO);
+        return new self(sprintf('Você já tem %d aparelhos com o Lyrix. Revogue um antes de gerar outro token.', $limite), self::CODIGO_INVALIDO);
     }
 
     public static function tokenNaoEncontrado(): self
