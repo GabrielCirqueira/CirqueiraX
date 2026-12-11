@@ -9,6 +9,7 @@ import {
   obterResumoEnviosGoogleFotos,
   obterStatusGoogleFotos,
   obterUrlOAuthGoogleFotos,
+  reenviarFalhasGoogleFotos,
   reenviarGoogleFotos,
   vincularAlbumCategoria,
 } from '../api'
@@ -191,6 +192,32 @@ export function useReenviarGoogleFotos() {
           erro,
           'Falha ao colocar a mídia de volta na fila de envio.'
         ),
+        type: 'error',
+      })
+    },
+  })
+}
+
+export function useReenviarFalhasGoogleFotos() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: reenviarFalhasGoogleFotos,
+    onSuccess: ({ reenfileiradas }) => {
+      queryClient.invalidateQueries({ queryKey: GOOGLE_FOTOS_QUERY_KEYS.envios })
+      addToast({
+        title: reenfileiradas > 0 ? 'Reenvio em lote iniciado' : 'Nada para reenviar',
+        description:
+          reenfileiradas > 0
+            ? `${reenfileiradas} ${reenfileiradas === 1 ? 'mídia voltou' : 'mídias voltaram'} para a fila de envio.`
+            : 'Não há mídias com falha pendentes.',
+        type: reenfileiradas > 0 ? 'success' : 'info',
+      })
+    },
+    onError: (erro: unknown) => {
+      addToast({
+        title: 'Não foi possível reenviar as falhas',
+        description: extrairMensagemErroApi(erro, 'Falha ao colocar as mídias de volta na fila.'),
         type: 'error',
       })
     },

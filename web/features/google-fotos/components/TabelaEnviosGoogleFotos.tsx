@@ -14,6 +14,7 @@ import { ChevronLeft, ChevronRight, History, UploadCloud } from 'lucide-react'
 import { memo, useState } from 'react'
 import {
   useEnviosGoogleFotos,
+  useReenviarFalhasGoogleFotos,
   useReenviarGoogleFotos,
   useResumoEnviosGoogleFotos,
 } from '../hooks/useGoogleFotos'
@@ -36,6 +37,7 @@ export const TabelaEnviosGoogleFotos = memo(function TabelaEnviosGoogleFotos() {
   )
   const { data: resumo } = useResumoEnviosGoogleFotos()
   const { mutate: reenviar, isPending: reenviando } = useReenviarGoogleFotos()
+  const { mutate: reenviarFalhas, isPending: reenviandoFalhas } = useReenviarFalhasGoogleFotos()
 
   const registros = resposta?.data ?? []
   const total = resposta?.total ?? 0
@@ -86,6 +88,17 @@ export const TabelaEnviosGoogleFotos = memo(function TabelaEnviosGoogleFotos() {
               <Badge size="sm" variant="subtle" colorPalette="teal">
                 {resumo?.reaproveitados ?? 0} já existiam
               </Badge>
+              {(resumo?.falhas ?? 0) > 0 && (
+                <Button
+                  size="xs"
+                  borderRadius="full"
+                  colorPalette="brand"
+                  loading={reenviandoFalhas}
+                  onClick={() => reenviarFalhas()}
+                >
+                  Reenviar todas as falhas
+                </Button>
+              )}
               {(resumo?.enviando ?? 0) > 0 && (
                 <Badge size="sm" variant="subtle" colorPalette="amber">
                   {resumo?.enviando} enviando

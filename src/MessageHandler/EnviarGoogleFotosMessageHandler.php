@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\MessageHandler;
 
 use App\Enum\StatusMediaItem;
+use App\Exception\GoogleFotos\GoogleFotosOAuthException;
 use App\Message\EnviarGoogleFotosMessage;
 use App\Repository\MediaItemRepository;
 use App\Service\GoogleFotos\EnviarGoogleFotosService;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 
 #[AsMessageHandler]
 final readonly class EnviarGoogleFotosMessageHandler
@@ -31,6 +33,10 @@ final readonly class EnviarGoogleFotosMessageHandler
                 }
                 $this->mediaItemRepository->salvar($mediaItem);
             }
+            if ($e instanceof GoogleFotosOAuthException) {
+                throw new UnrecoverableMessageHandlingException($e->getMessage(), 0, $e);
+            }
+
             throw $e;
         }
     }

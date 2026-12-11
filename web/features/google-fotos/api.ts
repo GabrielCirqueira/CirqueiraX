@@ -77,6 +77,13 @@ export async function obterResumoEnviosGoogleFotos(): Promise<ResumoEnviosGoogle
   return data.data
 }
 
+export async function reenviarFalhasGoogleFotos(): Promise<{ reenfileiradas: number }> {
+  const { data } = await api.post<RespostaApi<{ reenfileiradas: number }>>(
+    '/api/v1/google-fotos/envios/reenviar-falhas'
+  )
+  return data.data
+}
+
 export async function reenviarGoogleFotos(uuidRegistro: string): Promise<RegistroEnvioGoogleFotos> {
   const { data } = await api.post<RespostaApi<RegistroEnvioGoogleFotos>>(
     `/api/v1/google-fotos/envios/${uuidRegistro}/reenviar`

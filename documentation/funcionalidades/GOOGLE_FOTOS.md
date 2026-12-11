@@ -34,7 +34,13 @@ A lista oficial está em `AutorizarContaGoogleFotosService::SCOPES`.
 3. Copie a URL final ou o código (`http://localhost/?code=...`) e cole no modal.
 4. O sistema conclui com `POST /api/v1/google-fotos/oauth/concluir`.
 
-Com o token expirado, a tela mostra **Reconectar**. **Desconectar** usa `POST /api/v1/google-fotos/desconectar`.
+Com o token expirado, a tela mostra **Reconectar**. Ao reconectar, todas as mídias com envio falho são reenfileiradas sozinhas.
+
+> **Por que pede para reconectar de 7 em 7 dias:** enquanto o app OAuth estiver com status **Testing** no Google Cloud Console (Tela de permissão OAuth), o Google derruba o refresh token a cada 7 dias (`invalid_grant`). A correção definitiva é publicar o app (**Publish app**, status "In production"); sem verificação ele mostra o aviso de "app não verificado" na hora de conectar, mas o token deixa de expirar. Isso é feito no console do Google, fora do código.
+
+### Aviso de conexão caída
+
+A cada 3 horas o sistema confere se cada conta ainda renova o token (`VerificarContasGoogleFotosMessage`). Se o Google derrubou a conexão, o dono recebe uma notificação "Google Fotos desconectou" (no máximo uma a cada 2 dias, até reconectar). Enquanto a conta estiver caída, os envios falham na hora com a mensagem "A conexão com o Google Fotos expirou ou foi revogada", sem as 3 tentativas automáticas, e ficam como falha para o reenvio em lote. **Desconectar** usa `POST /api/v1/google-fotos/desconectar`.
 
 ### Pelo terminal
 
@@ -115,7 +121,7 @@ Entidade `RegistroEnvioGoogleFotos`, criada na migration `Version20261021112252`
 
 - Tabela com filtro por status e contadores das últimas 24 horas.
 - Link para o item no Google Fotos.
-- Botão **Reenviar**.
+- Botão **Reenviar** por linha e **Reenviar todas as falhas** (reenfileira as mídias com falha que ainda não estão no Google Fotos, até 500 por vez).
 - Atualização automática a cada 15 segundos.
 
 | Status | Significado |
@@ -161,6 +167,7 @@ php bin/console app:media:indexar-metadados
 | `GET` | `/api/v1/google-fotos/envios` | Histórico |
 | `GET` | `/api/v1/google-fotos/envios/resumo` | Contadores |
 | `POST` | `/api/v1/google-fotos/envios/{uuid}/reenviar` | Reenvia |
+| `POST` | `/api/v1/google-fotos/envios/reenviar-falhas` | Reenvia todas as mídias com falha |
 | `POST` | `/api/v1/media-itens/{uuid}/forcar-google-fotos` | Força o envio (`#[RequerPermissao(GoogleFotos)]`) |
 
 ---

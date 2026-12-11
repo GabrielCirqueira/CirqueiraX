@@ -24,6 +24,7 @@ final readonly class AutorizarContaGoogleFotosService
         private ContaGoogleFotosRepository $contaRepository,
         private string $clientId,
         private string $clientSecret,
+        private ReenviarFalhasGoogleFotosService $reenviarFalhasService,
         private string $redirectUri = 'http://localhost',
     ) {}
 
@@ -87,6 +88,7 @@ final readonly class AutorizarContaGoogleFotosService
 
         $conta->setAccessTokenCache($accessToken, $expiraEm);
         $this->contaRepository->salvar($conta);
+        $this->reenviarFalhasService->reenviarTodas($usuario);
 
         return $conta;
     }

@@ -11,6 +11,7 @@ use App\Message\IdentificarVideosYoutubeMessage;
 use App\Message\LimparVideosAntigosMessage;
 use App\Message\SincronizarArtistasFaixasSpotifyMessage;
 use App\Message\SincronizarHistoricoSpotifyMessage;
+use App\Message\VerificarContasGoogleFotosMessage;
 use Symfony\Component\Messenger\Message\RedispatchMessage;
 use Symfony\Component\Scheduler\Attribute\AsSchedule;
 use Symfony\Component\Scheduler\RecurringMessage;
@@ -41,6 +42,7 @@ class Schedule implements ScheduleProviderInterface
                 RecurringMessage::every('1 day', new AtualizarYtDlpMessage()),
                 RecurringMessage::every('1 day', new ExpirarAudiosAntigosMessage()),
                 RecurringMessage::every('1 hour', new ExpirarAudiosTranscricaoMessage()),
+                RecurringMessage::every('3 hours', new VerificarContasGoogleFotosMessage()),
             );
     }
 }

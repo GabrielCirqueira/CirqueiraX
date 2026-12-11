@@ -9,6 +9,7 @@ use App\DataObject\FiltroEnviosGoogleFotosDTO;
 use App\Entity\Usuario;
 use App\Serializer\RegistroEnvioGoogleFotosSerializer;
 use App\Service\GoogleFotos\ListarEnviosGoogleFotosService;
+use App\Service\GoogleFotos\ReenviarFalhasGoogleFotosService;
 use App\Service\GoogleFotos\ReenviarGoogleFotosService;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
@@ -21,6 +22,7 @@ final class EnviosGoogleFotosController extends DefaultController
     public function __construct(
         private readonly ListarEnviosGoogleFotosService $listarEnviosService,
         private readonly ReenviarGoogleFotosService $reenviarService,
+        private readonly ReenviarFalhasGoogleFotosService $reenviarFalhasService,
         private readonly RegistroEnvioGoogleFotosSerializer $serializer,
     ) {}
 
@@ -42,6 +44,12 @@ final class EnviosGoogleFotosController extends DefaultController
     public function resumo(#[CurrentUser] Usuario $usuario): Response
     {
         return $this->success($this->listarEnviosService->resumirUltimas24Horas($usuario));
+    }
+
+    #[Route('/reenviar-falhas', name: 'reenviar_falhas', methods: ['POST'])]
+    public function reenviarFalhas(#[CurrentUser] Usuario $usuario): Response
+    {
+        return $this->success(['reenfileiradas' => $this->reenviarFalhasService->reenviarTodas($usuario)]);
     }
 
     #[Route('/{uuid}/reenviar', name: 'reenviar', methods: ['POST'])]

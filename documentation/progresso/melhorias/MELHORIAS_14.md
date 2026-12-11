@@ -4,6 +4,22 @@
 
 ---
 
+### ✅ Melhoria 270 — Google Fotos: Aviso de Conexão Caída e Reenvio em Lote das Falhas
+
+- **Status**: Concluído
+- **Data**: 11 de dezembro de 2026
+- **Pedido**: a conexão com o Google Fotos cai de 7 em 7 dias sem o usuário perceber; as mídias enviadas nesse período ficam com erro e é preciso reenviar uma por uma.
+- **Causa**: app OAuth em modo **Testing** no Google Cloud (o Google derruba o refresh token em 7 dias). O sistema só mostrava "Reconectar" dentro da página do Google Fotos, e cada falha pedia um clique.
+- **Solução**:
+  - **Aviso:** a cada 3 horas o sistema confere as contas; se o Google derrubou a conexão, o usuário recebe a notificação "Google Fotos desconectou" (uma a cada 2 dias até reconectar);
+  - **Erro claro e sem retentativas inúteis:** com `invalid_grant`, o envio falha na hora com a mensagem "conexão expirou ou foi revogada" e não gasta as 3 tentativas;
+  - **Reenvio em lote:** botão "Reenviar todas as falhas" no Histórico de Envios e `POST /api/v1/google-fotos/envios/reenviar-falhas`;
+  - **Reenvio automático ao reconectar:** concluir a autorização reenfileira todas as falhas sozinho.
+- **Fora do código**: para a conexão deixar de cair de 7 em 7 dias é preciso publicar o app OAuth no Google Cloud Console (Publish app / In production).
+- **Arquivos**: `src/Service/GoogleFotos/{ReenviarFalhas,VerificarContas}GoogleFotosService.php` (novos), `GoogleFotosOAuthService`, `AutorizarContaGoogleFotosService`, `EnviarGoogleFotosMessageHandler`, `VerificarContasGoogleFotosMessage(Handler)`, `Schedule.php`, `EnviosGoogleFotosController`, `RegistroEnvioGoogleFotosRepository`, `web/features/google-fotos`.
+
+---
+
 ### ✅ Melhoria 269 — Transcrição: Arquivos de Até 4 GB e Mídia Grande Apagada Depois de Transcrever
 
 - **Status**: Concluído

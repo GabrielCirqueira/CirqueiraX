@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\GoogleFotos;
 
 use App\Entity\ContaGoogleFotos;
+use App\Exception\GoogleFotos\GoogleFotosAPIException;
 use App\Exception\GoogleFotos\GoogleFotosOAuthException;
 use App\Infra\GoogleOAuth\GoogleOAuthAPI;
 use App\Interface\CriptografiaInterface;
@@ -28,7 +29,15 @@ final readonly class GoogleFotosOAuthService
 
         $refreshToken = $this->criptografia->descriptografar($conta->refreshTokenCriptografado());
 
-        $dadosToken = $this->googleOAuthApi->renovarAccessToken($this->clientId, $this->clientSecret, $refreshToken);
+        try {
+            $dadosToken = $this->googleOAuthApi->renovarAccessToken($this->clientId, $this->clientSecret, $refreshToken);
+        } catch (GoogleFotosAPIException $erro) {
+            if (str_contains($erro->getMessage(), 'invalid_grant') || str_contains((string) $erro->getPrevious()?->getMessage(), 'invalid_grant')) {
+                throw GoogleFotosOAuthException::contaDesconectada();
+            }
+
+            throw $erro;
+        }
 
         $accessToken = $dadosToken['access_token'] ?? null;
         $expiresIn = (int) ($dadosToken['expires_in'] ?? 3600);

@@ -91,6 +91,25 @@ class RegistroEnvioGoogleFotosRepository extends ServiceEntityRepository
         return $contagem;
     }
 
+    /**
+     * @return list<string>
+     */
+    public function buscarUuidsMidiasComFalha(Usuario $usuario, int $limite): array
+    {
+        /** @var list<array{mediaItemUuid: string}> $linhas */
+        $linhas = $this->createQueryBuilder('r')
+            ->select('DISTINCT r.mediaItemUuid AS mediaItemUuid')
+            ->where('r.usuario = :usuario')
+            ->andWhere('r.status = :status')
+            ->setParameter('usuario', $usuario)
+            ->setParameter('status', StatusEnvioGoogleFotos::FALHA)
+            ->setMaxResults($limite)
+            ->getQuery()
+            ->getResult();
+
+        return array_map(static fn (array $linha): string => $linha['mediaItemUuid'], $linhas);
+    }
+
     public function buscarUltimaFalha(Usuario $usuario): ?RegistroEnvioGoogleFotos
     {
         return $this->findOneBy(['usuario' => $usuario, 'status' => StatusEnvioGoogleFotos::FALHA], ['iniciadoEm' => 'DESC']);
