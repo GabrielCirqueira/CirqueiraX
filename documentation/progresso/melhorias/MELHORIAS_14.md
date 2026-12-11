@@ -4,6 +4,17 @@
 
 ---
 
+### ✅ Melhoria 269 — Transcrição: Arquivos de Até 4 GB e Mídia Grande Apagada Depois de Transcrever
+
+- **Status**: Concluído
+- **Data**: 11 de dezembro de 2026
+- **Pedido**: o limite de 2 GB barrava um vídeo de 3 GB; aumentar e conferir se a mídia é apagada depois da transcrição, principalmente as grandes.
+- **Verificação**: vídeo já era apagado assim que o áudio (m4a) é extraído, mas ficava o m4a por 7 dias, e áudio enviado direto (sem extração) ficava inteiro por 7 dias.
+- **Solução**: limite subiu para **4 GB** (validação do servidor, tela de envio, Nginx do host e do container, `upload_max_filesize` e `post_max_size` = 4100M). Quando a transcrição **conclui** e o arquivo original tinha 200 MB ou mais, o que sobrou da mídia é apagado na hora e a transcrição passa a constar como "áudio expirado" (o texto fica). Se a transcrição **falha**, a mídia é mantida até a expiração normal de 7 dias, para dar para reprocessar.
+- **Arquivos**: `src/Service/Transcricao/TranscreverAudioService.php`, `src/DataObject/Transcricao/EnviarAudioTranscricaoDTO.php`, `web/features/transcricoes/{utils/arquivos.ts,components/AreaEnvioAudios.tsx}`, `devops/nginx/{prod,dev}.conf`, `devops/php/{nginx-internal.conf,php.dev.ini,php.prod.ini}`.
+
+---
+
 ### ✅ Melhoria 268 — Letra na Barra Agora se Chama Lyrix (v1.7.2)
 
 - **Status**: Concluído

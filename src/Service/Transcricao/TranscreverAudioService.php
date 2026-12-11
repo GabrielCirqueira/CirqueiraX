@@ -18,6 +18,7 @@ final readonly class TranscreverAudioService
 {
     private const float INTERVALO_GRAVACAO_PROGRESSO_SEGUNDOS = 1.5;
     private const string SUFIXO_AUDIO_EXTRAIDO = '-audio.m4a';
+    private const int LIMITE_APAGAR_MIDIA_BYTES = 200 * 1024 * 1024;
 
     public function __construct(
         private TranscricaoRepository $transcricaoRepository,
@@ -103,6 +104,7 @@ final readonly class TranscreverAudioService
 
         $transcricao->concluir($resultado->segmentos, $resultado->idiomaDetectado);
         $this->transcricaoRepository->flush();
+        $this->apagarMidiaSeGrande($transcricao);
 
         $this->logger->info('Transcrição de áudio concluída.', [
             'transcricao' => $transcricao->uuidTexto(),
@@ -110,6 +112,27 @@ final readonly class TranscreverAudioService
             'segundosProcessamento' => $transcricao->segundosProcessamento(),
             'palavras' => $transcricao->totalPalavras(),
         ]);
+    }
+
+    private function apagarMidiaSeGrande(Transcricao $transcricao): void
+    {
+        if (($transcricao->tamanhoBytes() ?? 0) < self::LIMITE_APAGAR_MIDIA_BYTES || !$transcricao->isAudioDisponivel()) {
+            return;
+        }
+
+        try {
+            $this->armazenamento->remover((string) $transcricao->caminhoArquivo());
+        } catch (TranscricaoException $erro) {
+            $this->logger->warning('Não foi possível apagar a mídia grande depois de transcrever.', [
+                'transcricao' => $transcricao->uuidTexto(),
+                'erro' => $erro->getMessage(),
+            ]);
+
+            return;
+        }
+
+        $transcricao->expirarAudio();
+        $this->transcricaoRepository->flush();
     }
 
     private function registrarFalha(Transcricao $transcricao, TranscricaoException $erro): void

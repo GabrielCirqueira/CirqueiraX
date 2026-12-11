@@ -14,9 +14,9 @@ final readonly class EnviarAudioTranscricaoDTO
     public function __construct(
         #[Assert\NotNull(message: 'Envie um arquivo de áudio ou vídeo para transcrever.')]
         #[Assert\File(
-            maxSize: 2147483648,
+            maxSize: 4294967296,
             mimeTypes: ['audio/*', 'video/*', 'application/ogg'],
-            maxSizeMessage: 'O arquivo passa do limite de 2 GB.',
+            maxSizeMessage: 'O arquivo passa do limite de 4 GB.',
             mimeTypesMessage: 'O arquivo enviado precisa ser um áudio ou vídeo.'
         )]
         public ?UploadedFile $arquivo,

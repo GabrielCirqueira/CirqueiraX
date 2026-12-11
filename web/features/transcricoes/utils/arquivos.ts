@@ -1,6 +1,6 @@
 import type { EnvioAudio } from '../types'
 
-export const LIMITE_BYTES_ARQUIVO = 2 * 1024 * 1024 * 1024
+export const LIMITE_BYTES_ARQUIVO = 4 * 1024 * 1024 * 1024
 export const ENVIOS_SIMULTANEOS = 2
 export const TIPOS_ACEITOS =
   'audio/*,video/*,.mp3,.m4a,.wav,.ogg,.oga,.opus,.aac,.flac,.amr,.weba,.webm,.mp4,.mov,.mkv,.3gp,.avi,.wmv,.m4v,.flv,.mpeg,.mpg,.ts'
@@ -51,7 +51,7 @@ export function separarArquivosAceitos(arquivos: File[]): { aceitos: File[]; rec
       continue
     }
     if (arquivo.size > LIMITE_BYTES_ARQUIVO) {
-      recusados.push(`${arquivo.name}: passa de 2 GB`)
+      recusados.push(`${arquivo.name}: passa de 4 GB`)
       continue
     }
     aceitos.push(arquivo)

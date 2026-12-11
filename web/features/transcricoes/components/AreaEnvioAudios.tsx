@@ -98,7 +98,7 @@ export const AreaEnvioAudios = memo(function AreaEnvioAudios({
           </Text>
           <Text fontSize="xs" color="fg.muted" maxW="320px">
             Vários de uma vez · áudios (MP3, M4A, WAV, OGG, OPUS do WhatsApp, FLAC) e vídeos (MP4,
-            MOV, MKV, WEBM, AVI) · até 2 GB cada
+            MOV, MKV, WEBM, AVI) · até 4 GB cada
           </Text>
         </VStack>
       </Box>
