@@ -21,9 +21,10 @@ import {
   formatarDataExibicao,
   paraInputDataHora,
 } from '../utils/dataCaptura'
+import { ListaPreviaDataHorario } from './ListaPreviaDataHorario'
 
 type ModoData = 'mesma' | 'distribuir' | 'deslocar'
-type OrdemDistribuicao = 'data' | 'nome' | 'fila'
+type OrdemDistribuicao = 'data' | 'nome' | 'fila' | 'manual'
 type FormaDistribuicao = 'uniforme' | 'intervalo'
 
 const MODOS: Array<{ id: ModoData; titulo: string; descricao: string }> = [
@@ -40,9 +41,11 @@ const MODOS: Array<{ id: ModoData; titulo: string; descricao: string }> = [
   },
 ]
 
-const ITENS_NA_PREVIA = 8
-
-export type ItemDataHorario = Pick<ArquivoFilaUpload, 'id' | 'nome' | 'dataCaptura'>
+export type ItemDataHorario = Pick<ArquivoFilaUpload, 'id' | 'nome' | 'dataCaptura'> & {
+  miniaturaUrl?: string | null
+  videoUrl?: string | null
+  ehVideo?: boolean
+}
 
 interface ModalDataHorarioFilaProps {
   aberto: boolean
@@ -51,8 +54,19 @@ interface ModalDataHorarioFilaProps {
   onAplicar: (datas: Record<string, string>) => void
 }
 
-function ordenar(itens: ItemDataHorario[], ordem: OrdemDistribuicao): ItemDataHorario[] {
+function ordenar(
+  itens: ItemDataHorario[],
+  ordem: OrdemDistribuicao,
+  ordemManual: string[]
+): ItemDataHorario[] {
   if (ordem === 'fila') return itens
+  if (ordem === 'manual') {
+    const posicao = (id: string) => {
+      const indice = ordemManual.indexOf(id)
+      return indice === -1 ? ordemManual.length : indice
+    }
+    return [...itens].sort((a, b) => posicao(a.id) - posicao(b.id))
+  }
   return [...itens].sort((a, b) =>
     ordem === 'nome'
       ? a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true })
@@ -71,6 +85,7 @@ export const ModalDataHorarioFila = memo(function ModalDataHorarioFila({
   const [dataHora, setDataHora] = useState(paraInputDataHora(primeiraData))
   const [dia, setDia] = useState(primeiraData.slice(0, 10))
   const [ordem, setOrdem] = useState<OrdemDistribuicao>('data')
+  const [ordemManual, setOrdemManual] = useState<string[]>([])
   const [forma, setForma] = useState<FormaDistribuicao>('uniforme')
   const [inicio, setInicio] = useState('08:30')
   const [fim, setFim] = useState('22:30')
@@ -89,7 +104,7 @@ export const ModalDataHorarioFila = memo(function ModalDataHorarioFila({
       return itens.map((item) => ({ item, nova: deslocar(item.dataCaptura, total) }))
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return []
-    const ordenados = ordenar(itens, ordem)
+    const ordenados = ordenar(itens, ordem, ordemManual)
     const datas =
       forma === 'uniforme'
         ? distribuirUniforme(ordenados.length, dia, inicio, fim)
@@ -101,6 +116,7 @@ export const ModalDataHorarioFila = memo(function ModalDataHorarioFila({
     dataHora,
     dia,
     ordem,
+    ordemManual,
     forma,
     inicio,
     fim,
@@ -108,6 +124,15 @@ export const ModalDataHorarioFila = memo(function ModalDataHorarioFila({
     horasDeslocar,
     minutosDeslocar,
   ])
+
+  const mover = (origem: number, destino: number) => {
+    const ids = resultado.map(({ item }) => item.id)
+    const [movido] = ids.splice(origem, 1)
+    if (!movido) return
+    ids.splice(destino, 0, movido)
+    setOrdemManual(ids)
+    setOrdem('manual')
+  }
 
   const aplicar = () => {
     onAplicar(Object.fromEntries(resultado.map(({ item, nova }) => [item.id, nova])))
@@ -197,6 +222,7 @@ export const ModalDataHorarioFila = memo(function ModalDataHorarioFila({
                           <option value="data">Pela data atual</option>
                           <option value="nome">Pelo nome do arquivo</option>
                           <option value="fila">Como está na fila</option>
+                          {ordemManual.length > 0 && <option value="manual">Do meu jeito</option>}
                         </NativeSelect.Field>
                         <NativeSelect.Indicator />
                       </NativeSelect.Root>
@@ -273,28 +299,14 @@ export const ModalDataHorarioFila = memo(function ModalDataHorarioFila({
 
                 <Box borderRadius="8px" borderWidth="1px" borderColor="border.subtle" p={2.5}>
                   <Text fontSize="xs" fontWeight="semibold" mb={1.5}>
-                    Prévia
+                    {modo === 'distribuir'
+                      ? 'Prévia (arraste ou use as setas para mudar a ordem)'
+                      : 'Prévia'}
                   </Text>
-                  <VStack gap={1} align="stretch">
-                    {resultado.slice(0, ITENS_NA_PREVIA).map(({ item, nova }) => (
-                      <HStack key={item.id} justify="space-between" fontSize="11px" gap={3}>
-                        <Text truncate color="fg.muted" title={item.nome}>
-                          {item.nome}
-                        </Text>
-                        <Text flexShrink={0} whiteSpace="nowrap">
-                          <Text as="span" color="fg.subtle" textDecoration="line-through" mr={1.5}>
-                            {formatarDataExibicao(item.dataCaptura)}
-                          </Text>
-                          {formatarDataExibicao(nova)}
-                        </Text>
-                      </HStack>
-                    ))}
-                    {resultado.length > ITENS_NA_PREVIA && (
-                      <Text fontSize="11px" color="fg.subtle">
-                        e mais {resultado.length - ITENS_NA_PREVIA}...
-                      </Text>
-                    )}
-                  </VStack>
+                  <ListaPreviaDataHorario
+                    linhas={resultado}
+                    onMover={modo === 'distribuir' ? mover : undefined}
+                  />
                 </Box>
 
                 <HStack justify="flex-end" gap={2}>

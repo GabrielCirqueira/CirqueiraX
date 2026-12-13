@@ -51,3 +51,7 @@ Como no restante do sistema, o Google Fotos depende da **categoria**: se ela tem
 - `components/` (`GradeMidias`, `CartaoVideoLote`, `VisualizadorVideoLote`, `ModalExportarMidias`, `CabecalhoMidias`, `AreaSoltarMidias`)
 - `utils/ajustesComuns.ts`, `utils/leituraVideo.ts`
 - Reaproveita `useLoteImagens`, `useExportacaoLote`, `PainelAjustesImagem` e `VisualizadorFotoLote` do Editor de Imagem e a API de sessões do Editor de Vídeo.
+
+## Ordem na distribuição de horários
+
+A janela **Data e horário** (Editor de mídias, editor de imagens em lote e Enviar arquivos) mostra, na prévia, **todas** as mídias com miniatura. Em "Distribuir horários", dá para mudar a ordem arrastando a linha ou usando os botões de início, subir, descer e fim (no celular, só os botões). A ordem passa a constar como **Do meu jeito** e é ela que recebe os horários ao clicar em Aplicar.

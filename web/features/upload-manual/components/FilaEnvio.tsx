@@ -181,7 +181,17 @@ export const FilaEnvio = memo(function FilaEnvio({
     resumo.bytesTotais > 0 ? Math.floor((resumo.bytesEnviados * 100) / resumo.bytesTotais) : 0
   const paraEnviarNoAlvo = fila.filter((f) => alvoAcao.includes(f.id) && podeEnviar(f)).length
   const itensParaData = useMemo(
-    () => visiveis.filter((f) => alvoAcao.includes(f.id) && podeEnviar(f)),
+    () =>
+      visiveis
+        .filter((f) => alvoAcao.includes(f.id) && podeEnviar(f))
+        .map((f) => ({
+          id: f.id,
+          nome: f.nome,
+          dataCaptura: f.dataCaptura,
+          miniaturaUrl: f.tipoMime.startsWith('image/') ? f.previewUrl : null,
+          videoUrl: f.tipoMime.startsWith('video/') ? f.previewUrl : null,
+          ehVideo: f.tipoMime.startsWith('video/'),
+        })),
     [visiveis, alvoAcao]
   )
 

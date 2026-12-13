@@ -4,6 +4,17 @@
 
 ---
 
+### ✅ Melhoria 271 — Distribuir Horários: Miniaturas e Ordem Manual das Mídias
+
+- **Status**: Concluído
+- **Data**: 13 de dezembro de 2026
+- **Pedido**: ao distribuir horários não dava para saber qual mídia era qual, nem mover para o começo a que tinha ficado por último.
+- **Solução**: a prévia da janela "Data e horário" mostra todas as mídias (antes só 8 nomes) com número e miniatura; dá para arrastar ou mover para o início, subir, descer e mandar para o fim, e os horários seguem essa ordem ("Do meu jeito"). Vale no Editor de mídias, no editor de imagens em lote e em Enviar arquivos.
+- **Validação**: tipos e Biome; no Chromium, com 10 imagens de teste, "mover para o início" e arrastar mudaram a ordem e os horários aplicados seguiram a nova ordem. Não testado: vídeos, arrastar no celular e as três telas reais.
+- **Arquivos**: `web/features/upload-manual/components/{ModalDataHorarioFila,ListaPreviaDataHorario,FilaEnvio}.tsx`, `web/features/editor-midias/EditorMidias.tsx`, `documentation/funcionalidades/EDITOR_MIDIAS.md`.
+
+---
+
 ### ✅ Melhoria 270 — Google Fotos: Aviso de Conexão Caída e Reenvio em Lote das Falhas
 
 - **Status**: Concluído

@@ -318,11 +318,18 @@ const EditorMidiasView = memo(function EditorMidiasView() {
   }
 
   const itensDatas = [
-    ...fotosAlvo.map((foto) => ({ id: foto.id, nome: foto.nome, dataCaptura: foto.dataCaptura })),
+    ...fotosAlvo.map((foto) => ({
+      id: foto.id,
+      nome: foto.nome,
+      dataCaptura: foto.dataCaptura,
+      miniaturaUrl: foto.miniaturaUrl,
+    })),
     ...videosAlvo.map((video) => ({
       id: video.id,
       nome: video.nome,
       dataCaptura: video.dataCaptura,
+      miniaturaUrl: video.miniaturaUrl,
+      ehVideo: true,
     })),
   ]
 
