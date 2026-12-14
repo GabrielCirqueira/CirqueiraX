@@ -55,6 +55,9 @@ PADRAO = {
 CHAVES_DA_MAQUINA = {"larguraBarra", "larguraPx", "tamanhoFonte", "tamanhoProxima", "tamanhoEmbaixo", "player"}
 
 
+LIMITE_AJUSTE_MS = 60_000
+
+
 class Preferencias:
     def __init__(self):
         dados = config.carregar_local()
@@ -86,7 +89,7 @@ class Preferencias:
     def ajustar(self, faixa: str, milissegundos: int | None) -> None:
         self.ajustes.pop(faixa, None)
         if milissegundos:
-            self.ajustes[faixa] = max(-10000, min(10000, milissegundos))
+            self.ajustes[faixa] = max(-LIMITE_AJUSTE_MS, min(LIMITE_AJUSTE_MS, milissegundos))
         self._gravar()
 
     def _gravar(self) -> None:

@@ -4,6 +4,18 @@
 
 ---
 
+### ✅ Melhoria 275 — Lyrix: Ajuste de Sincronia até 60 s
+
+- **Status**: Concluído
+- **Data**: 14 de dezembro de 2026
+- **Pedido**: "Evidências" estava uns 15 s atrasada e o ajuste parava em 10 s.
+- **Causa**: o ajuste por música era limitado a ±10 s.
+- **Solução**: limite de ±60 s e botões **Atrasar 5 s** / **Adiantar 5 s** no menu. Versão 1.7.3.
+- **Validação**: o limite foi conferido em Python (15 s aceito; 90 s vira 60 s) e a sintaxe do applet com `node --check`. Os botões não foram vistos no Cinnamon nem no computador do pedido; não foi verificado por que a letra dessa música está deslocada.
+- **Arquivos**: `letra-painel/core/preferencias.py`, `applet.js`, `VERSAO`, `metadata.json`.
+
+---
+
 ### ✅ Melhoria 274 — Pincel de Limpar Manchas Misturava Objetos na Parede
 
 - **Status**: Concluído

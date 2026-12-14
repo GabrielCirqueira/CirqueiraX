@@ -12,6 +12,7 @@ const SERVICO = 'com.cirqueirax.LetraPainel'
 const CAMINHO = '/com/cirqueirax/LetraPainel'
 const TEMPO_LIMITE_MS = 3000
 const PASSO_SINCRONIA_MS = 500
+const SALTO_SINCRONIA_MS = 5000
 const INTERVALO_PINTURA_MS = 50
 const INTERVALO_ANIMACAO_MS = 90
 const INTERVALO_CONTAGEM_MS = 250
@@ -1152,6 +1153,11 @@ class LetraPainelApplet extends Applet.Applet {
     this.criarEscolha(aba, 'Tipo de pronúncia', 'tipoPronuncia', MENU_TIPO, 3)
     this.menuSincronia = rotulo('cxl-apagado', 'Sincronia')
     aba.add(this.menuSincronia)
+    const saltos = [
+      [-SALTO_SINCRONIA_MS, 'Atrasar 5 s'],
+      [SALTO_SINCRONIA_MS, 'Adiantar 5 s'],
+    ]
+    this.criarFileira(aba, saltos, 2, (valor) => this.ajustarSincronia(valor))
     const passos = [
       [-PASSO_SINCRONIA_MS, 'Atrasar 0,5 s'],
       [PASSO_SINCRONIA_MS, 'Adiantar 0,5 s'],
