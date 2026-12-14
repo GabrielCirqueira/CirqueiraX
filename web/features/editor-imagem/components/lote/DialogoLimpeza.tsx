@@ -1,7 +1,7 @@
 import { addToast } from '@/shared/components/ui/toaster'
 import { useMountEffect } from '@/shared/hooks'
 import { Box, Button, Dialog, HStack, Portal, Slider, Spinner, Text } from '@chakra-ui/react'
-import { Undo2 } from 'lucide-react'
+import { Crosshair, Undo2 } from 'lucide-react'
 import { memo, useRef, useState } from 'react'
 import type { FotoLote } from '../../types'
 import { gravarDataExifJpeg } from '../../utils/exifData'
@@ -29,7 +29,10 @@ export const DialogoLimpeza = memo(function DialogoLimpeza({
   const [carregando, setCarregando] = useState(true)
   const [salvando, setSalvando] = useState(false)
   const [passos, setPassos] = useState(0)
-  const [tamanho, setTamanho] = useState(20)
+  const [tamanho, setTamanho] = useState(12)
+  const [escolhendo, setEscolhendo] = useState(false)
+  const [origem, setOrigem] = useState<Ponto | null>(null)
+  const deslocamentoRef = useRef<Ponto | null>(null)
 
   function desenharOriginal() {
     const tela = telaRef.current
@@ -110,13 +113,40 @@ export const DialogoLimpeza = memo(function DialogoLimpeza({
     limparGuia()
     const contexto = telaRef.current?.getContext('2d', { willReadFrequently: true })
     if (!contexto || traco.length === 0) return
-    const recorte = removerMancha(contexto, traco, raio())
+    const inicio = traco[0] as Ponto
+    if (origem && !deslocamentoRef.current) {
+      deslocamentoRef.current = { x: origem.x - inicio.x, y: origem.y - inicio.y }
+    }
+    const recorte = removerMancha(contexto, traco, raio(), deslocamentoRef.current)
     if (!recorte) {
-      addToast({ title: 'Área grande demais', description: 'Pinte um pedaço menor.', type: 'info' })
+      addToast({
+        title: 'Não achei de onde copiar',
+        description: 'Use "Copiar daqui" e toque num pedaço limpo.',
+        type: 'info',
+      })
       return
     }
     historicoRef.current = [...historicoRef.current, recorte].slice(-DESFAZER_MAXIMO)
     setPassos(historicoRef.current.length)
+  }
+
+  function apertar(evento: React.PointerEvent<HTMLCanvasElement>) {
+    const atual = ponto(evento)
+    if (escolhendo || evento.altKey) {
+      deslocamentoRef.current = null
+      setOrigem(atual)
+      setEscolhendo(false)
+      return
+    }
+    evento.currentTarget.setPointerCapture(evento.pointerId)
+    limparGuia()
+    pintar(atual)
+  }
+
+  function voltarAoAutomatico() {
+    deslocamentoRef.current = null
+    setOrigem(null)
+    setEscolhendo(false)
   }
 
   function desfazer() {
@@ -150,8 +180,8 @@ export const DialogoLimpeza = memo(function DialogoLimpeza({
         <Dialog.Positioner>
           <Dialog.Content bg="bg.panel" h="100dvh">
             <HStack gap={3} p={3} flexWrap="wrap" borderBottomWidth="1px">
-              <Dialog.Title fontSize="sm" flex="1" minW="200px">
-                Limpar manchas: cubra a sujeira inteira com o pincel e solte
+              <Dialog.Title fontSize="sm" flex="1" minW="200px" truncate>
+                {origem ? 'Pinte a sujeira' : 'Cubra a sujeira e solte'}
               </Dialog.Title>
               <HStack gap={2}>
                 <Text fontSize="xs" color="fg.muted">
@@ -173,6 +203,22 @@ export const DialogoLimpeza = memo(function DialogoLimpeza({
                   </Slider.Control>
                 </Slider.Root>
               </HStack>
+              <Button
+                size="sm"
+                variant={escolhendo ? 'solid' : 'outline'}
+                onClick={() => setEscolhendo((atual) => !atual)}
+              >
+                <Crosshair size={15} />
+                {escolhendo ? 'Toque num pedaço limpo' : 'Copiar daqui'}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                visibility={origem ? 'visible' : 'hidden'}
+                onClick={voltarAoAutomatico}
+              >
+                Voltar ao automático
+              </Button>
               <Button size="sm" variant="ghost" disabled={passos === 0} onClick={desfazer}>
                 <Undo2 size={15} />
                 Desfazer
@@ -217,11 +263,7 @@ export const DialogoLimpeza = memo(function DialogoLimpeza({
                     cursor: 'crosshair',
                     touchAction: 'none',
                   }}
-                  onPointerDown={(e) => {
-                    e.currentTarget.setPointerCapture(e.pointerId)
-                    limparGuia()
-                    pintar(ponto(e))
-                  }}
+                  onPointerDown={apertar}
                   onPointerMove={(e) =>
                     tracoRef.current.length > 0 ? pintar(ponto(e)) : mostrarPincel(ponto(e))
                   }

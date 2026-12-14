@@ -61,6 +61,6 @@ A janela **Data e horário** (Editor de mídias, editor de imagens em lote e Env
 Vale no Editor de mídias e no editor de imagens em lote. Tudo roda no navegador, sem IA.
 
 - **Melhorar foto / Melhorar N fotos** (topo do painel de ajustes): analisa cada foto (`melhoriaAutomatica.ts`) e define exposição, contraste, sombras, realces, saturação, temperatura, tonalidade, nitidez e **suavizar ruído**. Vale para a foto aberta, a seleção ou todas; é um passo só no Ctrl+Z, e os controles continuam editáveis.
-- **Limpar manchas** (com a foto aberta): um pincel cobre a sujeira, que é preenchida com um trecho vizinho (`limpezaManchas.ts`), corrigindo a luz pela borda. O pincel precisa cobrir a mancha inteira. **Desfazer limpeza** volta ao arquivo original.
+- **Limpar manchas** (com a foto aberta): um pincel cobre a sujeira, que é preenchida com um trecho vizinho (`limpezaManchas.ts`), corrigindo a luz pela borda. O pincel precisa cobrir a mancha inteira. A cópia vem de perto e evita trechos de cor diferente; **Copiar daqui** (ou Alt+clique) deixa escolher o pedaço limpo. **Desfazer limpeza** volta ao arquivo original.
 - A foto limpa é regravada (JPEG 95 ou PNG), então os metadados da câmera, fora a data, não são mantidos.
 - Vídeos não recebem essas duas opções.

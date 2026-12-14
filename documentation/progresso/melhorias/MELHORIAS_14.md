@@ -4,6 +4,18 @@
 
 ---
 
+### ✅ Melhoria 274 — Pincel de Limpar Manchas Misturava Objetos na Parede
+
+- **Status**: Concluído
+- **Data**: 14 de dezembro de 2026
+- **Pedido**: ao passar o pincel na parede de uma foto com monitor, os lugares pintados ficavam com pedaços do monitor.
+- **Causa**: o traço inteiro era preenchido com um único bloco grande copiado de outro ponto, que podia conter o monitor; a correção de luz ainda puxava a cor de objetos na borda.
+- **Solução**: o traço é tratado em trechos curtos, a cópia vem de perto e recusa trechos com cor diferente da superfície; objetos na borda não "vazam". Novo botão **Copiar daqui** (ou Alt+clique) para escolher o pedaço limpo, com **Voltar ao automático**. Pincel inicial menor.
+- **Validação**: parede sintética com seis manchas ao lado de um monitor: saíram todas, sem tocar o monitor; no editor em lote (Chromium), "Copiar daqui" limpou duas manchas. Não testado com a foto real do pedido nem no celular.
+- **Arquivos**: `web/features/editor-imagem/utils/limpezaManchas.ts`, `web/features/editor-imagem/components/lote/DialogoLimpeza.tsx`.
+
+---
+
 ### ✅ Melhoria 273 — Editor de Mídias: Foto Vertical Gigante na Grade
 
 - **Status**: Concluído

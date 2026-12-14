@@ -10,7 +10,9 @@ export interface RecorteSalvo {
 }
 
 const ANGULOS = 16
-const DISTANCIAS = [1.05, 1.5, 2.2, 3]
+const DISTANCIAS = [1.05, 1.4, 1.9, 2.6, 3.6]
+/** Diferença de cor (por canal) a partir da qual um pixel não é a mesma superfície. */
+const LIMITE_COR = 34
 const AREA_MAXIMA_DIRETA = 4000
 
 /** Resolve a "membrana": espalha para dentro da máscara a diferença de luz medida na borda. */
@@ -92,86 +94,213 @@ function criarMascara(traco: Ponto[], raio: number, x: number, y: number, l: num
 }
 
 /**
- * Cobre a área pintada com a textura de um trecho vizinho parecido, corrigindo a luz pela borda.
- * Devolve o recorte anterior (para desfazer) ou null quando não há trecho vizinho para copiar.
+ * Divide o traço em trechos curtos, para tratar um pedaço pequeno de cada vez. Mantém todos os
+ * pontos originais, senão as curvas seriam cortadas e sobraria sujeira nas bordas.
  */
-export function removerMancha(
-  contexto: CanvasRenderingContext2D,
-  traco: Ponto[],
-  raio: number
-): RecorteSalvo | null {
-  const { width, height } = contexto.canvas
-  const margem = Math.max(6, Math.round(raio * 0.6))
+function dividirTraco(traco: Ponto[], comprimento: number): Ponto[][] {
+  const primeiro = traco[0]
+  if (!primeiro) return []
+  const trechos: Ponto[][] = []
+  let trecho = [primeiro]
+  let andado = 0
+  let anterior = primeiro
+  for (const atual of traco.slice(1)) {
+    const distancia = Math.hypot(atual.x - anterior.x, atual.y - anterior.y)
+    const partes = Math.max(1, Math.ceil(distancia / (comprimento / 2)))
+    for (let n = 1; n <= partes; n += 1) {
+      const ponto = {
+        x: anterior.x + ((atual.x - anterior.x) * n) / partes,
+        y: anterior.y + ((atual.y - anterior.y) * n) / partes,
+      }
+      trecho.push(ponto)
+      andado += distancia / partes
+      if (andado >= comprimento) {
+        trechos.push(trecho)
+        trecho = [ponto]
+        andado = 0
+      }
+    }
+    anterior = atual
+  }
+  if (trecho.length > 1 || trechos.length === 0) trechos.push(trecho)
+  return trechos
+}
+
+function caixaDoTraco(traco: Ponto[], folga: number, largura: number, altura: number) {
   const xs = traco.map((p) => p.x)
   const ys = traco.map((p) => p.y)
-  const x = Math.max(0, Math.floor(Math.min(...xs) - raio - margem))
-  const y = Math.max(0, Math.floor(Math.min(...ys) - raio - margem))
-  const l = Math.min(width, Math.ceil(Math.max(...xs) + raio + margem)) - x
-  const a = Math.min(height, Math.ceil(Math.max(...ys) + raio + margem)) - y
-  if (l < 3 || a < 3) return null
+  const x = Math.max(0, Math.floor(Math.min(...xs) - folga))
+  const y = Math.max(0, Math.floor(Math.min(...ys) - folga))
+  const l = Math.min(largura, Math.ceil(Math.max(...xs) + folga)) - x
+  const a = Math.min(altura, Math.ceil(Math.max(...ys) + folga)) - y
+  return { x, y, l, a }
+}
 
-  const mascara = criarMascara(traco, raio, x, y, l, a)
+function mediana(valores: number[]): number {
+  valores.sort((a, b) => a - b)
+  return valores[Math.floor(valores.length / 2)] ?? 0
+}
+
+interface Pendentes {
+  x: number
+  y: number
+  l: number
+  mascara: Uint8Array
+}
+
+function estaPendente(pendentes: Pendentes, x: number, y: number): boolean {
+  const px = x - pendentes.x
+  const py = y - pendentes.y
+  if (px < 0 || py < 0 || px >= pendentes.l) return false
+  return pendentes.mascara[py * pendentes.l + px] === 1
+}
+
+/** Cobre um pedaço do traço com a textura de um trecho próximo da mesma superfície. */
+function cobrirPedaco(
+  contexto: CanvasRenderingContext2D,
+  pedaco: Ponto[],
+  raio: number,
+  pendentes: Pendentes,
+  deslocamento: Ponto | null
+): boolean {
+  const { width, height } = contexto.canvas
+  const margem = Math.max(6, Math.round(raio * 0.6))
+  const { x, y, l, a } = caixaDoTraco(pedaco, raio + margem, width, height)
+  if (l < 3 || a < 3) return false
+
+  const mascara = criarMascara(pedaco, raio, x, y, l, a)
   const alvo = contexto.getImageData(x, y, l, a)
-  const passo = Math.max(1, Math.round(Math.sqrt((l * a) / 3000)))
-  let melhor: { nota: number; fonte: ImageData } | null = null
+  const passo = Math.max(1, Math.round(Math.sqrt((l * a) / 2500)))
 
-  for (const distancia of DISTANCIAS) {
-    for (let n = 0; n < ANGULOS; n += 1) {
-      const angulo = (n / ANGULOS) * Math.PI * 2
-      const dx = Math.round(Math.cos(angulo) * l * distancia)
-      const dy = Math.round(Math.sin(angulo) * a * distancia)
-      if (x + dx < 0 || y + dy < 0 || x + dx + l > width || y + dy + a > height) continue
-      const fonte = contexto.getImageData(x + dx, y + dy, l, a)
-      let soma = 0
-      let quadrados = 0
-      let borda = 0
-      let dentro = 0
-      let somaDentro = 0
-      let quadradosDentro = 0
-      let sobrepoe = false
-      for (let py = 0; py < a && !sobrepoe; py += passo) {
-        for (let px = 0; px < l; px += passo) {
-          const i = py * l + px
-          const j = i * 4
-          const luzFonte =
-            (fonte.data[j] ?? 0) + (fonte.data[j + 1] ?? 0) + (fonte.data[j + 2] ?? 0)
-          if (mascara[i]) {
-            const ox = px + dx
-            const oy = py + dy
-            if (ox >= 0 && oy >= 0 && ox < l && oy < a && mascara[oy * l + ox]) sobrepoe = true
-            somaDentro += luzFonte
-            quadradosDentro += luzFonte * luzFonte
-            dentro += 1
-            continue
-          }
-          const d =
-            (alvo.data[j] ?? 0) + (alvo.data[j + 1] ?? 0) + (alvo.data[j + 2] ?? 0) - luzFonte
-          soma += d
-          quadrados += d * d
-          borda += 1
-        }
-      }
-      if (sobrepoe || borda === 0 || dentro === 0) continue
-      const variacaoBorda = quadrados / borda - (soma / borda) ** 2
-      const variacaoDentro = quadradosDentro / dentro - (somaDentro / dentro) ** 2
-      const nota = variacaoBorda + variacaoDentro * 0.5 + Math.abs(soma / borda) * 2
-      if (!melhor || nota < melhor.nota) melhor = { nota, fonte }
+  // cor da superfície em volta: mediana da borda, que ignora um objeto encostado
+  const canais: [number[], number[], number[]] = [[], [], []]
+  for (let py = 0; py < a; py += passo) {
+    for (let px = 0; px < l; px += passo) {
+      const i = py * l + px
+      if (mascara[i] || estaPendente(pendentes, x + px, y + py)) continue
+      for (let c = 0; c < 3; c += 1) canais[c as 0 | 1 | 2].push(alvo.data[i * 4 + c] ?? 0)
     }
   }
-  if (!melhor) return null
+  const superficie = canais.map(mediana) as [number, number, number]
+  const distanciaDaSuperficie = (dados: Uint8ClampedArray, i: number) =>
+    (Math.abs((dados[i * 4] ?? 0) - superficie[0]) +
+      Math.abs((dados[i * 4 + 1] ?? 0) - superficie[1]) +
+      Math.abs((dados[i * 4 + 2] ?? 0) - superficie[2])) /
+    3
 
-  const anterior = new ImageData(new Uint8ClampedArray(alvo.data), l, a)
+  let melhor: { nota: number; fonte: ImageData } | null = null
+  const candidatos: Ponto[] = []
+  if (deslocamento) {
+    candidatos.push({
+      x: Math.min(width - l, Math.max(0, x + deslocamento.x)) - x,
+      y: Math.min(height - a, Math.max(0, y + deslocamento.y)) - y,
+    })
+  } else {
+    for (const distancia of DISTANCIAS) {
+      for (let n = 0; n < ANGULOS; n += 1) {
+        const angulo = (n / ANGULOS) * Math.PI * 2
+        candidatos.push({
+          x: Math.round(Math.cos(angulo) * l * distancia),
+          y: Math.round(Math.sin(angulo) * a * distancia),
+        })
+      }
+    }
+  }
+
+  for (const [indice, candidato] of candidatos.entries()) {
+    const dx = Math.round(candidato.x)
+    const dy = Math.round(candidato.y)
+    if (x + dx < 0 || y + dy < 0 || x + dx + l > width || y + dy + a > height) continue
+    const fonte = contexto.getImageData(x + dx, y + dy, l, a)
+    if (deslocamento) {
+      melhor = { nota: 0, fonte }
+      break
+    }
+    let estranhos = 0
+    let dentro = 0
+    let erro = 0
+    let borda = 0
+    let invalido = false
+    for (let py = 0; py < a && !invalido; py += passo) {
+      for (let px = 0; px < l; px += passo) {
+        const i = py * l + px
+        if (mascara[i]) {
+          if (estaPendente(pendentes, x + dx + px, y + dy + py)) invalido = true
+          const diferenca = distanciaDaSuperficie(fonte.data, i)
+          if (diferenca > LIMITE_COR) estranhos += 1
+          erro += diferenca
+          dentro += 1
+          continue
+        }
+        if (estaPendente(pendentes, x + px, y + py)) continue
+        if (distanciaDaSuperficie(alvo.data, i) > LIMITE_COR) continue
+        erro += distanciaDaSuperficie(fonte.data, i)
+        borda += 1
+      }
+    }
+    if (invalido || dentro === 0) continue
+    // trecho com outra coisa dentro (objeto, tela, moldura) só vale se não houver nenhum limpo
+    const nota =
+      (estranhos / dentro) * 100000 + erro / (dentro + borda) + Math.floor(indice / ANGULOS) * 0.5
+    if (!melhor || nota < melhor.nota) melhor = { nota, fonte }
+  }
+  if (!melhor) return false
+
   for (let canal = 0; canal < 3; canal += 1) {
     const diferenca = new Float32Array(l * a)
+    const desconhecido = new Uint8Array(mascara)
     for (let i = 0; i < diferenca.length; i += 1) {
-      diferenca[i] = (alvo.data[i * 4 + canal] ?? 0) - (melhor.fonte.data[i * 4 + canal] ?? 0)
+      const px = i % l
+      const py = Math.floor(i / l)
+      // borda que é outro objeto, ou parte ainda suja, não pode "vazar" para dentro
+      if (
+        estaPendente(pendentes, x + px, y + py) ||
+        distanciaDaSuperficie(alvo.data, i) > LIMITE_COR
+      ) {
+        desconhecido[i] = 1
+      }
+      diferenca[i] = desconhecido[i]
+        ? 0
+        : (alvo.data[i * 4 + canal] ?? 0) - (melhor.fonte.data[i * 4 + canal] ?? 0)
     }
-    preencherDiferenca(diferenca, mascara, l, a)
+    preencherDiferenca(diferenca, desconhecido, l, a)
     for (let i = 0; i < diferenca.length; i += 1) {
       if (!mascara[i]) continue
       alvo.data[i * 4 + canal] = (melhor.fonte.data[i * 4 + canal] ?? 0) + (diferenca[i] ?? 0)
     }
   }
   contexto.putImageData(alvo, x, y)
-  return { x, y, dados: anterior }
+  return true
+}
+
+/**
+ * Limpa a área pintada. Sem `deslocamento`, procura sozinho um trecho parecido por perto; com ele,
+ * copia do lugar que a pessoa escolheu. Devolve o recorte anterior (para desfazer) ou null.
+ */
+export function removerMancha(
+  contexto: CanvasRenderingContext2D,
+  traco: Ponto[],
+  raio: number,
+  deslocamento: Ponto | null = null
+): RecorteSalvo | null {
+  const { width, height } = contexto.canvas
+  const margem = Math.max(6, Math.round(raio * 0.6))
+  const total = caixaDoTraco(traco, raio + margem, width, height)
+  if (total.l < 3 || total.a < 3) return null
+  const antes = contexto.getImageData(total.x, total.y, total.l, total.a)
+  const pendentes: Pendentes = {
+    x: total.x,
+    y: total.y,
+    l: total.l,
+    mascara: criarMascara(traco, raio, total.x, total.y, total.l, total.a),
+  }
+
+  let cobriu = false
+  for (const pedaco of dividirTraco(traco, Math.max(4, raio * 2))) {
+    if (!cobrirPedaco(contexto, pedaco, raio, pendentes, deslocamento)) continue
+    cobriu = true
+    const feito = criarMascara(pedaco, raio, total.x, total.y, total.l, total.a)
+    for (let i = 0; i < feito.length; i += 1) if (feito[i]) pendentes.mascara[i] = 0
+  }
+  return cobriu ? { x: total.x, y: total.y, dados: antes } : null
 }
