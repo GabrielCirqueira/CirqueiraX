@@ -4,6 +4,17 @@
 
 ---
 
+### ✅ Melhoria 272 — Editor de Fotos: Botão Melhorar e Pincel de Limpar Manchas
+
+- **Status**: Concluído
+- **Data**: 14 de dezembro de 2026
+- **Pedido**: um ajuste, sem IA, que deixe a foto melhor (luz, cor) e limpe sujeira de parede, no editor de mídias e na edição em lote.
+- **Solução**: botão **Melhorar** (ajustes calculados para cada foto), novo controle **Suavizar ruído** e pincel **Limpar manchas** com círculo do tamanho no cursor, desfazer e volta ao original.
+- **Validação**: no Chromium, no editor em lote, "Melhorar" clareou uma imagem escura e amarelada e o pincel removeu duas manchas de uma parede sintética (sobrou uma marca muito leve; com o pincel menor que a mancha, sobra um resto). Não testado: fotos reais de parede, o Editor de mídias (usa os mesmos componentes), celular e fotos muito grandes. O tipo da checagem foi conferido só nos arquivos alterados (o projeto tem erros antigos em outras telas).
+- **Arquivos**: `web/features/editor-imagem/{utils/melhoriaAutomatica.ts,utils/limpezaManchas.ts,components/lote/{BotaoMelhorar,DialogoLimpeza,VisualizadorFotoLote}.tsx,hooks,utils/processamentoImagem.ts}`, `web/features/editor-midias/EditorMidias.tsx`.
+
+---
+
 ### ✅ Melhoria 271 — Distribuir Horários: Miniaturas e Ordem Manual das Mídias
 
 - **Status**: Concluído

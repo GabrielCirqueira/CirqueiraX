@@ -6,6 +6,7 @@ import {
   LIMITE_FOTOS_LOTE,
   criarFotoLote,
   gerarMiniaturaAjustada,
+  mimeDaFoto,
   prepararFotoLote,
   separarFotos,
 } from '../utils/loteImagens'
@@ -156,7 +157,8 @@ export function useLoteImagens() {
     const { fotos: imagens, ignorados } = separarFotos(arquivos)
     const jaExistem = new Set(
       fotosRef.current.map(
-        (foto) => `${foto.nome}|${foto.arquivo.size}|${foto.arquivo.lastModified}`
+        (foto) =>
+          `${foto.nome}|${(foto.arquivoOriginal ?? foto.arquivo).size}|${(foto.arquivoOriginal ?? foto.arquivo).lastModified}`
       )
     )
     const novas = imagens.filter(
@@ -212,13 +214,16 @@ export function useLoteImagens() {
     agendarMiniaturas(mudadas)
   }
 
-  function alterarAjustes(ids: string[], mudar: (atual: AjustesImagem) => AjustesImagem) {
+  function alterarAjustes(
+    ids: string[],
+    mudar: (atual: AjustesImagem, id: string) => AjustesImagem
+  ) {
     if (ids.length === 0) return
     const antes = mapaAtual()
     const alvo = new Set(ids)
     const mapa: MapaAjustes = {}
     for (const foto of fotosRef.current) {
-      if (alvo.has(foto.id)) mapa[foto.id] = mudar(foto.ajustes)
+      if (alvo.has(foto.id)) mapa[foto.id] = mudar(foto.ajustes, foto.id)
     }
     setHistorico((atual) => ({
       passado: [...atual.passado, antes].slice(-LIMITE_HISTORICO),
@@ -229,6 +234,51 @@ export function useLoteImagens() {
 
   function aplicarParcial(ids: string[], parcial: Partial<AjustesImagem>) {
     alterarAjustes(ids, (atual) => normalizarAjustesImagem({ ...atual, ...parcial }))
+  }
+
+  function aplicarPorFoto(porFoto: Record<string, Partial<AjustesImagem>>) {
+    alterarAjustes(Object.keys(porFoto), (atual, id) =>
+      normalizarAjustesImagem({ ...atual, ...porFoto[id] })
+    )
+  }
+
+  async function trocarArquivo(id: string, arquivo: File, arquivoOriginal?: File) {
+    const foto = buscar(id)
+    if (!foto) return
+    const tipoMime = mimeDaFoto(arquivo) ?? foto.tipoMime
+    const { largura, altura, miniaturaBase } = await prepararFotoLote({
+      ...foto,
+      arquivo,
+      tipoMime,
+    })
+    const atual = buscar(id)
+    if (!atual) return
+    if (atual.miniaturaUrl !== atual.miniaturaBaseUrl) revogarUrl(atual.miniaturaUrl)
+    revogarUrl(atual.miniaturaBaseUrl)
+    const urlBase = criarUrl(miniaturaBase)
+    chavesRenderizadas.current.set(id, chaveCompleta(AJUSTES_PADRAO_IMAGEM))
+    atualizarFoto(id, (anterior) => ({
+      ...anterior,
+      arquivo,
+      arquivoOriginal,
+      tipoMime,
+      largura,
+      altura,
+      miniaturaBase,
+      miniaturaBaseUrl: urlBase,
+      miniaturaUrl: urlBase,
+    }))
+    agendarMiniaturas([id])
+  }
+
+  function limparManchas(id: string, arquivo: File) {
+    const foto = buscar(id)
+    if (foto) void trocarArquivo(id, arquivo, foto.arquivoOriginal ?? foto.arquivo)
+  }
+
+  function restaurarArquivo(id: string) {
+    const original = buscar(id)?.arquivoOriginal
+    if (original) void trocarArquivo(id, original)
   }
 
   function definirAjustes(ids: string[], ajustes: AjustesImagem) {
@@ -335,6 +385,9 @@ export function useLoteImagens() {
     adicionarArquivos,
     remover,
     aplicarParcial,
+    aplicarPorFoto,
+    limparManchas,
+    restaurarArquivo,
     definirAjustes,
     desfazer,
     refazer,

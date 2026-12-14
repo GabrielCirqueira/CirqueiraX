@@ -1,5 +1,6 @@
 import { useCategorias } from '@/features/downloads-video/hooks/useDownloadsVideo'
 import { PainelAjustesImagem } from '@/features/editor-imagem/components/PainelAjustesImagem'
+import { BotaoMelhorar } from '@/features/editor-imagem/components/lote/BotaoMelhorar'
 import { VisualizadorFotoLote } from '@/features/editor-imagem/components/lote/VisualizadorFotoLote'
 import { useBitmapDoBlob } from '@/features/editor-imagem/hooks/useBitmapDoBlob'
 import { useCoresRecentes } from '@/features/editor-imagem/hooks/useCoresRecentes'
@@ -358,6 +359,8 @@ const EditorMidiasView = memo(function EditorMidiasView() {
           onCopiarAjustes={copiarAjustesFoto}
           onDefinirData={(id, data) => lote.definirDatas({ [id]: data })}
           onRestaurarData={(id) => lote.restaurarDatas([id])}
+          onLimpar={lote.limparManchas}
+          onRestaurarArquivo={lote.restaurarArquivo}
         />
       )
     }
@@ -491,6 +494,9 @@ const EditorMidiasView = memo(function EditorMidiasView() {
             overflowY="auto"
           >
             <Box p={4}>
+              {fotosAlvo.length > 0 && (
+                <BotaoMelhorar fotos={fotosAlvo} onAplicar={lote.aplicarPorFoto} />
+              )}
               <PainelAjustesImagem
                 ajustes={ajustesReferencia}
                 fonteMiniatura={fonteMiniatura}

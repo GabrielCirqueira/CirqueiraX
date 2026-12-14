@@ -18,7 +18,6 @@ import {
   distribuirComIntervalo,
   distribuirUniforme,
   doInputDataHora,
-  formatarDataExibicao,
   paraInputDataHora,
 } from '../utils/dataCaptura'
 import { ListaPreviaDataHorario } from './ListaPreviaDataHorario'

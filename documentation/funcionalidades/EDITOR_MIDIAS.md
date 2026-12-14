@@ -55,3 +55,12 @@ Como no restante do sistema, o Google Fotos depende da **categoria**: se ela tem
 ## Ordem na distribuição de horários
 
 A janela **Data e horário** (Editor de mídias, editor de imagens em lote e Enviar arquivos) mostra, na prévia, **todas** as mídias com miniatura. Em "Distribuir horários", dá para mudar a ordem arrastando a linha ou usando os botões de início, subir, descer e fim (no celular, só os botões). A ordem passa a constar como **Do meu jeito** e é ela que recebe os horários ao clicar em Aplicar.
+
+## Melhorar e limpar manchas (fotos)
+
+Vale no Editor de mídias e no editor de imagens em lote. Tudo roda no navegador, sem IA.
+
+- **Melhorar foto / Melhorar N fotos** (topo do painel de ajustes): analisa cada foto (`melhoriaAutomatica.ts`) e define exposição, contraste, sombras, realces, saturação, temperatura, tonalidade, nitidez e **suavizar ruído**. Vale para a foto aberta, a seleção ou todas; é um passo só no Ctrl+Z, e os controles continuam editáveis.
+- **Limpar manchas** (com a foto aberta): um pincel cobre a sujeira, que é preenchida com um trecho vizinho (`limpezaManchas.ts`), corrigindo a luz pela borda. O pincel precisa cobrir a mancha inteira. **Desfazer limpeza** volta ao arquivo original.
+- A foto limpa é regravada (JPEG 95 ou PNG), então os metadados da câmera, fora a data, não são mantidos.
+- Vídeos não recebem essas duas opções.

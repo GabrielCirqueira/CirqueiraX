@@ -279,6 +279,7 @@
 | M253 | Letra na Barra: Ctrl + Clique, Avançar a Música e Fila de Reprodução | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-253--letra-na-barra-ctrl--clique-avançar-a-música-e-fila-de-reprodução) |
 | M254 | Letra na Barra: Controle de Volume | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-254--letra-na-barra-controle-de-volume) |
 | M255 | Letra na Barra: Escolher na Fila sem Ouvir as Músicas do Meio | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-255--letra-na-barra-escolher-na-fila-sem-ouvir-as-músicas-do-meio) |
+| M272 | Editor de Fotos: Botão Melhorar e Pincel de Limpar Manchas | ✅ Concluído | 14/12/2026 | [ver](MELHORIAS_14.md#melhoria-272--editor-de-fotos-botão-melhorar-e-pincel-de-limpar-manchas) |
 | M271 | Distribuir Horários: Miniaturas e Ordem Manual das Mídias | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_14.md#melhoria-271--distribuir-horários-miniaturas-e-ordem-manual-das-mídias) |
 | M270 | Google Fotos: Aviso de Conexão Caída e Reenvio em Lote das Falhas | ✅ Concluído | 11/12/2026 | [ver](MELHORIAS_14.md#melhoria-270--google-fotos-aviso-de-conexão-caída-e-reenvio-em-lote-das-falhas) |
 | M269 | Transcrição: Arquivos de Até 4 GB e Mídia Grande Apagada Depois de Transcrever | ✅ Concluído | 11/12/2026 | [ver](MELHORIAS_14.md#melhoria-269--transcrição-arquivos-de-até-4-gb-e-mídia-grande-apagada-depois-de-transcrever) |

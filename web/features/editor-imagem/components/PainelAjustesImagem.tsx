@@ -158,6 +158,7 @@ const SLIDERS_COR: ItemSlider[] = [
 
 const SLIDERS_DETALHES: ItemSlider[] = [
   { chave: 'nitidez', rotulo: 'Nitidez' },
+  { chave: 'suavizarRuido', rotulo: 'Suavizar ruído' },
   { chave: 'desfoque', rotulo: 'Desfoque' },
 ]
 

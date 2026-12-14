@@ -16,6 +16,7 @@ const FORCA_SEPIA = 0.9
 const PISO_MAXIMO_DESBOTAR = 70
 const FORCA_NITIDEZ = 1.6
 const REDUCAO_NITIDEZ = 2
+const LIMIAR_RUIDO = 28
 const RAIO_MAXIMO_DESFOQUE_RELATIVO = 0.012
 const RAIO_MINIMO_DESFOQUE = 1
 const OPACIDADE_MAXIMA_VINHETA = 0.78
@@ -36,6 +37,7 @@ const CHAVES_PIXEL: Array<keyof AjustesImagem> = [
   'tonalidade',
   'matiz',
   'nitidez',
+  'suavizarRuido',
   'desfoque',
   'desbotar',
   'pretoEBranco',
@@ -222,6 +224,26 @@ function desfocarCanvas(canvas: HTMLCanvasElement, raio: number) {
   contexto.restore()
 }
 
+/** Mistura com a versão borrada só onde a diferença é pequena (ruído), preservando contornos. */
+function suavizarRuido(canvas: HTMLCanvasElement, dados: ImageData, quantidade: number) {
+  const suave = criarCanvas(canvas.width, canvas.height)
+  const contextoSuave = suave.getContext('2d', { willReadFrequently: true })
+  if (!contextoSuave) return
+  contextoSuave.drawImage(canvas, 0, 0)
+  desfocarCanvas(suave, REDUCAO_NITIDEZ)
+  const borrado = contextoSuave.getImageData(0, 0, suave.width, suave.height).data
+  const forca = quantidade / 100
+  const pixels = dados.data
+  for (let i = 0; i < pixels.length; i += CANAIS) {
+    for (let canal = 0; canal < 3; canal += 1) {
+      const original = pixels[i + canal] ?? 0
+      const diferenca = (borrado[i + canal] ?? 0) - original
+      const peso = Math.max(0, 1 - Math.abs(diferenca) / LIMIAR_RUIDO)
+      pixels[i + canal] = original + forca * peso * diferenca
+    }
+  }
+}
+
 function aplicarNitidez(canvas: HTMLCanvasElement, dados: ImageData, nitidez: number) {
   const suave = criarCanvas(canvas.width, canvas.height)
   const contextoSuave = suave.getContext('2d', { willReadFrequently: true })
@@ -258,6 +280,10 @@ function processarPixels(
   }
 
   const dados = contexto.getImageData(0, 0, canvas.width, canvas.height)
+  if (ajustes.suavizarRuido > 0) {
+    suavizarRuido(canvas, dados, ajustes.suavizarRuido)
+    contexto.putImageData(dados, 0, 0)
+  }
   if (ajustes.nitidez > 0) aplicarNitidez(canvas, dados, ajustes.nitidez)
   aplicarCor(dados.data, ajustes)
   contexto.putImageData(dados, 0, 0)

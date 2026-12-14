@@ -171,6 +171,7 @@ export interface AjustesImagem {
   tonalidade: number
   matiz: number
   nitidez: number
+  suavizarRuido: number
   desfoque: number
   vinheta: number
   desbotar: number
@@ -347,6 +348,8 @@ export type SituacaoFotoLote = 'carregando' | 'pronta' | 'erro'
 export interface FotoLote {
   id: string
   arquivo: File
+  /** Arquivo de antes da limpeza de manchas. */
+  arquivoOriginal?: File
   nome: string
   tipoMime: string
   largura: number

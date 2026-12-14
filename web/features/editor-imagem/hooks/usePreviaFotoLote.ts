@@ -6,6 +6,7 @@ import type { FonteComTamanho } from '../utils/processamentoImagem'
 
 interface PreviaCarregada {
   id: string
+  arquivo: File
   fonte: FonteComTamanho & { fonte: ImageBitmap }
 }
 
@@ -26,15 +27,15 @@ export function usePreviaFotoLote(foto: FotoLote | null) {
       trocar(null)
       return
     }
-    if (previaRef.current?.id === foto.id) return
-    const id = foto.id
+    if (previaRef.current?.id === foto.id && previaRef.current.arquivo === foto.arquivo) return
+    const { id, arquivo } = foto
     carregarPreviaFoto(foto.arquivo)
       .then(({ bitmap, largura, altura }) => {
         if (pedido !== pedidoRef.current) {
           bitmap.close()
           return
         }
-        trocar({ id, fonte: { fonte: bitmap, largura, altura } })
+        trocar({ id, arquivo, fonte: { fonte: bitmap, largura, altura } })
       })
       .catch(() => {
         if (pedido === pedidoRef.current) trocar(null)
@@ -50,7 +51,7 @@ export function usePreviaFotoLote(foto: FotoLote | null) {
     }
   })
 
-  useUpdateEffect(carregar, [foto?.id, foto?.situacao])
+  useUpdateEffect(carregar, [foto?.id, foto?.situacao, foto?.arquivo])
 
   return previa && previa.id === foto?.id ? previa.fonte : null
 }

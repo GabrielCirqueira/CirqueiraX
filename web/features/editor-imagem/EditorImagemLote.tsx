@@ -8,6 +8,7 @@ import { MousePointerClick, Target } from 'lucide-react'
 import { type ChangeEvent, type DragEvent, memo, useRef, useState } from 'react'
 import { PainelAjustesImagem } from './components/PainelAjustesImagem'
 import { AreaSoltarFotosLote } from './components/lote/AreaSoltarFotosLote'
+import { BotaoMelhorar } from './components/lote/BotaoMelhorar'
 import { CabecalhoLote } from './components/lote/CabecalhoLote'
 import { GradeFotosLote } from './components/lote/GradeFotosLote'
 import { ModalExportarLote } from './components/lote/ModalExportarLote'
@@ -276,6 +277,8 @@ const EditorImagemLoteView = memo(function EditorImagemLoteView() {
           onCopiarAjustes={copiarAjustes}
           onDefinirData={(id, data) => lote.definirDatas({ [id]: data })}
           onRestaurarData={(id) => lote.restaurarDatas([id])}
+          onLimpar={lote.limparManchas}
+          onRestaurarArquivo={lote.restaurarArquivo}
         />
       )
     }
@@ -367,6 +370,10 @@ const EditorImagemLoteView = memo(function EditorImagemLoteView() {
             overflowY="auto"
           >
             <Box p={4}>
+              <BotaoMelhorar
+                fotos={focada ? [focada] : selecionadasLista.length > 0 ? selecionadasLista : fotos}
+                onAplicar={lote.aplicarPorFoto}
+              />
               <PainelAjustesImagem
                 ajustes={referencia?.ajustes ?? AJUSTES_PADRAO_IMAGEM}
                 fonteMiniatura={fonteMiniatura}

@@ -13,8 +13,16 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react'
-import { ArrowLeft, ChevronLeft, ChevronRight, Copy, History, LayoutGrid } from 'lucide-react'
-import { memo, useRef } from 'react'
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Eraser,
+  History,
+  LayoutGrid,
+} from 'lucide-react'
+import { memo, useRef, useState } from 'react'
 import type { AjustesImagem, FotoLote } from '../../types'
 import { AJUSTES_PADRAO_IMAGEM, temAjustesAtivos } from '../../utils/ajustesImagem'
 import { rotuloFonteData } from '../../utils/loteImagens'
@@ -23,6 +31,7 @@ import {
   desenharFotoAjustada,
   liberarCanvas,
 } from '../../utils/processamentoImagem'
+import { DialogoLimpeza } from './DialogoLimpeza'
 
 export interface VisualizadorFotoLoteProps {
   foto: FotoLote
@@ -37,6 +46,8 @@ export interface VisualizadorFotoLoteProps {
   onCopiarAjustes: (destino: 'todas' | 'selecionadas') => void
   onDefinirData: (id: string, data: string) => void
   onRestaurarData: (id: string) => void
+  onLimpar: (id: string, arquivo: File) => void
+  onRestaurarArquivo: (id: string) => void
 }
 
 export const VisualizadorFotoLote = memo(function VisualizadorFotoLote({
@@ -52,7 +63,10 @@ export const VisualizadorFotoLote = memo(function VisualizadorFotoLote({
   onCopiarAjustes,
   onDefinirData,
   onRestaurarData,
+  onLimpar,
+  onRestaurarArquivo,
 }: VisualizadorFotoLoteProps) {
+  const [limpando, setLimpando] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const quadroRef = useRef<number | null>(null)
   const indice = fotos.findIndex((item) => item.id === foto.id)
@@ -147,6 +161,22 @@ export const VisualizadorFotoLote = memo(function VisualizadorFotoLote({
             </IconButton>
           )}
         </HStack>
+        <Button size="sm" variant="outline" borderRadius="lg" onClick={() => setLimpando(true)}>
+          <Eraser size={14} />
+          Limpar manchas
+        </Button>
+        {foto.arquivoOriginal && (
+          <Button size="sm" variant="ghost" onClick={() => onRestaurarArquivo(foto.id)}>
+            Desfazer limpeza
+          </Button>
+        )}
+        {limpando && (
+          <DialogoLimpeza
+            foto={foto}
+            onFechar={() => setLimpando(false)}
+            onSalvar={(arquivo) => onLimpar(foto.id, arquivo)}
+          />
+        )}
         <Menu.Root positioning={{ placement: 'bottom-end' }}>
           <Menu.Trigger asChild>
             <Button
