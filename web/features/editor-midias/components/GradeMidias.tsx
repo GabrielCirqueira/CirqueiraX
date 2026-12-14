@@ -177,7 +177,10 @@ export const GradeMidias = memo(function GradeMidias({
         overflowY="auto"
         p={{ base: 2, md: 4 }}
         gap={{ base: 2, md: 3 }}
-        minChildWidth={{ base: '140px', md: '190px' }}
+        templateColumns={{
+          base: 'repeat(auto-fill, minmax(140px, 1fr))',
+          md: 'repeat(auto-fill, minmax(220px, 1fr))',
+        }}
         alignContent="start"
       >
         {mostrarVideos &&

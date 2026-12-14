@@ -57,6 +57,8 @@ export const CartaoVideoLote = memo(function CartaoVideoLote({
           <Image
             src={video.miniaturaUrl}
             alt={video.nome}
+            position="absolute"
+            inset={0}
             w="full"
             h="full"
             objectFit="contain"

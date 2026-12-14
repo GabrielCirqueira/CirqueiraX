@@ -4,6 +4,18 @@
 
 ---
 
+### ✅ Melhoria 273 — Editor de Mídias: Foto Vertical Gigante na Grade
+
+- **Status**: Concluído
+- **Data**: 14 de dezembro de 2026
+- **Pedido**: ao subir uma foto, ela ficava enorme no editor e só dava para ver o topo.
+- **Causa**: nos cartões da grade a imagem, quando vertical, esticava o cartão (2.151 px numa tela de 768), e com uma mídia só o cartão ocupava a largura toda.
+- **Solução**: a imagem passa a ser posicionada dentro do cartão 4:3 (inteira, sem cortar) e as colunas têm tamanho limitado (mínimo 140 px no celular, 220 px no computador), no Editor de mídias e no editor em lote, para fotos e vídeos.
+- **Validação**: no Chromium, com uma imagem vertical de 1500×3200 no editor em lote, o cartão ficou com 241×180 e a foto aberta coube na tela (239×509). Não testado: o Editor de mídias, o editor individual (/editor-imagem) e o celular.
+- **Arquivos**: `web/features/editor-imagem/components/lote/{CartaoFotoLote,GradeFotosLote}.tsx`, `web/features/editor-midias/components/{CartaoVideoLote,GradeMidias}.tsx`.
+
+---
+
 ### ✅ Melhoria 272 — Editor de Fotos: Botão Melhorar e Pincel de Limpar Manchas
 
 - **Status**: Concluído

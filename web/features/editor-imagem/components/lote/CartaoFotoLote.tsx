@@ -57,6 +57,8 @@ export const CartaoFotoLote = memo(function CartaoFotoLote({
           <Image
             src={imagem}
             alt={foto.nome}
+            position="absolute"
+            inset={0}
             w="full"
             h="full"
             objectFit="contain"
