@@ -21,7 +21,7 @@ A mesma letra também aparece na barra de tarefas do Linux: [LETRA_PAINEL.md](LE
 - Clicar numa linha abre **Ouvir linha**, **Devagar** e o palavra por palavra.
 - **Mostrar**: liga e desliga a pronúncia e a tradução. A primeira vez que a tradução é ligada, a letra é traduzida e fica salva.
 - **Pronúncia**: Simples, Clara ou Fala natural (o mesmo modo do tradutor; ver [MOTOR_PRONUNCIA.md](MOTOR_PRONUNCIA.md)).
-- **Letra fora do tempo?** adianta ou atrasa de meio em meio segundo, até 10 s.
+- **Letra fora do tempo?** adianta ou atrasa de 0,5 s ou de 5 s, até 60 s, e o ajuste fica salvo para aquela música.
 - O cartão mostra de onde veio a música (selo **Spotify** ou **YouTube Music**) e o link para abri-la lá.
 
 As escolhas ficam no navegador: `pronuncia:musica:pronuncia`, `pronuncia:musica:traducao` e `pronuncia:musica:ajuste`.
