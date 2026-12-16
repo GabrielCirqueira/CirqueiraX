@@ -1,6 +1,7 @@
 import { ROTA_EDITOR_IMAGEM } from '@/features/editor-imagem/utils/rotaEditor'
 import { Box, Button, HStack, IconButton, Menu, Portal, Text, VStack } from '@chakra-ui/react'
 import {
+  ArrowLeft,
   Download,
   Eraser,
   FileVideo,
@@ -16,9 +17,14 @@ import {
 } from 'lucide-react'
 import { memo } from 'react'
 import { Link } from 'react-router-dom'
-import { ROTA_EDITOR_VIDEO } from '../utils/rotas'
+import type { ResumoSincronizacao } from '../types'
+import { ROTA_EDITOR_VIDEO, ROTA_PROJETOS_MIDIAS } from '../utils/rotas'
+import { IndicadorSalvamento } from './IndicadorSalvamento'
+import { TituloProjetoMidias } from './TituloProjetoMidias'
 
 export interface CabecalhoMidiasProps {
+  titulo: string
+  resumoSincronizacao: ResumoSincronizacao
   totalFotos: number
   totalVideos: number
   totalComAjustes: number
@@ -27,6 +33,8 @@ export interface CabecalhoMidiasProps {
   exportando: boolean
   podeImagem: boolean
   podeVideo: boolean
+  onRenomear: (titulo: string) => void
+  onReenviar: () => void
   onDesfazer: () => void
   onRefazer: () => void
   onEscolherArquivos: () => void
@@ -36,6 +44,8 @@ export interface CabecalhoMidiasProps {
 }
 
 export const CabecalhoMidias = memo(function CabecalhoMidias({
+  titulo,
+  resumoSincronizacao,
   totalFotos,
   totalVideos,
   totalComAjustes,
@@ -44,6 +54,8 @@ export const CabecalhoMidias = memo(function CabecalhoMidias({
   exportando,
   podeImagem,
   podeVideo,
+  onRenomear,
+  onReenviar,
   onDesfazer,
   onRefazer,
   onEscolherArquivos,
@@ -65,6 +77,19 @@ export const CabecalhoMidias = memo(function CabecalhoMidias({
       flexWrap="wrap"
     >
       <HStack gap={3} minW={0} flex="1">
+        <IconButton
+          asChild
+          size="sm"
+          variant="ghost"
+          borderRadius="lg"
+          color="fg.muted"
+          aria-label="Voltar para os projetos"
+          title="Voltar para os projetos"
+        >
+          <Link to={ROTA_PROJETOS_MIDIAS}>
+            <ArrowLeft size={16} />
+          </Link>
+        </IconButton>
         <Box
           p={1.5}
           borderRadius="lg"
@@ -75,14 +100,17 @@ export const CabecalhoMidias = memo(function CabecalhoMidias({
           <WandSparkles size={16} />
         </Box>
         <VStack gap={0} alignItems="flex-start" minW={0}>
-          <Text as="h1" fontSize="sm" fontWeight="semibold" lineHeight="1.3">
-            Editor de mídias
-          </Text>
-          <Text fontSize="xs" color="fg.subtle" truncate>
-            {total === 0
-              ? 'Fotos e vídeos juntos: ajuste, corte e envie ao Google Fotos.'
-              : `${totalFotos} imagens · ${totalVideos} vídeos · ${totalComAjustes} com ajustes`}
-          </Text>
+          <TituloProjetoMidias titulo={titulo} onRenomear={onRenomear} />
+          <HStack gap={2} minW={0}>
+            <Text fontSize="xs" color="fg.subtle" truncate>
+              {total === 0
+                ? 'Solte fotos e vídeos para começar.'
+                : `${totalFotos} imagens · ${totalVideos} vídeos · ${totalComAjustes} com ajustes`}
+            </Text>
+            {total > 0 && (
+              <IndicadorSalvamento resumo={resumoSincronizacao} onReenviar={onReenviar} />
+            )}
+          </HStack>
         </VStack>
         <HStack gap={0.5} ms={{ base: 0, md: 4 }}>
           <IconButton

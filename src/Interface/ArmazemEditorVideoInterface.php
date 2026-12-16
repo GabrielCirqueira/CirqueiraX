@@ -14,6 +14,8 @@ interface ArmazemEditorVideoInterface
 
     public function criarDeMidia(Usuario $usuario, string $mediaItemUuid, string $caminhoOrigem, string $nome, int $tamanhoBytes, string $tipoMime): SessaoEditorVideo;
 
+    public function criarDeArquivoExterno(Usuario $usuario, string $caminhoOrigem, string $nome, int $tamanhoBytes, string $tipoMime): SessaoEditorVideo;
+
     public function criarDeProjeto(Usuario $usuario, string $projetoUuid, ?string $mediaItemOrigemUuid, string $caminhoOrigem, string $nome, int $tamanhoBytes, string $tipoMime): SessaoEditorVideo;
 
     public function buscar(Usuario $usuario, string $id): SessaoEditorVideo;

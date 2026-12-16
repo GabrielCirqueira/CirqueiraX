@@ -79,6 +79,10 @@ const router = createBrowserRouter(
             />
             <Route
               path="editor-midias"
+              lazy={() => lazyWithRetry(() => import('@/features/editor-midias/ProjetosMidias'))}
+            />
+            <Route
+              path="editor-midias/:uuid"
               lazy={() => lazyWithRetry(() => import('@/features/editor-midias/EditorMidias'))}
             />
             <Route

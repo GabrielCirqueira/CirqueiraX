@@ -7,6 +7,7 @@ namespace App\Controller\EditorVideo;
 use App\Controller\Common\DefaultController;
 use App\DataObject\EditorVideo\EnviarSaidaProjetoBibliotecaDTO;
 use App\DataObject\EditorVideo\ExportarEdicaoVideoDTO;
+use App\DataObject\EditorVideo\IniciarDeItemMidiasEditorVideoDTO;
 use App\DataObject\EditorVideo\IniciarDeMidiaEditorVideoDTO;
 use App\DataObject\EditorVideo\IniciarEnvioEditorVideoDTO;
 use App\DataObject\EditorVideo\RenomearProjetoVideoDTO;
@@ -55,6 +56,12 @@ final class EditorVideoController extends DefaultController
     public function iniciarDeMidia(#[CurrentUser] Usuario $usuario, #[MapRequestPayload] IniciarDeMidiaEditorVideoDTO $dto): Response
     {
         return $this->created($this->normalizarSessao($this->gerenciarSessaoService->iniciarDeMidia($usuario, $dto)));
+    }
+
+    #[Route('/sessoes/projeto-midias', name: 'iniciar_projeto_midias', methods: ['POST'])]
+    public function iniciarDeItemProjetoMidias(#[CurrentUser] Usuario $usuario, #[MapRequestPayload] IniciarDeItemMidiasEditorVideoDTO $dto): Response
+    {
+        return $this->created($this->normalizarSessao($this->gerenciarSessaoService->iniciarDeItemProjetoMidias($usuario, $dto)));
     }
 
     #[Route('/sessoes/{id}/partes/{indice}', name: 'receber_parte', requirements: ['indice' => '\d+'], methods: ['PUT'])]

@@ -6,7 +6,7 @@ import { validarArquivoVideoLocal } from '@/features/editor-video/utils/tempoVid
 import { detectarDataCaptura } from '@/features/upload-manual/utils/dataCaptura'
 import { useMountEffect } from '@/shared/hooks'
 import { useRef, useState } from 'react'
-import type { VideoLote } from '../types'
+import type { EstadoItemProjeto, VideoLote } from '../types'
 import { aplicarParcialNoVideo } from '../utils/ajustesComuns'
 import { lerInformacoesVideo } from '../utils/leituraVideo'
 
@@ -29,10 +29,24 @@ function chaveArquivo(arquivo: File): string {
   return `${arquivo.name}|${arquivo.size}|${arquivo.lastModified}`
 }
 
+export interface EntradaVideoRestaurada {
+  id: string
+  nome: string
+  projetoUuid: string
+  tamanhoBytes: number
+  modificadoEmMs: number | null
+  urlPreview: string
+  miniatura: Blob | null
+  duracaoSegundos: number
+  estado: EstadoItemProjeto
+}
+
 function criarVideo(arquivo: File): VideoLote {
   return {
-    id: `video_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+    id: crypto.randomUUID(),
     arquivo,
+    origemServidor: null,
+    chaveOrigem: chaveArquivo(arquivo),
     nome: arquivo.name,
     urlPreview: URL.createObjectURL(arquivo),
     miniatura: null,
@@ -98,7 +112,7 @@ export function useLoteVideos() {
   }
 
   function adicionarArquivos(arquivos: File[]): ResultadoAdicaoVideos {
-    const existentes = new Set(videosRef.current.map((video) => chaveArquivo(video.arquivo)))
+    const existentes = new Set(videosRef.current.map((video) => video.chaveOrigem))
     const candidatos: File[] = []
     let ignorados = 0
     for (const arquivo of arquivos) {
@@ -123,6 +137,37 @@ export function useLoteVideos() {
       ignorados,
       excedentes: candidatos.length - novos.length,
     }
+  }
+
+  function restaurarVideos(entradas: EntradaVideoRestaurada[]) {
+    const restaurados = entradas.map((entrada): VideoLote => {
+      const miniaturaUrl = entrada.miniatura ? URL.createObjectURL(entrada.miniatura) : null
+      if (miniaturaUrl) urlsMiniaturas.current.add(miniaturaUrl)
+      const referencia = new File([], entrada.nome, { lastModified: entrada.modificadoEmMs ?? 0 })
+      const duracao = entrada.duracaoSegundos
+      return {
+        id: entrada.id,
+        arquivo: null,
+        origemServidor: { projetoUuid: entrada.projetoUuid, itemUuid: entrada.id },
+        chaveOrigem: `${entrada.nome}|${entrada.tamanhoBytes}|${entrada.modificadoEmMs ?? 0}`,
+        nome: entrada.nome,
+        urlPreview: entrada.urlPreview,
+        miniatura: entrada.miniatura,
+        miniaturaUrl,
+        duracaoSegundos: duracao,
+        inicioSegundos: entrada.estado.inicioSegundos ?? 0,
+        fimSegundos: entrada.estado.fimSegundos ?? duracao,
+        ajustes: (entrada.estado.ajustes as AjustesVideo | undefined) ?? {
+          ...AJUSTES_PADRAO_VIDEO,
+        },
+        dataCaptura: entrada.estado.dataCaptura ?? detectarDataCaptura(referencia).data,
+        situacao: 'pronto',
+        erro: null,
+      }
+    })
+    const todos = [...videosRef.current, ...restaurados]
+    videosRef.current = todos
+    setVideos(todos)
   }
 
   function remover(ids: string[]) {
@@ -225,6 +270,7 @@ export function useLoteVideos() {
     focadoId,
     focado: videos.find((video) => video.id === focadoId) ?? null,
     adicionarArquivos,
+    restaurarVideos,
     remover,
     aplicarParcial,
     restaurarAjustes,

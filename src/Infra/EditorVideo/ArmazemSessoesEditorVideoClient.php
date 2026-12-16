@@ -73,6 +73,25 @@ final readonly class ArmazemSessoesEditorVideoClient implements ArmazemEditorVid
         return $sessao;
     }
 
+    public function criarDeArquivoExterno(Usuario $usuario, string $caminhoOrigem, string $nome, int $tamanhoBytes, string $tipoMime): SessaoEditorVideo
+    {
+        $sessao = new SessaoEditorVideo(
+            id: bin2hex(random_bytes(16)),
+            usuarioId: (int) $usuario->getId(),
+            nome: $nome,
+            tamanhoBytes: $tamanhoBytes,
+            tipoMime: $tipoMime,
+            criadaEm: time(),
+            caminhoOrigemExterno: $caminhoOrigem,
+            status: StatusEdicaoVideo::Pronto,
+        );
+
+        $this->garantirDiretorio($this->pastaDaSessao($sessao->usuarioId, $sessao->id));
+        $this->salvar($sessao);
+
+        return $sessao;
+    }
+
     public function criarDeProjeto(Usuario $usuario, string $projetoUuid, ?string $mediaItemOrigemUuid, string $caminhoOrigem, string $nome, int $tamanhoBytes, string $tipoMime): SessaoEditorVideo
     {
         $sessao = new SessaoEditorVideo(

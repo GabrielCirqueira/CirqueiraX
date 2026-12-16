@@ -64,3 +64,18 @@ Vale no Editor de mídias e no editor de imagens em lote. Tudo roda no navegador
 - **Limpar manchas** (com a foto aberta): um pincel cobre a sujeira, que é preenchida com um trecho vizinho (`limpezaManchas.ts`), corrigindo a luz pela borda. O pincel precisa cobrir a mancha inteira. A cópia vem de perto e evita trechos de cor diferente; **Copiar daqui** (ou Alt+clique) deixa escolher o pedaço limpo. **Desfazer limpeza** volta ao arquivo original.
 - A foto limpa é regravada (JPEG 95 ou PNG), então os metadados da câmera, fora a data, não são mantidos.
 - Vídeos não recebem essas duas opções.
+
+## Projetos salvos
+
+O Editor de mídias trabalha com **projetos** guardados no servidor.
+
+- `/editor-midias` lista os projetos do usuário (capa, contagem de fotos e vídeos, última edição). Cada cartão abre, renomeia ou apaga o projeto; **Novo projeto** abre `/editor-midias/novo`.
+- Ao soltar o primeiro arquivo em `/editor-midias/novo`, o projeto é criado no banco e a rota passa a ser `/editor-midias/{uuid}` (sem recarregar a tela). Dá para renomear clicando no título.
+- Cada foto e vídeo é enviado em partes de 8 MiB (`PUT .../itens/{item}/partes/{n}`, novas tentativas por parte) e concluído; a miniatura é enviada junto. Fotos até 512 MiB, vídeos até 4 GiB, no máximo 1.500 itens por projeto; o servidor sempre deixa 2 GiB livres.
+- Ajustes, data, corte do vídeo e a versão limpa pelo pincel são salvos sozinhos (`PUT .../estado`, só o que mudou). O indicador no cabeçalho mostra **Tudo salvo**, **Salvando…**, **Enviando N · %** ou erro com **Tentar de novo**.
+- Ao reabrir, as fotos são baixadas (original e versão limpa, quando existe) e os vídeos tocam direto do servidor. Exportar um vídeo restaurado usa `POST /editor-video/sessoes/projeto-midias`, que cria a sessão a partir do arquivo guardado.
+- Remover uma mídia apaga o arquivo no servidor; apagar o projeto apaga tudo.
+- Os arquivos ficam em `{MEDIA_STORAGE_PATH}/.editor_midias_projetos/{usuário}/{projeto}/`. O download usa `?token=` (só GET) para o `<video>` poder tocar.
+- Tabelas: `projeto_editor_midias` e `item_projeto_editor_midias` (a segunda apaga em cascata com o projeto).
+- Acesso: quem tem a permissão do Editor de Imagem ou do Editor de Vídeo; cada projeto só aparece para o dono.
+- Uploads interrompidos ficam como "recebendo" e não aparecem ao reabrir (a tela avisa quantos); é preciso adicioná-los de novo.

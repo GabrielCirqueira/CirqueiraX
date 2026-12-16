@@ -8,6 +8,7 @@ import { sugerirNomeBaseVideo } from '@/features/editor-video/utils/tempoVideo'
 import { useMountEffect } from '@/shared/hooks'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
+import { iniciarSessaoVideoDeItemProjeto } from '../api'
 import type { ProgressoExportacaoVideos, ProgressoVideoExportacao, VideoLote } from '../types'
 
 const INTERVALO_CONSULTA_MS = 3000
@@ -54,16 +55,24 @@ export function useExportacaoVideos() {
 
   async function processar(video: VideoLote, categoriaId: string | null, signal: AbortSignal) {
     atualizarItem(video.id, { etapa: 'enviando', percentual: 0 })
-    const sessao = await enviarVideoEmPartes({
-      arquivo: video.arquivo,
-      signal,
-      onProgresso: ({ bytesEnviados }) =>
-        atualizarItem(video.id, {
-          percentual: Math.round(
-            (bytesEnviados / Math.max(video.arquivo.size, 1)) * PERCENTUAL_FIM_ENVIO
-          ),
-        }),
-    })
+    const arquivo = video.arquivo
+    const sessao =
+      !arquivo && video.origemServidor
+        ? await iniciarSessaoVideoDeItemProjeto(
+            video.origemServidor.projetoUuid,
+            video.origemServidor.itemUuid,
+            signal
+          )
+        : await enviarVideoEmPartes({
+            arquivo: arquivo as File,
+            signal,
+            onProgresso: ({ bytesEnviados }) =>
+              atualizarItem(video.id, {
+                percentual: Math.round(
+                  (bytesEnviados / Math.max(arquivo?.size ?? 1, 1)) * PERCENTUAL_FIM_ENVIO
+                ),
+              }),
+          })
     const inteiro = video.inicioSegundos <= 0 && video.fimSegundos >= video.duracaoSegundos
     let atual = await solicitarExportacaoVideo(sessao.id, {
       modo: 'unir',

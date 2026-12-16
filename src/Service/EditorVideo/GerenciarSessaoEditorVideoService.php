@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\EditorVideo;
 
 use App\DataObject\EditorVideo\EstadoPreviaCorVideoDTO;
+use App\DataObject\EditorVideo\IniciarDeItemMidiasEditorVideoDTO;
 use App\DataObject\EditorVideo\IniciarDeMidiaEditorVideoDTO;
 use App\DataObject\EditorVideo\IniciarEnvioEditorVideoDTO;
 use App\DataObject\EditorVideo\SessaoEditorVideo;
@@ -13,8 +14,10 @@ use App\Entity\Usuario;
 use App\Exception\EditorVideo\EditorVideoException;
 use App\Interface\ArmazemEditorVideoInterface;
 use App\Interface\ArmazenamentoInterface;
+use App\Interface\ArmazenamentoProjetoMidiasInterface;
 use App\Interface\RenderizadorVideoInterface;
 use App\Repository\MediaItemRepository;
+use App\Service\EditorMidias\ConsultarProjetosMidiasService;
 use App\Support\MetadataKeys;
 
 final readonly class GerenciarSessaoEditorVideoService
@@ -27,6 +30,8 @@ final readonly class GerenciarSessaoEditorVideoService
         private MediaItemRepository $mediaItemRepository,
         private ArmazenamentoInterface $armazenamento,
         private GerarPreviaCorVideoService $gerarPreviaCor,
+        private ConsultarProjetosMidiasService $consultarProjetosMidias,
+        private ArmazenamentoProjetoMidiasInterface $armazenamentoProjetoMidias,
     ) {
     }
 
@@ -83,6 +88,28 @@ final readonly class GerenciarSessaoEditorVideoService
         $sessao->registrarInspecao($metadata);
         $this->armazem->salvar($sessao);
         $this->gerarPreviaCor->agendarSeNecessario($sessao);
+
+        return $sessao;
+    }
+
+    public function iniciarDeItemProjetoMidias(Usuario $usuario, IniciarDeItemMidiasEditorVideoDTO $dto): SessaoEditorVideo
+    {
+        $item = $this->consultarProjetosMidias->obterItem($usuario, $dto->projetoUuid, $dto->itemUuid);
+        if (!$item->isVideo() || !$item->isPronto()) {
+            throw EditorVideoException::midiaOrigemInvalida();
+        }
+
+        $caminho = $this->armazenamentoProjetoMidias->caminhoOriginal((int) $usuario->getId(), $dto->projetoUuid, $dto->itemUuid);
+        if (!RegrasEditorVideo::mimeOuNomePermitido($item->tipoMime(), $item->nome())) {
+            throw EditorVideoException::tipoNaoPermitido();
+        }
+
+        $this->armazem->limparAbandonadas();
+        $metadata = $this->renderizador->inspecionar($caminho);
+        $mime = '' === $item->tipoMime() ? self::MIME_VIDEO_PADRAO : strtolower($item->tipoMime());
+        $sessao = $this->armazem->criarDeArquivoExterno($usuario, $caminho, $item->nome(), max(1, $item->tamanhoBytes()), $mime);
+        $sessao->registrarInspecao($metadata);
+        $this->armazem->salvar($sessao);
 
         return $sessao;
     }

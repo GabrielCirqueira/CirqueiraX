@@ -1,3 +1,4 @@
+import type { EstadoItemProjeto } from '@/features/editor-midias/types'
 import { useMountEffect } from '@/shared/hooks'
 import { useRef, useState } from 'react'
 import type { AjustesImagem, FotoLote } from '../types'
@@ -17,6 +18,14 @@ const MINIATURAS_SIMULTANEAS = 3
 const LIMITE_HISTORICO = 60
 
 type MapaAjustes = Record<string, AjustesImagem>
+
+export interface EntradaFotoRestaurada {
+  id: string
+  nome: string
+  arquivo: File
+  arquivoOriginal?: File
+  estado: EstadoItemProjeto
+}
 
 export interface ResultadoAdicao {
   adicionadas: number
@@ -178,6 +187,28 @@ export function useLoteImagens() {
       ignorados: ignorados + (imagens.length - novas.length),
       excedentes: Math.max(0, novas.length - vagas),
     }
+  }
+
+  function restaurarFotos(entradas: EntradaFotoRestaurada[]) {
+    const restauradas = entradas.map((entrada): FotoLote => {
+      const base = criarFotoLote(entrada.arquivo)
+      return {
+        ...base,
+        id: entrada.id,
+        nome: entrada.nome,
+        arquivoOriginal: entrada.arquivoOriginal,
+        ajustes: entrada.estado.ajustes
+          ? normalizarAjustesImagem(entrada.estado.ajustes as AjustesImagem)
+          : base.ajustes,
+        dataCaptura: entrada.estado.dataCaptura ?? base.dataCaptura,
+        fonteData: entrada.estado.fonteData ?? base.fonteData,
+      }
+    })
+    const proximas = [...fotosRef.current, ...restauradas]
+    fotosRef.current = proximas
+    setFotos(proximas)
+    filaPreparo.current.push(...restauradas.map((foto) => foto.id))
+    processarFilaPreparo()
   }
 
   function remover(ids: string[]) {
@@ -383,6 +414,7 @@ export function useLoteImagens() {
     podeDesfazer: historico.passado.length > 0,
     podeRefazer: historico.futuro.length > 0,
     adicionarArquivos,
+    restaurarFotos,
     remover,
     aplicarParcial,
     aplicarPorFoto,

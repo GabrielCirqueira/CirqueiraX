@@ -20,9 +20,10 @@ import { addToast } from '@/shared/components/ui/toaster'
 import { useMountEffect, useSEO, useUpdateEffect } from '@/shared/hooks'
 import { usuarioPossuiPermissao } from '@/shared/utils/funcionalidadesSistema'
 import { useAuthStore } from '@/stores'
-import { Box, Flex, HStack, Text } from '@chakra-ui/react'
+import { Box, Button, Flex, HStack, Spinner, Text, VStack } from '@chakra-ui/react'
 import { MousePointerClick, Target } from 'lucide-react'
 import { type ChangeEvent, type DragEvent, memo, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { AreaSoltarMidias } from './components/AreaSoltarMidias'
 import { CabecalhoMidias } from './components/CabecalhoMidias'
 import { GradeMidias } from './components/GradeMidias'
@@ -30,12 +31,14 @@ import { ModalExportarMidias } from './components/ModalExportarMidias'
 import { VisualizadorVideoLote } from './components/VisualizadorVideoLote'
 import { useExportacaoVideos } from './hooks/useExportacaoVideos'
 import { ehArquivoDeVideo, useLoteVideos } from './hooks/useLoteVideos'
+import { UUID_PROJETO_NOVO, useProjetoMidias } from './hooks/useProjetoMidias'
 import type { FiltroTipoMidia } from './types'
 import {
   ajustesImagemDeVideo,
   aplicarParcialNoVideo,
   contarAjustesComunsAtivos,
 } from './utils/ajustesComuns'
+import { montarRotaProjetoMidias } from './utils/rotas'
 
 const ALTURA_CABECALHO_APP = '56px'
 const TIPOS_ACEITOS = 'image/*,video/*,.heic,.heif,.mkv,.avi,.3gp'
@@ -48,16 +51,18 @@ function ehCampoDeTexto(alvo: EventTarget | null): boolean {
 }
 
 export function Component() {
-  return <EditorMidiasView />
+  const { uuid = UUID_PROJETO_NOVO } = useParams()
+  return <EditorMidiasView uuid={uuid} />
 }
 
-const EditorMidiasView = memo(function EditorMidiasView() {
+const EditorMidiasView = memo(function EditorMidiasView({ uuid }: { uuid: string }) {
   useSEO({
     title: 'Editor de mídias',
     description:
       'Ajuste fotos e vídeos juntos, corte vídeos e envie tudo para o Google Fotos de uma vez.',
   })
 
+  const navigate = useNavigate()
   const usuario = useAuthStore((s) => s.usuario)
   const podeImagem = usuarioPossuiPermissao(usuario, 'editor_imagem')
   const podeVideo = usuarioPossuiPermissao(usuario, 'editor_video')
@@ -79,6 +84,14 @@ const EditorMidiasView = memo(function EditorMidiasView() {
 
   const { fotos, selecionadas, focada } = lote
   const { videos, selecionados, focado } = vid
+  const projeto = useProjetoMidias({
+    uuidRota: uuid,
+    fotos,
+    videos,
+    restaurarFotos: lote.restaurarFotos,
+    restaurarVideos: vid.restaurarVideos,
+    aoCriarProjeto: (novoUuid) => navigate(montarRotaProjetoMidias(novoUuid), { replace: true }),
+  })
   const total = fotos.length + videos.length
   const fotosSelecionadas = fotos.filter((foto) => selecionadas.has(foto.id))
   const videosSelecionados = videos.filter((video) => selecionados.has(video.id))
@@ -116,13 +129,6 @@ const EditorMidiasView = memo(function EditorMidiasView() {
     setAjustesVideoPrevia(null)
     setComparando(false)
   }, [focada?.id, focado?.id])
-
-  useUpdateEffect(() => {
-    if (total === 0) return
-    const avisarAoSair = (evento: BeforeUnloadEvent) => evento.preventDefault()
-    window.addEventListener('beforeunload', avisarAoSair)
-    return () => window.removeEventListener('beforeunload', avisarAoSair)
-  }, [total > 0])
 
   function adicionar(arquivos: File[]) {
     const dosVideos = arquivos.filter(ehArquivoDeVideo)
@@ -268,7 +274,11 @@ const EditorMidiasView = memo(function EditorMidiasView() {
   }
 
   function limparTudo() {
-    if (!window.confirm(`Tirar as ${total} mídias do lote? Os ajustes delas serão perdidos.`))
+    if (
+      !window.confirm(
+        `Apagar as ${total} mídias deste projeto? Os arquivos e ajustes delas serão apagados do servidor.`
+      )
+    )
       return
     lote.limparTudo()
     vid.limparTudo()
@@ -335,6 +345,35 @@ const EditorMidiasView = memo(function EditorMidiasView() {
   ]
 
   const conteudoPrincipal = (() => {
+    if (projeto.erroCarregamento) {
+      return (
+        <VStack h="full" justify="center" gap={3} p={6}>
+          <Text fontSize="sm" color="fg.muted" textAlign="center">
+            {projeto.erroCarregamento}
+          </Text>
+          <Button
+            size="sm"
+            variant="outline"
+            borderRadius="lg"
+            onClick={() => navigate('/editor-midias')}
+          >
+            Ver meus projetos
+          </Button>
+        </VStack>
+      )
+    }
+    if (projeto.carregamento) {
+      return (
+        <VStack h="full" justify="center" gap={3} p={6}>
+          <Spinner size="lg" color="cirqueira.brand.400" />
+          <Text fontSize="sm" color="fg.muted">
+            Abrindo o projeto
+            {projeto.carregamento.total > 0 &&
+              `: ${projeto.carregamento.baixados} de ${projeto.carregamento.total} fotos`}
+          </Text>
+        </VStack>
+      )
+    }
     if (total === 0) {
       return (
         <AreaSoltarMidias
@@ -451,6 +490,10 @@ const EditorMidiasView = memo(function EditorMidiasView() {
       />
 
       <CabecalhoMidias
+        titulo={projeto.titulo}
+        resumoSincronizacao={projeto.resumo}
+        onRenomear={projeto.renomear}
+        onReenviar={projeto.reenviarFalhas}
         totalFotos={fotos.length}
         totalVideos={videos.length}
         totalComAjustes={totalComAjustes}

@@ -132,6 +132,7 @@ services:
     App\Interface\ArmazemProjetosVideoInterface: '@App\Infra\EditorVideo\ArmazemProjetosVideoClient'
     App\Interface\RenderizadorVideoInterface: '@App\Infra\EditorVideo\RenderizadorFfmpegVideoClient'
     App\Interface\ArmazenamentoProjetoImagemInterface: '@App\Infra\Storage\ArmazenamentoProjetoImagemClient'
+    App\Interface\ArmazenamentoProjetoMidiasInterface: '@App\Infra\Storage\ArmazenamentoProjetoMidiasClient'
 
     App\Domain\EditorVideo\MontadorFiltroFfmpegVideo:
         arguments:
@@ -148,6 +149,11 @@ services:
             $projectDir: '%kernel.project_dir%'
 
     App\Infra\Storage\ArmazenamentoProjetoImagemClient:
+        arguments:
+            $mediaStoragePath: '%env(MEDIA_STORAGE_PATH)%'
+            $projectDir: '%kernel.project_dir%'
+
+    App\Infra\Storage\ArmazenamentoProjetoMidiasClient:
         arguments:
             $mediaStoragePath: '%env(MEDIA_STORAGE_PATH)%'
             $projectDir: '%kernel.project_dir%'

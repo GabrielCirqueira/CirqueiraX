@@ -4,6 +4,29 @@
 
 ---
 
+### ✅ Melhoria 276 — Editor de Mídias com Projetos Salvos no Servidor
+
+- **Status**: Concluído
+- **Data**: 16 de dezembro de 2026
+- **Pedido**: ao soltar arquivos no Editor de mídias nada era salvo; recarregar a tela perdia tudo. Pediu que o envio já crie registro no banco, que a rota passe a usar o UUID do projeto, que toda edição seja salva e que a tela de entrada liste os projetos anteriores.
+- **Causa**: o lote vivia só na memória do navegador.
+- **Solução**:
+  - `/editor-midias` agora é a **lista de projetos** (capa em colagem, contagem, "editado há…", renomear, apagar, **Novo projeto**); o editor abre em `/editor-midias/{uuid}`;
+  - ao soltar o primeiro arquivo em `/editor-midias/novo` o projeto é criado no banco e a rota troca para o UUID, sem recarregar;
+  - cada foto e vídeo é enviado ao servidor em partes de 8 MiB (retomando por parte, com novas tentativas); a miniatura também é enviada;
+  - ajustes, data, corte do vídeo e a foto limpa com o pincel são salvos sozinhos (só o que mudou, após ~1,5 s), com o indicador **Tudo salvo / Salvando / Enviando N · %** e o botão "Tentar de novo" em caso de erro;
+  - tirar uma mídia do projeto apaga o arquivo no servidor; apagar o projeto apaga tudo;
+  - ao reabrir, as fotos são baixadas (original e versão limpa) e os vídeos passam a ser vistos direto do servidor; exportar um vídeo restaurado usa o arquivo guardado, sem enviar de novo;
+  - o aviso de "sair da página" só aparece enquanto há envio pendente.
+- **Validação**: no Chromium, com a API simulada: lista vazia, "Novo projeto" não cria nada até soltar arquivos, 2 fotos + 1 vídeo criam um único projeto e a rota vira o UUID, bytes recebidos com o mesmo tamanho dos originais, miniaturas enviadas, brilho salvo nos 3 itens, renomear salvo, página recarregada restaura 2 fotos, 1 vídeo, ajustes e título sem reenviar nada, remover uma mídia apaga no servidor, apagar o projeto volta à lista vazia, sem erros de página. Backend chamado por HTTP contra um banco SQLite descartável: 28 verificações (permissão, projeto de outro usuário, partes fora de ordem, concluir incompleto, download idêntico, miniatura, versão editada, estado, ordem, contagens, limite de 4 GiB, exclusão em cascata). Esse teste achou dois erros que foram corrigidos antes de publicar: consultas por UUID que não casavam com a coluna binária e o nome da coluna `projeto_uuid` fora da entidade. phpstan, `lint:container` e Biome/tsc sem erros novos.
+- **Não testado**: a migração no MySQL de produção antes do deploy (o SQL foi comparado com o que o Doctrine gera), vídeos grandes de verdade, conexão instável no celular e a limpeza de manchas salva em projeto real.
+- **Limites**: vídeos ficam guardados no disco do servidor (até 4 GiB cada; 2 GiB livres são sempre reservados); reabrir baixa as fotos para a memória do navegador; envios interrompidos viram "não terminaram" e precisam ser adicionados de novo; ao colocar mídia no projeto de outra pessoa, não há compartilhamento.
+- **Arquivos**:
+  - backend: `src/Controller/EditorMidias/`, `src/Service/EditorMidias/`, `src/Entity/{Projeto,ItemProjeto}EditorMidias.php`, `src/Repository/`, `src/Serializer/ProjetoEditorMidiasSerializer.php`, `src/Infra/Storage/ArmazenamentoProjetoMidiasClient.php`, `migrations/Version20261216123000.php`, rota `POST /editor-video/sessoes/projeto-midias`;
+  - front: `web/features/editor-midias/` (`ProjetosMidias.tsx`, `api.ts`, `hooks/useProjetoMidias.ts`, `hooks/useProjetosMidias.ts`, `utils/envioItemProjeto.ts`, `utils/estadoProjeto.ts`), `web/App.tsx`, `useLoteImagens.ts`, `useLoteVideos.ts`, `useExportacaoVideos.ts`.
+
+---
+
 ### ✅ Melhoria 275 — Lyrix: Ajuste de Sincronia até 60 s
 
 - **Status**: Concluído
