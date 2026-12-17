@@ -10,7 +10,7 @@ O CirqueiraX usa autenticação sem sessão no servidor, com mecanismos diferent
 | :--- | :--- | :--- | :--- |
 | Interface web | JWT RS256 | `Authorization: Bearer <token>` | API completa |
 | Stream, thumbnail e áudio | JWT na query | `?token=<token>` | Recursos abertos por tags de mídia |
-| Agente de prints | Token de agente | `X-Agent-Token: cx_ag_...` | `POST /api/v1/ingestao/print` |
+| BeamX | Token de agente | `X-Agent-Token: cx_ag_...` | `POST /api/v1/ingestao/print` |
 | Extensão do YouTube Music | Token por aparelho | `X-Extensao-Token: cxyt_...` | `POST /api/v1/youtube-music/extensao/eventos` |
 | Lyrix (letra na barra) | Token por aparelho | `X-Letra-Token: cxlp_...` | `/api/v1/letra-painel/*` |
 | Administração | JWT master | Gerado por `app:jwt:master` | Uso em linha de comando |

@@ -37,7 +37,7 @@
 | [funcionalidades/MOTOR_PRONUNCIA.md](funcionalidades/MOTOR_PRONUNCIA.md) | Motor de pronúncia: resolvedores, modos Simples, Clara e Fala natural, versão do motor |
 | [funcionalidades/LETRAS_MUSICA.md](funcionalidades/LETRAS_MUSICA.md) | Aba Tocando agora: letra sincronizada com pronúncia, Spotify e YouTube Music, LRCLIB |
 | [funcionalidades/LETRA_PAINEL.md](funcionalidades/LETRA_PAINEL.md) | Lyrix, a letra na barra de tarefas do Linux: instalação, token por aparelho, API e comandos |
-| [funcionalidades/SERVICOS_EXTERNOS.md](funcionalidades/SERVICOS_EXTERNOS.md) | Página de serviços externos: extensões, Lyrix, agente, CirqueiraX Shot e ClipV, com downloads e instalação |
+| [funcionalidades/SERVICOS_EXTERNOS.md](funcionalidades/SERVICOS_EXTERNOS.md) | Página de serviços externos: extensões, Lyrix, agente, SnapX e StashX, com downloads e instalação |
 | [funcionalidades/EDITOR_MIDIAS.md](funcionalidades/EDITOR_MIDIAS.md) | Editor de mídias: fotos e vídeos na mesma tela, ajustes em lote, corte de vídeo e envio ao Google Fotos |
 | [funcionalidades/LIVROS_AUDIO.md](funcionalidades/LIVROS_AUDIO.md) | Livros em áudio: PDF narrado por voz neural, leitor sincronizado e progresso |
 | [funcionalidades/EXTRAIR_TEXTO.md](funcionalidades/EXTRAIR_TEXTO.md) | Extrair texto de imagem direto no navegador, sem servidor |
@@ -45,7 +45,7 @@
 | [funcionalidades/NOTIFICACOES.md](funcionalidades/NOTIFICACOES.md) | Notificações de atualização (popup do que mudou) |
 | [funcionalidades/POOL_IA.md](funcionalidades/POOL_IA.md) | Rodízio de provedores de IA, pausas e uso por funcionalidade |
 | [funcionalidades/UPLOAD_MANUAL.md](funcionalidades/UPLOAD_MANUAL.md) | Upload pela web, formatos, limites e duplicados |
-| [funcionalidades/AGENTE.md](funcionalidades/AGENTE.md) | Agente de prints em Python, instalação por sistema e comandos |
+| [funcionalidades/AGENTE.md](funcionalidades/AGENTE.md) | BeamX em Python, instalação por sistema e comandos |
 | [funcionalidades/GOOGLE_FOTOS.md](funcionalidades/GOOGLE_FOTOS.md) | OAuth, envio, álbuns, duplicados e histórico de envios |
 | [funcionalidades/SYNCTHING.md](funcionalidades/SYNCTHING.md) | Pasta sincronizada, integração e réplica no Android |
 | [funcionalidades/CATEGORIAS_E_REGRAS.md](funcionalidades/CATEGORIAS_E_REGRAS.md) | Categorias, regras de origem, distribuição e troca de categoria |

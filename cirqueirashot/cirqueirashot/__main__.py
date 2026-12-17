@@ -1,4 +1,4 @@
-"""CirqueiraX Shot: captura de tela com a tela congelada e editor de anotações."""
+"""SnapX: captura de tela com a tela congelada e editor de anotações."""
 
 import signal
 import sys
@@ -58,7 +58,7 @@ class ShotApp(Gtk.Application):
 
 def main():
     if len(sys.argv) > 1:
-        print(f"CirqueiraX Shot {__version__}\nuso: cirqueirashot   (abre a captura de tela)")
+        print(f"SnapX {__version__}\nuso: cirqueirashot   (abre a captura de tela)")
         return 0 if sys.argv[1] in ("-h", "--help") else 2
     GLib.set_prgname("cirqueirashot")
     Gdk.set_program_class("Cirqueirashot")

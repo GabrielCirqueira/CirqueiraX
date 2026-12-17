@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Remove o CirqueiraX Shot e devolve as teclas de Print como estavam antes.
+# Remove o SnapX e devolve as teclas de Print como estavam antes.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -11,4 +11,4 @@ fi
 rm -f "$BIN_DIR/cirqueirashot" "$HOME/.local/share/applications/cirqueirashot.desktop" \
       "$HOME/.local/share/icons/hicolor/scalable/apps/cirqueirashot.svg"
 rm -rf "$HOME/.local/share/cirqueirashot-app"
-echo "CirqueiraX Shot removido. As imagens salvas em Imagens/Capturas foram mantidas."
+echo "SnapX removido. As imagens salvas em Imagens/Capturas foram mantidas."

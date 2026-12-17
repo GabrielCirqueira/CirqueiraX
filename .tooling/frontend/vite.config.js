@@ -186,9 +186,9 @@ function pacoteLetraPainel() {
 
 const RAIZ_REPOSITORIO = path.resolve(__dirname, '..', '..')
 const FERRAMENTAS_PARA_PACOTE = [
-  { pasta: 'cirqueirashot', prefixo: 'cirqueirax-shot', raizNoPacote: 'CirqueiraShot', formato: 'tar' },
-  { pasta: 'clipv', prefixo: 'cirqueirax-clipv', raizNoPacote: 'ClipV', formato: 'tar' },
-  { pasta: 'agente', prefixo: 'cirqueirax-agente', raizNoPacote: 'agente', formato: 'zip' },
+  { pasta: 'cirqueirashot', prefixo: 'snapx', raizNoPacote: 'SnapX', formato: 'tar' },
+  { pasta: 'clipv', prefixo: 'stashx', raizNoPacote: 'StashX', formato: 'tar' },
+  { pasta: 'agente', prefixo: 'beamx', raizNoPacote: 'agente', formato: 'zip' },
 ]
 const NOMES_FORA_DO_PACOTE = ['__pycache__', '.venv', 'node_modules']
 

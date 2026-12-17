@@ -14,7 +14,7 @@ from . import APP_ID, __version__  # noqa: E402
 
 SHOT_COMMAND = Path.home() / ".local" / "bin" / "cirqueirashot"
 COMMANDS = ("toggle", "show", "settings", "pause", "clear", "quit")
-USAGE = f"""ClipV {__version__}
+USAGE = f"""StashX {__version__}
 uso: clipv [comando]
   (sem comando)  inicia o serviço em segundo plano
   toggle         abre/fecha a janela      show      abre a janela
@@ -79,7 +79,7 @@ class ClipVApp(Gtk.Application):
             self._update_tray()
 
     def start_shot(self):
-        """O ícone de câmera abre o CirqueiraX Shot (programa separado)."""
+        """O ícone de câmera abre o SnapX (programa separado)."""
         if self.popup.get_visible():  # some da frente antes de congelar a tela
             self.popup.hide()
         GLib.timeout_add(220, self._launch_shot)
@@ -88,7 +88,7 @@ class ClipVApp(Gtk.Application):
         try:
             subprocess.Popen([str(SHOT_COMMAND)], start_new_session=True)
         except OSError as error:
-            print(f"clipv: não consegui abrir o CirqueiraX Shot: {error!r}", flush=True)
+            print(f"clipv: não consegui abrir o SnapX: {error!r}", flush=True)
         return False
 
     def open_settings(self):
@@ -125,7 +125,7 @@ class ClipVApp(Gtk.Application):
                 return
             self.tray = XApp.StatusIcon()
             self.tray.set_icon_name("edit-paste-symbolic")
-            self.tray.set_tooltip_text("ClipV — Área de transferência")
+            self.tray.set_tooltip_text("StashX — Área de transferência")
             self.tray.connect("activate", lambda *_: self.popup.toggle())
             menu = Gtk.Menu()
             for label, callback in (("Abrir", self.popup.open),

@@ -1,4 +1,4 @@
-"""Preferências do CirqueiraX Shot (~/.config/cirqueirashot/config.json)."""
+"""Preferências do SnapX (~/.config/cirqueirashot/config.json)."""
 
 import json
 import os
@@ -26,7 +26,7 @@ class Config:
     def __init__(self):
         self._data = dict(DEFAULTS)
         first_run = not CONFIG_FILE.exists()
-        source = CONFIG_FILE if not first_run else OLD_FILE  # herda do ClipV, se existir
+        source = CONFIG_FILE if not first_run else OLD_FILE  # herda do StashX, se existir
         try:
             stored = json.loads(source.read_text(encoding="utf-8"))
         except (OSError, ValueError):

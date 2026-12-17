@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala o CirqueiraX Shot (captura de tela com anotações) para o usuário atual.
+# Instala o SnapX (captura de tela com anotações) para o usuário atual.
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,7 +28,7 @@ else
     echo "  Tudo certo."
 fi
 if [[ "${XDG_SESSION_TYPE:-x11}" == "wayland" ]]; then
-    echo "  AVISO: sessão Wayland detectada. O CirqueiraX Shot foi feito para X11."
+    echo "  AVISO: sessão Wayland detectada. O SnapX foi feito para X11."
 fi
 
 echo "==> Copiando o programa"
@@ -50,12 +50,12 @@ PYTHONPATH="$APP_DIR" /usr/bin/python3 -m cirqueirashot "\$@" \\
     || exec gnome-screenshot -a -c
 EOT
 chmod +x "$BIN_DIR/cirqueirashot"
-rm -f "$BIN_DIR/clipv-shot"   # comando antigo, de quando a captura era parte do ClipV
+rm -f "$BIN_DIR/clipv-shot"   # comando antigo, de quando a captura era parte do StashX
 
 cat > "$MENU" <<EOT
 [Desktop Entry]
 Type=Application
-Name=CirqueiraX Shot
+Name=SnapX
 Comment=Captura de tela com anotações (Print)
 Exec="$BIN_DIR/cirqueirashot"
 Icon=cirqueirashot

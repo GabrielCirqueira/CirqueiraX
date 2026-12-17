@@ -56,7 +56,7 @@ def icon_button(icon, tooltip, callback, danger=False):
 
 class Popup(Gtk.Window):
     def __init__(self, app):
-        super().__init__(title="ClipV", application=app)
+        super().__init__(title="StashX", application=app)
         self.app = app
         self.store = app.store
         self.config = app.config
@@ -103,7 +103,7 @@ class Popup(Gtk.Window):
         header.pack_start(self.paused_label, False, False, 0)
         header.pack_end(icon_button("clipv-settings-symbolic", "Configurações",
                                     self._open_settings), False, False, 0)
-        if SHOT_COMMAND.exists():  # só aparece se o CirqueiraX Shot estiver instalado
+        if SHOT_COMMAND.exists():  # só aparece se o SnapX estiver instalado
             header.pack_end(icon_button("clipv-camera-symbolic", "Capturar a tela (Print)",
                                         self.app.start_shot), False, False, 0)
         header.pack_end(icon_button("clipv-clear-symbolic",

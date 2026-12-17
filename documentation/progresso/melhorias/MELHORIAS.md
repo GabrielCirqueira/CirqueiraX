@@ -279,6 +279,7 @@
 | M253 | Letra na Barra: Ctrl + Clique, Avançar a Música e Fila de Reprodução | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-253--letra-na-barra-ctrl--clique-avançar-a-música-e-fila-de-reprodução) |
 | M254 | Letra na Barra: Controle de Volume | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-254--letra-na-barra-controle-de-volume) |
 | M255 | Letra na Barra: Escolher na Fila sem Ouvir as Músicas do Meio | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-255--letra-na-barra-escolher-na-fila-sem-ouvir-as-músicas-do-meio) |
+| M278 | Novos Nomes dos Sistemas Externos | ✅ Concluído | 17/12/2026 | [ver](MELHORIAS_14.md#melhoria-278--novos-nomes-dos-sistemas-externos) |
 | M277 | Ícones do Ecossistema e Nova Página de Serviços Externos | ✅ Concluído | 17/12/2026 | [ver](MELHORIAS_14.md#melhoria-277--ícones-do-ecossistema-e-nova-página-de-serviços-externos) |
 | M276 | Editor de Mídias com Projetos Salvos no Servidor | ✅ Concluído | 16/12/2026 | [ver](MELHORIAS_14.md#melhoria-276--editor-de-mídias-com-projetos-salvos-no-servidor) |
 | M275 | Lyrix: Ajuste de Sincronia até 60 s | ✅ Concluído | 14/12/2026 | [ver](MELHORIAS_14.md#melhoria-275--lyrix-ajuste-de-sincronia-até-60-s) |

@@ -1,6 +1,6 @@
-# CirqueiraX Shot — captura de tela com anotações para Linux Mint
+# SnapX — captura de tela com anotações para Linux Mint
 
-Programa **independente** (não precisa do ClipV): congela a tela como no Windows, deixa
+Programa **independente** (não precisa do StashX): congela a tela como no Windows, deixa
 escolher a área e anotar por cima (pincel, marca-texto, linha, seta, retângulo, elipse,
 texto, números e pixelar). Visual no padrão CirqueiraX (verde-água `#00ba9c`).
 
@@ -8,7 +8,7 @@ Feito e testado no **Linux Mint 22.1 Cinnamon (X11)**.
 
 ## Instalar em outro PC
 
-1. Copie a pasta `CirqueiraShot` inteira para o outro computador.
+1. Copie a pasta `SnapX` inteira para o outro computador.
 2. Abra o terminal dentro da pasta e rode (**sem `sudo`**; se faltar pacote, ele pede a senha):
 
    ```bash
@@ -38,7 +38,7 @@ com calma. A barra de ferramentas fica **fixa e centralizada no topo**.
 | Ferramentas | **V** mover, **P** pincel, **H** marca-texto, **L** linha, **A** seta, **R** retângulo, **E** elipse, **T** texto, **N** número, **B** pixelar |
 
 Ao copiar, a imagem vai para a área de transferência (é só colar com Ctrl+V) e, por padrão,
-é salva em `~/Imagens/Capturas/AAAA-MM-DD_HH-MM-SS.png`. Se o **ClipV** estiver instalado,
+é salva em `~/Imagens/Capturas/AAAA-MM-DD_HH-MM-SS.png`. Se o **StashX** estiver instalado,
 a imagem também entra no histórico dele.
 
 Obs.: o **pixelar** é aplicado na imagem final e não dá para reverter depois de copiada.
@@ -55,7 +55,7 @@ A cor e a espessura usadas por último são lembradas sozinhas.
 ## Problemas comuns
 
 - **Print não abre o editor:** em *Configurações do sistema → Teclado → Atalhos →
-  Atalhos personalizados*, confira "CirqueiraX Shot - Captura de tela" (ou o atalho que já
+  Atalhos personalizados*, confira "SnapX - Captura de tela" (ou o atalho que já
   existia, que passa a chamar `~/.local/bin/cirqueirashot`). Se o Shot falhar ao abrir, o atalho
   cai para o `gnome-screenshot`.
 - **Não copia a imagem:** instale o `xclip` (`sudo apt install xclip`).

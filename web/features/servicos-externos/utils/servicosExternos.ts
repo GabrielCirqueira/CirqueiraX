@@ -25,9 +25,9 @@ const VERSAO_SHOT = versaoCirqueiraShot.trim()
 const VERSAO_CLIPV = versaoClipV.trim()
 
 export const URL_DOWNLOAD_LETRA_PAINEL = `/build/letra-painel/cirqueirax-letra-painel-${VERSAO_LETRA_PAINEL}.tar.gz`
-export const URL_DOWNLOAD_AGENTE = `/build/ferramentas/cirqueirax-agente-${VERSAO_AGENTE}.zip`
-export const URL_DOWNLOAD_SHOT = `/build/ferramentas/cirqueirax-shot-${VERSAO_SHOT}.tar.gz`
-export const URL_DOWNLOAD_CLIPV = `/build/ferramentas/cirqueirax-clipv-${VERSAO_CLIPV}.tar.gz`
+export const URL_DOWNLOAD_AGENTE = `/build/ferramentas/beamx-${VERSAO_AGENTE}.zip`
+export const URL_DOWNLOAD_SHOT = `/build/ferramentas/snapx-${VERSAO_SHOT}.tar.gz`
+export const URL_DOWNLOAD_CLIPV = `/build/ferramentas/stashx-${VERSAO_CLIPV}.tar.gz`
 
 export const URL_RELEASES_MIXERX = 'https://github.com/GabrielCirqueira/mixerX/releases'
 
@@ -145,11 +145,12 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
     },
     {
       id: 'extensao-youtube-music',
-      nome: 'CirqueiraX — YouTube Music',
+      nome: 'TrackX',
       categoria: 'Extensão do navegador',
       plataformas: ['Chrome', 'Edge', 'Brave'],
       versao: VERSAO_EXTENSAO_YOUTUBE,
       logo: '/servicos/extensao-youtube-music.svg',
+      marca: ['Track', 'X'],
       resumo:
         'Registra no CirqueiraX o que você ouve no YouTube Music deste computador e toca no YouTube Music as músicas que você escolher aqui.',
       comoFunciona: [
@@ -182,7 +183,7 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
       ],
       atualizar: [PASSOS_INSTALAR_EXTENSAO[6] ?? ''],
       remover: [
-        'Em chrome://extensions, clique em "Remover" na extensão CirqueiraX — YouTube Music.',
+        'Em chrome://extensions, clique em "Remover" na extensão TrackX.',
         'Para parar de receber o que o aparelho envia, revogue o computador na página de gerenciamento da música.',
       ],
       avisos: [AVISO_CHROME],
@@ -190,17 +191,18 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
     },
     {
       id: 'extensao-ytm-spotify-skin',
-      nome: 'YT Music Spotify Skin',
+      nome: 'SkinX',
       categoria: 'Extensão do navegador',
       plataformas: ['Chrome', 'Edge', 'Brave'],
       versao: VERSAO_EXTENSAO_YTM_SPOTIFY_SKIN,
       logo: '/servicos/extensao-ytm-spotify-skin.svg',
+      marca: ['Skin', 'X'],
       resumo:
         'Deixa o YouTube Music com o layout do Spotify e mantém o destaque vermelho do YouTube.',
       comoFunciona: [
         EXPLICACAO_EXTENSAO_YTM_SPOTIFY_SKIN.replace(
           'a captura continua na extensão de cima',
-          'a captura continua na extensão CirqueiraX — YouTube Music'
+          'a captura continua na extensão TrackX'
         ),
         'Ela só muda o visual da página do YouTube Music: não precisa de token, não tem login e não envia nada para o CirqueiraX. Pede acesso a music.youtube.com e às imagens que a página já carrega.',
       ],
@@ -222,7 +224,7 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
         },
       ],
       atualizar: [PASSOS_INSTALAR_EXTENSAO_YTM_SPOTIFY_SKIN[4] ?? ''],
-      remover: ['Em chrome://extensions, clique em "Remover" na extensão YT Music Spotify Skin.'],
+      remover: ['Em chrome://extensions, clique em "Remover" na extensão SkinX.'],
       avisos: [AVISO_CHROME],
     },
     {
@@ -295,11 +297,12 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
     },
     {
       id: 'agente-prints',
-      nome: 'Agente de prints',
+      nome: 'BeamX',
       categoria: 'Serviço em segundo plano',
       plataformas: ['Windows', 'Linux', 'macOS', 'WSL2'],
       versao: VERSAO_AGENTE,
       logo: '/servicos/agente-prints.svg',
+      marca: ['Beam', 'X'],
       resumo:
         'Vigia a pasta de capturas de tela do computador e envia cada print novo ao CirqueiraX, que o categoriza sozinho.',
       comoFunciona: [
@@ -393,16 +396,17 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
     },
     {
       id: 'cirqueirax-shot',
-      nome: 'CirqueiraX Shot',
+      nome: 'SnapX',
       categoria: 'Programa para Linux',
       plataformas: ['Linux Mint (Cinnamon, X11)'],
       versao: VERSAO_SHOT,
       logo: '/servicos/cirqueirax-shot.svg',
+      marca: ['Snap', 'X'],
       resumo:
         'Captura de tela com anotações: congela a tela, você escolhe a área e desenha por cima antes de copiar ou salvar.',
       comoFunciona: [
         'Ao apertar Print, a tela congela na hora (vídeos e animações param) e escurece um pouco. Você arrasta para escolher a área ou clica numa janela para pegá-la inteira, e anota por cima com a barra de ferramentas fixa no topo.',
-        'Ao copiar, a imagem vai para a área de transferência (Ctrl+V cola) e, por padrão, também é salva em ~/Imagens/Capturas com data e hora. Se o ClipV estiver instalado, a imagem entra no histórico dele.',
+        'Ao copiar, a imagem vai para a área de transferência (Ctrl+V cola) e, por padrão, também é salva em ~/Imagens/Capturas com data e hora. Se o StashX estiver instalado, a imagem entra no histórico dele.',
         'É um programa independente, que roda local e não envia nada pela internet. Se algo falhar ao abrir, o atalho cai para o gnome-screenshot.',
       ],
       recursos: [
@@ -417,7 +421,7 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
       ],
       downloads: [
         {
-          rotulo: `Baixar o CirqueiraX Shot (versão ${VERSAO_SHOT})`,
+          rotulo: `Baixar o SnapX (versão ${VERSAO_SHOT})`,
           url: URL_DOWNLOAD_SHOT,
         },
       ],
@@ -425,7 +429,7 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
         {
           titulo: 'Instalar',
           passos: [
-            ...passosPrograma(`cirqueirax-shot-${VERSAO_SHOT}.tar.gz`, 'CirqueiraShot'),
+            ...passosPrograma(`snapx-${VERSAO_SHOT}.tar.gz`, 'SnapX'),
             { texto: 'Aperte Print para capturar a tela.' },
           ],
         },
@@ -436,24 +440,24 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
         'As imagens salvas em Imagens/Capturas são mantidas.',
       ],
       avisos: [
-        'Se Print não abrir o editor, confira em Configurações do sistema → Teclado → Atalhos o item "CirqueiraX Shot - Captura de tela". Para não copiar a imagem, instale o xclip.',
+        'Se Print não abrir o editor, confira em Configurações do sistema → Teclado → Atalhos o item "SnapX - Captura de tela". Para não copiar a imagem, instale o xclip.',
         'O pixelar é aplicado na imagem final e não dá para reverter depois de copiada.',
       ],
     },
     {
       id: 'clipv',
-      nome: 'ClipV',
+      nome: 'StashX',
       categoria: 'Programa e applet para Linux',
       plataformas: ['Linux Mint (Cinnamon, X11)'],
       versao: VERSAO_CLIPV,
       logo: '/servicos/clipv.svg',
-      marca: ['Clip', 'V'],
+      marca: ['Stash', 'X'],
       resumo:
         'O "Win+V" do Linux: histórico de tudo que você copia (textos, links, cores, imagens e arquivos), aberto com Super+V.',
       comoFunciona: [
         'Um serviço em segundo plano observa a área de transferência e guarda cada cópia num banco SQLite em ~/.local/share/clipv, com as imagens em PNG. O applet coloca um ícone na barra do Cinnamon e a janela abre com Super+V.',
         'Tudo fica no seu computador, sem criptografia, e nada é enviado para a internet. Senhas copiadas de gerenciadores que marcam o conteúdo como secreto (como o KeePassXC) são ignoradas; as copiadas de navegadores e terminais são gravadas, então pause a captura ou apague o item antes.',
-        'Combina com o CirqueiraX Shot: o que o Shot copia entra no histórico, e o ícone de câmera do ClipV abre o Shot.',
+        'Combina com o SnapX: o que o SnapX copia entra no histórico, e o ícone de câmera do StashX abre o SnapX.',
       ],
       recursos: [
         'Busca no histórico inteiro só de digitar; filtros por tipo com Tab.',
@@ -467,7 +471,7 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
       ],
       downloads: [
         {
-          rotulo: `Baixar o ClipV (versão ${VERSAO_CLIPV})`,
+          rotulo: `Baixar o StashX (versão ${VERSAO_CLIPV})`,
           url: URL_DOWNLOAD_CLIPV,
         },
       ],
@@ -475,7 +479,7 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
         {
           titulo: 'Instalar',
           passos: [
-            ...passosPrograma(`cirqueirax-clipv-${VERSAO_CLIPV}.tar.gz`, 'ClipV'),
+            ...passosPrograma(`stashx-${VERSAO_CLIPV}.tar.gz`, 'StashX'),
             { texto: 'Copie qualquer coisa e aperte Super+V (tecla Windows + V).' },
           ],
         },
@@ -485,10 +489,10 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
       ],
       remover: [
         'Dentro da pasta extraída, rode "bash uninstall.sh" para manter o histórico, ou "bash uninstall.sh --apagar-historico" para remover tudo.',
-        'Para levar o histórico a outro PC, feche o ClipV (~/.local/bin/clipv quit) e copie a pasta ~/.local/share/clipv.',
+        'Para levar o histórico a outro PC, feche o StashX (~/.local/bin/clipv quit) e copie a pasta ~/.local/share/clipv.',
       ],
       avisos: [
-        'Se Super+V não abrir, confira em Configurações do sistema → Teclado → Atalhos o item "ClipV". Se o ícone não aparecer, adicione o applet "ClipV - Área de transferência" pelo botão direito na barra.',
+        'Se Super+V não abrir, confira em Configurações do sistema → Teclado → Atalhos o item "StashX". Se o ícone não aparecer, adicione o applet "StashX - Área de transferência" pelo botão direito na barra.',
       ],
     },
   ]
@@ -502,7 +506,7 @@ export const SERVICOS_SEM_INSTALACAO: ServicoSemInstalacao[] = [
       'O servidor registra o que você ouve no YouTube Music em qualquer aparelho, sem instalar nada no computador ou no celular.',
     detalhes: [
       'Funciona pela conexão com a conta, em Música → Gerenciar. O que toca no celular ou na TV entra estimado.',
-      'A extensão "CirqueiraX — YouTube Music" é opcional e deixa os horários e pulos exatos no computador.',
+      'A extensão "TrackX" é opcional e deixa os horários e pulos exatos no computador.',
     ],
   },
   {

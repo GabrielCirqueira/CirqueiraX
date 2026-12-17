@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Faz Print, Shift+Print e Shift+Super+S abrirem o CirqueiraX Shot (Cinnamon).
+"""Faz Print, Shift+Print e Shift+Super+S abrirem o SnapX (Cinnamon).
 
 uso: desktop_setup.py install COMANDO | uninstall
 O que existia antes nessas teclas é guardado em ~/.config/cirqueirashot/shot-backup.json.
@@ -15,8 +15,9 @@ from gi.repository import Gio
 KEYS = "org.cinnamon.desktop.keybindings"
 KEY_PATH = "/org/cinnamon/desktop/keybindings/custom-keybindings/{}/"
 MEDIA = "org.cinnamon.desktop.keybindings.media-keys"
-NAME = "CirqueiraX Shot - Captura de tela"
-OLD_NAME = "ClipV - Captura de tela"  # nome usado quando a captura fazia parte do ClipV
+NAME = "SnapX - Captura de tela"
+PREVIOUS_NAME = "CirqueiraX Shot - Captura de tela"
+OLD_NAME = "ClipV - Captura de tela"  # nome usado quando a captura fazia parte do ClipV, nome antigo do StashX
 SHOT_BINDINGS = ["Print", "<Shift>Print", "<Shift><Super>s"]
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 BACKUP = CONFIG / "cirqueirashot" / "shot-backup.json"
@@ -45,7 +46,7 @@ def find_slot(slots, *names):
 
 
 def load_backup():
-    path = BACKUP if BACKUP.exists() else OLD_BACKUP  # herda o backup feito pelo ClipV
+    path = BACKUP if BACKUP.exists() else OLD_BACKUP  # herda o backup feito pelo StashX
     try:
         return json.loads(path.read_text())
     except (OSError, ValueError):
@@ -58,7 +59,7 @@ def save_backup(data):
 
 
 def set_screenshot_shortcuts(command):
-    """Print / Shift+Print / Shift+Super+S passam a abrir o CirqueiraX Shot.
+    """Print / Shift+Print / Shift+Super+S passam a abrir o SnapX.
 
     O que existia antes é guardado em shot-backup.json para a desinstalação.
     """
@@ -80,7 +81,7 @@ def set_screenshot_shortcuts(command):
     # 2) atalhos personalizados que já usam essas teclas: troca só o comando
     settings = Gio.Settings.new(KEYS)
     slots = settings.get_strv("custom-list")
-    mine = find_slot(slots, NAME, OLD_NAME)
+    mine = find_slot(slots, NAME, PREVIOUS_NAME, OLD_NAME)
     changed = False
     owners = [s for s in slots if s not in ("__dummy__", mine)
               and taken & {b.lower() for b in custom_binding(s).get_strv("binding")}]
@@ -109,7 +110,7 @@ def set_screenshot_shortcuts(command):
         binding.set_strv("binding", SHOT_BINDINGS)
         refresh_list(settings, slots)
     save_backup(backup)
-    print("  Print e Shift+Super+S abrem o CirqueiraX Shot.")
+    print("  Print e Shift+Super+S abrem o SnapX.")
 
 
 def restore_screenshot_shortcuts():
@@ -124,7 +125,7 @@ def restore_screenshot_shortcuts():
     media = Gio.Settings.new(MEDIA)
     for key, value in backup.get("media", {}).items():
         media.set_strv(key, value)
-    created = backup.get("created") or find_slot(slots, NAME, OLD_NAME)
+    created = backup.get("created") or find_slot(slots, NAME, PREVIOUS_NAME, OLD_NAME)
     if created and created in slots:
         binding = custom_binding(created)
         for key in ("name", "command", "binding"):
@@ -140,7 +141,7 @@ def restore_screenshot_shortcuts():
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "install":
         set_screenshot_shortcuts(sys.argv[2])
-        OLD_BACKUP.unlink(missing_ok=True)  # já migrado para a pasta do CirqueiraX Shot
+        OLD_BACKUP.unlink(missing_ok=True)  # já migrado para a pasta do SnapX
     elif len(sys.argv) == 2 and sys.argv[1] == "uninstall":
         restore_screenshot_shortcuts()
     else:

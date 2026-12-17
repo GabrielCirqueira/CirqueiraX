@@ -17,7 +17,7 @@ class ClipVApplet extends Applet.IconApplet {
         this._addItem("Abrir histórico", "edit-paste", "show");
         this._addItem("Pausar / retomar captura", "media-playback-pause", "pause");
         this._addItem("Limpar lista", "edit-clear-all", "clear");
-        this._addItem("Configurações do ClipV", "preferences-system", "settings");
+        this._addItem("Configurações do StashX", "preferences-system", "settings");
     }
 
     _addItem(label, icon, action) {

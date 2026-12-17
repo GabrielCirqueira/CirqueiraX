@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "CirqueiraX — YouTube Music",
+  "name": "TrackX",
   "short_name": "CirqueiraX YT",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "Registra no CirqueiraX o que você ouve no YouTube Music deste navegador e toca no YouTube Music as músicas que você escolher no CirqueiraX.",
   "permissions": ["storage", "alarms", "scripting"],
   "host_permissions": ["https://music.youtube.com/*", "https://x.cirqueira.com/*"],
@@ -30,7 +30,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "CirqueiraX — YouTube Music",
+    "default_title": "TrackX",
     "default_icon": {
       "16": "icones/icone-16.png",
       "32": "icones/icone-32.png"

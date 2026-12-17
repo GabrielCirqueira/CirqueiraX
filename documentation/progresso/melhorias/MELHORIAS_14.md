@@ -4,6 +4,19 @@
 
 ---
 
+### ✅ Melhoria 278 — Novos Nomes dos Sistemas Externos
+
+- **Status**: Concluído
+- **Data**: 17 de dezembro de 2026
+- **Pedido**: os sistemas externos, menos MixerX e Lyrix, ganharem nomes curtos em inglês terminados em X, trocados também nos próprios programas.
+- **Solução**: CirqueiraX Shot → **SnapX**, ClipV → **StashX**, Agente de prints → **BeamX**, extensão do YouTube Music → **TrackX**, YT Music Spotify Skin → **SkinX**. Trocados nas janelas, menus, atalho de teclado, notificação, applet, extensões (1.6.2 e 0.10.2; SnapX e StashX 1.1.0), instaladores, guias, página de Serviços externos (com a letra X em destaque), nomes dos pacotes de download e docs. Atalhos já criados com o nome antigo são reconhecidos na reinstalação.
+- **Validação**: Python, JS e shell dos programas compilam; tsc e Biome da página; página no Chromium.
+- **Não testado**: instalação real do SnapX e do StashX com atalhos antigos, o applet no Cinnamon e as extensões recarregadas no Chrome.
+- **Limites**: pastas, comandos (`cirqueirashot`, `clipv`), D-Bus e serviços do agente mantêm o nome antigo; o repositório do MixerX não foi tocado. Quem já tem o programa vê o novo nome ao rodar `install.sh` de novo.
+- **Arquivos**: `cirqueirashot/`, `clipv/`, `extensao/`, `.tooling/frontend/vite.config.js`, `web/features/servicos-externos/`, docs.
+
+---
+
 ### ✅ Melhoria 277 — Ícones do Ecossistema e Nova Página de Serviços Externos
 
 - **Status**: Concluído

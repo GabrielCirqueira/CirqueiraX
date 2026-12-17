@@ -1,17 +1,17 @@
-# ClipV — o "Win+V" para Linux Mint
+# StashX — o "Win+V" para Linux Mint
 
 **Histórico** de tudo o que você copia: textos, links, cores, imagens e arquivos (**Super+V**).
 
-> A captura de tela com anotações é outro programa, o **CirqueiraX Shot**, na pasta
-> `CirqueiraShot` (com instalador e guia próprios). Os dois se completam: tudo que o Shot
-> copia entra no histórico do ClipV, e o ícone de câmera do ClipV abre o Shot.
+> A captura de tela com anotações é outro programa, o **SnapX**, na pasta
+> `SnapX` (com instalador e guia próprios). Os dois se completam: tudo que o Shot
+> copia entra no histórico do StashX, e o ícone de câmera do StashX abre o Shot.
 
 Feito e testado no **Linux Mint 22.1 Cinnamon (X11)**. A instalação completa
 (ícone na barra + Super+V automático) é para o Cinnamon.
 
 ## Instalar em outro PC
 
-1. Copie a pasta `ClipV` inteira para o outro computador (pendrive, nuvem etc.).
+1. Copie a pasta `StashX` inteira para o outro computador (pendrive, nuvem etc.).
 2. Abra o terminal dentro da pasta (botão direito → *Abrir no terminal*).
 3. Rode:
 
@@ -61,7 +61,7 @@ Nada é apagado automaticamente. O "máximo de itens" só limita o que a lista
 mostra. **Limpar lista** apenas esconde: a busca ainda encontra. Só a lixeira
 e **Apagar tudo** removem de verdade.
 
-Para levar o histórico a outro PC, copie essa pasta (com o ClipV fechado:
+Para levar o histórico a outro PC, copie essa pasta (com o StashX fechado:
 `~/.local/bin/clipv quit`).
 
 ## Privacidade
@@ -85,10 +85,10 @@ apague o item na lixeira.
 ## Problemas comuns
 
 - **Super+V não abre:** em *Configurações do sistema → Teclado → Atalhos →
-  Atalhos personalizados*, confira "ClipV" (comando `~/.local/bin/clipv-toggle`,
+  Atalhos personalizados*, confira "StashX" (comando `~/.local/bin/clipv-toggle`,
   com o caminho completo).
 - **Ícone não apareceu:** botão direito na barra → *Applets* → adicione
-  "ClipV - Área de transferência".
+  "StashX - Área de transferência".
 - **Não cola sozinho:** em alguns programas (terminal dentro de editor, por
   exemplo) use Ctrl+Shift+V; o item já está copiado.
 - **Ver erros:** `~/.local/bin/clipv quit; ~/.local/bin/clipv` num terminal.

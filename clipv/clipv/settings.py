@@ -9,7 +9,7 @@ from .themes import ACCENTS, THEMES, brand_markup, logo_image
 
 class Settings(Gtk.Window):
     def __init__(self, app):
-        super().__init__(title="ClipV — Configurações", application=app)
+        super().__init__(title="StashX — Configurações", application=app)
         self.app = app
         self.config = app.config
         self.set_default_size(460, -1)
@@ -24,7 +24,7 @@ class Settings(Gtk.Window):
         head = Gtk.Box(spacing=12)
         head.pack_start(logo_image(46), False, False, 0)
         names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
-        title = Gtk.Label(label="ClipV", xalign=0)
+        title = Gtk.Label(label="StashX", xalign=0)
         title.get_style_context().add_class("title")
         brand = Gtk.Label(xalign=0)
         brand.set_markup(f"{brand_markup()}  ·  histórico da área de transferência")

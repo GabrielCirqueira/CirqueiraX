@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala o ClipV para o usuário atual (Linux Mint / Ubuntu / Debian).
+# Instala o StashX para o usuário atual (Linux Mint / Ubuntu / Debian).
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -32,7 +32,7 @@ else
 fi
 
 if [[ "${XDG_SESSION_TYPE:-x11}" == "wayland" ]]; then
-    echo "  AVISO: sessão Wayland detectada. O ClipV foi feito para X11."
+    echo "  AVISO: sessão Wayland detectada. O StashX foi feito para X11."
 fi
 
 echo "==> Copiando o programa"
@@ -69,7 +69,7 @@ echo "==> Iniciar junto com o sistema"
 cat > "$AUTOSTART" <<EOF
 [Desktop Entry]
 Type=Application
-Name=ClipV
+Name=StashX
 Comment=Histórico da área de transferência
 Exec="$BIN_DIR/clipv"
 Icon=clipv
@@ -80,7 +80,7 @@ EOF
 cat > "$MENU" <<EOF
 [Desktop Entry]
 Type=Application
-Name=ClipV - Área de transferência
+Name=StashX - Área de transferência
 Comment=Histórico de tudo que você copiou (Super+V)
 Exec="$BIN_DIR/clipv" show
 Icon=clipv
@@ -112,4 +112,4 @@ fi
 
 echo
 echo "Pronto! Copie algo e aperte Super+V para abrir o histórico."
-echo "Para capturar a tela, instale também o CirqueiraX Shot (pasta CirqueiraShot)."
+echo "Para capturar a tela, instale também o SnapX (pasta SnapX)."

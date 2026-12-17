@@ -55,7 +55,7 @@ Na tela **Usuários**, o botão de gráfico de cada conta abre o modal de ativid
    ```bash
    docker exec -it cirqueirax_symfony_prod php bin/console app:seed:origem-regras --usuario=<email ou username>
    ```
-5. Agente de prints (opcional), com o token já ligado à pessoa:
+5. BeamX (opcional), com o token já ligado à pessoa:
    ```bash
    docker exec -it cirqueirax_symfony_prod php bin/console app:agente:gerar-token "PC da Pessoa" print_pessoal --usuario=<email ou username>
    ```

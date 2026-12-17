@@ -9,7 +9,8 @@ import sys
 from gi.repository import Gio
 
 UUID = "clipv@cirqueirax"
-NAME = "ClipV - Área de transferência"
+NAME = "StashX - Área de transferência"
+PREVIOUS_NAME = "ClipV - Área de transferência"
 BINDING = "<Super>v"
 KEYS = "org.cinnamon.desktop.keybindings"
 KEY_PATH = "/org/cinnamon/desktop/keybindings/custom-keybindings/{}/"
@@ -28,9 +29,9 @@ def refresh_list(settings, slots):
     settings.set_strv("custom-list", slots)
 
 
-def find_slot(slots, name=NAME):
+def find_slot(slots, names=(NAME, PREVIOUS_NAME)):
     for slot in slots:
-        if slot != "__dummy__" and custom_binding(slot).get_string("name") == name:
+        if slot != "__dummy__" and custom_binding(slot).get_string("name") in names:
             return slot
     return None
 

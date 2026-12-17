@@ -29,7 +29,7 @@ Há duas exceções ao princípio 5. O download de vídeo e o rebaixar individua
 ```
 Fontes
 ├── Tela de Downloads (link ──► vídeo)
-├── Agente de prints (PC empresa e PC pessoal)
+├── BeamX (PC empresa e PC pessoal)
 ├── Upload manual
 └── Editor de imagem (nova mídia)
         │
@@ -90,7 +90,7 @@ Detalhes em [BACKEND.md](../stack/BACKEND.md), [FRONTEND.md](../stack/FRONTEND.m
 Processos sem tela própria:
 
 - [Categorias e regras](CATEGORIAS_E_REGRAS.md)
-- [Agente de prints](AGENTE.md)
+- [BeamX](AGENTE.md)
 - [Syncthing](SYNCTHING.md)
 - [Retenção, limpeza e rebaixar](RETENCAO_E_LIMPEZA.md)
 - [Multiusuário](MULTIUSUARIO.md)

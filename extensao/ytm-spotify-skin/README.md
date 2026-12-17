@@ -1,4 +1,4 @@
-# YT Music Spotify Skin (v0.10.0)
+# SkinX (v0.10.0)
 
 Deixa o YouTube Music com o layout do Spotify e mantém o vermelho do YouTube.
 

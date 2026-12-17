@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Remove o ClipV. O histórico é mantido, a menos que use: ./uninstall.sh --apagar-historico
+# Remove o StashX. O histórico é mantido, a menos que use: ./uninstall.sh --apagar-historico
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,7 +19,7 @@ rm -f "$HOME/.local/share/icons/hicolor/scalable/apps/clipv.svg" "$HOME/.local/s
 
 if [[ "${1:-}" == "--apagar-historico" ]]; then
     rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/clipv" "${XDG_CONFIG_HOME:-$HOME/.config}/clipv"
-    echo "ClipV removido, junto com o histórico."
+    echo "StashX removido, junto com o histórico."
 else
-    echo "ClipV removido. Histórico mantido em ~/.local/share/clipv"
+    echo "StashX removido. Histórico mantido em ~/.local/share/clipv"
 fi

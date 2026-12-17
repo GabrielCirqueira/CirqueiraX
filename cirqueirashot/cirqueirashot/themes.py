@@ -1,4 +1,4 @@
-"""Visual do CirqueiraX Shot (verde-água #00ba9c, fundo #141816, Poppins)."""
+"""Visual do SnapX (verde-água #00ba9c, fundo #141816, Poppins)."""
 
 from pathlib import Path
 
@@ -12,7 +12,7 @@ COLORS = dict(bg="#141816", card="#1b201e", hover="#232927",
 
 
 def brand_markup():
-    return 'CirqueiraX Shot'
+    return f'Snap<span foreground="{BRAND}" weight="bold">X</span>'
 
 
 def logo_image(size):

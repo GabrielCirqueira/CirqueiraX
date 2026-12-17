@@ -5,7 +5,7 @@ from pathlib import Path
 from gi.repository import Gdk, GdkPixbuf, Gio, Gtk
 
 BRAND = "#00ba9c"        # verde-água da marca CirqueiraX (brand-400)
-BRAND_NAME = "ClipV"
+BRAND_NAME = "StashX"
 ICONS = Path(__file__).parent / "icons"
 
 THEMES = {
@@ -35,8 +35,8 @@ ACCENTS = {
 
 
 def brand_markup():
-    """'ClipV' com o V em verde-água, para usar em Gtk.Label.set_markup()."""
-    return f'Clip<span foreground="{BRAND}" weight="bold">V</span>'
+    """'StashX' com o X em verde-água, para usar em Gtk.Label.set_markup()."""
+    return f'Stash<span foreground="{BRAND}" weight="bold">X</span>'
 
 
 def logo_image(size):

@@ -993,7 +993,7 @@ def default_dir(config):
 
 def copy_png(png):
     """Põe a imagem na área de transferência. O xclip fica em segundo plano
-    segurando a cópia depois que este programa fecha (o ClipV a registra no histórico)."""
+    segurando a cópia depois que este programa fecha (o StashX a registra no histórico)."""
     try:
         process = subprocess.Popen(["xclip", "-selection", "clipboard", "-t", "image/png", "-i"],
                                    stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
@@ -1029,7 +1029,7 @@ def deliver(app, png, ask_path=False):
             handle.write(png)
     message = f"Copiada e salva em {path}" if path else "Copiada para a área de transferência"
     try:
-        command = ["notify-send", "-a", "CirqueiraX Shot", "📸 Captura pronta", message]
+        command = ["notify-send", "-a", "SnapX", "📸 Captura pronta", message]
         if path:
             command[1:1] = ["-i", path]
         subprocess.Popen(command)

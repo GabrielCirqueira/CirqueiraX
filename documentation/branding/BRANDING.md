@@ -14,12 +14,12 @@ O CirqueiraX é o hub. Os outros programas funcionam por conta própria e se rec
 | :--- | :--- | :--- | :--- |
 | CirqueiraX | Aplicação web, o hub | É o servidor | Existe |
 | MixerX | Programa em Rust que trata a voz do microfone e o som do PC | Não | Existe |
-| CirqueiraX Shot | Captura de tela com anotações, Linux | Não | Aplicado |
-| ClipV | Histórico da área de transferência, Linux | Não | Aplicado |
+| SnapX | Captura de tela com anotações, Linux | Não | Aplicado |
+| StashX | Histórico da área de transferência, Linux | Não | Aplicado |
 | Lyrix | Letra sincronizada na barra de tarefas, Linux | Sim, com token | Aplicado |
-| CirqueiraX — YouTube Music | Extensão que registra o que toca | Sim, com token | Aplicado |
-| YT Music Spotify Skin | Extensão só visual | Não | Aplicado |
-| Agente de prints | Serviço que envia capturas | Sim, com token | Aplicado |
+| TrackX | Extensão que registra o que toca | Sim, com token | Aplicado |
+| SkinX | Extensão só visual | Não | Aplicado |
+| BeamX | Serviço que envia capturas | Sim, com token | Aplicado |
 
 ## 2. Regras do símbolo
 
@@ -53,12 +53,12 @@ O SVG do MixerX neste documento é uma reconstrução. Se houver diferença, val
 
 | Programa | Desenho | Por quê |
 | :--- | :--- | :--- |
-| CirqueiraX Shot | Quatro cantos de mira com um losango no centro | Seleção de área; o losango usa a mesma linha central do X |
-| ClipV | Prancheta com um V vazado | Área de transferência, a inicial do nome e o Super+V |
+| SnapX | Quatro cantos de mira com um losango no centro | Seleção de área; o losango usa a mesma linha central do X |
+| StashX | Prancheta com um V vazado | Área de transferência, a inicial do nome e o Super+V |
 | Lyrix | Balão com duas linhas vazadas | Letra cantada: linha atual e próxima |
-| CirqueiraX — YouTube Music | Play com uma fatia separada à esquerda | Toca e registra o que tocou |
-| YT Music Spotify Skin | Uma camada sobre a outra | Só troca a camada visual |
-| Agente de prints | Seta subindo de uma bandeja | Envio automático da pasta para o servidor |
+| TrackX | Play com uma fatia separada à esquerda | Toca e registra o que tocou |
+| SkinX | Uma camada sobre a outra | Só troca a camada visual |
+| BeamX | Seta subindo de uma bandeja | Envio automático da pasta para o servidor |
 
 Os ícones das extensões não usam logo nem cor do YouTube ou do Spotify.
 
@@ -69,12 +69,12 @@ O símbolo de duas cores identifica o programa. Botões e menus usam Lucide, em 
 | Programa | Função → ícone Lucide |
 | :--- | :--- |
 | MixerX | Início `house` · Perfis `wand-sparkles` · Ajustes `sliders-horizontal` · Vozes `sparkles` · Testar mic `mic` · Áudio `speaker` · Equalizador `headphones` · Configurações `settings` |
-| CirqueiraX Shot | Mover `mouse-pointer-2` · Pincel `brush` · Marca-texto `highlighter` · Linha `slash` · Seta `move-up-right` · Retângulo `square` · Elipse `circle` · Texto `type` · Números `list-ordered` · Pixelar `grid-3x3` |
-| ClipV | Texto `text` · Link `link` · Cor `palette` · Imagem `image` · Arquivo `file` · Fixar `pin` · Apagar `trash-2` · Pausar captura `pause` · Abrir o Shot `camera` |
+| SnapX | Mover `mouse-pointer-2` · Pincel `brush` · Marca-texto `highlighter` · Linha `slash` · Seta `move-up-right` · Retângulo `square` · Elipse `circle` · Texto `type` · Números `list-ordered` · Pixelar `grid-3x3` |
+| StashX | Texto `text` · Link `link` · Cor `palette` · Imagem `image` · Arquivo `file` · Fixar `pin` · Apagar `trash-2` · Pausar captura `pause` · Abrir o Shot `camera` |
 | Lyrix | Letra `align-left` · Pronúncia `audio-lines` · Tradução `languages` · Fila `list-music` · Volume `volume-2` · Sincronia `timer` |
-| CirqueiraX — YouTube Music | Lendo `activity` · Tocar `play` · Token `key-round` |
-| YT Music Spotify Skin | Biblioteca `library` · Tabela `table` · Tocando agora `panel-right` |
-| Agente de prints | Pasta vigiada `folder-search` · Envio `upload` · Status `activity` · Teste de conexão `plug` |
+| TrackX | Lendo `activity` · Tocar `play` · Token `key-round` |
+| SkinX | Biblioteca `library` · Tabela `table` · Tocando agora `panel-right` |
+| BeamX | Pasta vigiada `folder-search` · Envio `upload` · Status `activity` · Teste de conexão `plug` |
 
 ## 5. Cores
 
@@ -107,8 +107,9 @@ O símbolo de duas cores identifica o programa. Botões e menus usam Lucide, em 
 ## 6. Nome e tipografia
 
 - Nomes em Poppins Bold ou mais pesada, letras um pouco juntas. Textos em Lato.
-- A letra de assinatura, no fim do nome, vai em `#2dba84` na tela escura e `#007e51` na clara: Cirqueira**X**, Mixer**X**, Clip**V**, Lyri**x**.
-- Nomes descritivos ficam em uma cor só: CirqueiraX Shot, CirqueiraX — YouTube Music, YT Music Spotify Skin, Agente de prints.
+- A letra de assinatura, no fim do nome, vai em `#2dba84` na tela escura e `#007e51` na clara: Cirqueira**X**, Mixer**X**, Snap**X**, Stash**X**, Beam**X**, Track**X**, Skin**X**, Lyri**x**.
+- Todos os programas externos têm nome curto em inglês terminado em X, com o X na cor de assinatura.
+- Nomes anteriores: CirqueiraX Shot → SnapX, ClipV → StashX, Agente de prints → BeamX, CirqueiraX — YouTube Music → TrackX, YT Music Spotify Skin → SkinX. Pastas, comandos e identificadores internos não mudaram.
 - Grafia: CirqueiraX, com C e X maiúsculos, em todo lugar.
 - Assinatura dos programas externos: símbolo X e "CirqueiraX" em cinza no rodapé, como no MixerX.
 
@@ -120,7 +121,7 @@ O símbolo de duas cores identifica o programa. Botões e menus usam Lucide, em 
 - Um botão verde por tela. Os outros são escuros com borda.
 - Todo elemento clicável reage ao mouse e ao foco.
 - Textos na interface dizem o que aconteceu e o que fazer, em português simples.
-- Exceções: a página de música da aplicação web e a YT Music Spotify Skin têm visual próprio por dentro.
+- Exceções: a página de música da aplicação web e a SkinX têm visual próprio por dentro.
 
 ## 8. Programa novo e pendências
 
@@ -138,7 +139,7 @@ O símbolo de duas cores identifica o programa. Botões e menus usam Lucide, em 
 
 - [ ] Aprovar os seis ícones propostos.
 - [ ] Trocar o `</>` pelo X no menu, no topo do celular e no login.
-- [x] Corrigir "cirqueiraX" para "CirqueiraX" no tema do ClipV e no Shot (login e rodapé do MixerX continuam).
+- [x] Corrigir "cirqueiraX" para "CirqueiraX" no tema do StashX e no Shot (login e rodapé do MixerX continuam).
 - [ ] Comparar o SVG do MixerX com o arquivo original.
 - [ ] Decidir os cantos: o DESIGN.md pede `xl`, `lg` e `md`; a melhoria M121 registra 8 px e pílula.
 - [x] MixerX entrou na página Serviços externos, com download pelas versões do GitHub.
@@ -167,7 +168,7 @@ Cada bloco é o SVG completo da versão padrão. Para a versão sem fundo, apagu
 </svg>
 ```
 
-### CirqueiraX Shot (`shot.svg`)
+### SnapX (`shot.svg`)
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -177,7 +178,7 @@ Cada bloco é o SVG completo da versão padrão. Para a versão sem fundo, apagu
 </svg>
 ```
 
-### ClipV (`clipv.svg`)
+### StashX (`clipv.svg`)
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -197,7 +198,7 @@ Cada bloco é o SVG completo da versão padrão. Para a versão sem fundo, apagu
 </svg>
 ```
 
-### CirqueiraX — YouTube Music (`youtube-music.svg`)
+### TrackX (`youtube-music.svg`)
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -207,7 +208,7 @@ Cada bloco é o SVG completo da versão padrão. Para a versão sem fundo, apagu
 </svg>
 ```
 
-### YT Music Spotify Skin (`spotify-skin.svg`)
+### SkinX (`spotify-skin.svg`)
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -217,7 +218,7 @@ Cada bloco é o SVG completo da versão padrão. Para a versão sem fundo, apagu
 </svg>
 ```
 
-### Agente de prints (`agente-prints.svg`)
+### BeamX (`agente-prints.svg`)
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">

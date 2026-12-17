@@ -257,7 +257,7 @@ As mídias organizadas chegam ao celular pelo **Syncthing**, um aplicativo de si
 
 Se a conta tiver a permissão **Google Fotos** e a categoria tiver álbum, o sistema envia a mídia após classificar, com a data correta. Sem a permissão, a categoria só organiza a pasta local — nada sobe para a nuvem. Se o arquivo já tiver sido enviado, ele é reaproveitado sem subir de novo.
 
-### Agente de prints
+### BeamX
 
 É um pequeno programa instalado no computador. No Windows, ele inicia junto com o sistema e funciona em segundo plano, sem janela. Ele percebe cada print novo e envia ao servidor. Se o agente estava desligado quando você tirou um print, o envio acontece assim que ele voltar a funcionar.
 
