@@ -1,8 +1,7 @@
-import type { LucideIcon } from 'lucide-react'
-
 export interface DownloadServico {
   rotulo: string
   url: string
+  externo?: boolean
 }
 
 export interface PassoInstalacao {
@@ -26,7 +25,8 @@ export interface ServicoExterno {
   categoria: string
   plataformas: string[]
   versao: string
-  icone: LucideIcon
+  logo: string
+  marca?: [string, string]
   resumo: string
   comoFunciona: string[]
   recursos: string[]

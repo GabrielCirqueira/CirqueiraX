@@ -2,6 +2,6 @@
     "uuid": "clipv@cirqueirax",
     "name": "ClipV - Área de transferência",
     "description": "Histórico da área de transferência no estilo Win+V",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "max-instances": 1
 }

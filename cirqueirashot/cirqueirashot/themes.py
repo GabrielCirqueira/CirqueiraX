@@ -6,13 +6,13 @@ from gi.repository import Gdk, GdkPixbuf, Gtk
 
 BRAND = "#00ba9c"
 ICONS = Path(__file__).parent / "icons"
-ACCENTS = {"cirqueirax": ("cirqueiraX (verde-água)", BRAND)}
+ACCENTS = {"cirqueirax": ("CirqueiraX (verde-água)", BRAND)}
 COLORS = dict(bg="#141816", card="#1b201e", hover="#232927",
               border="rgba(255,255,255,0.09)", fg="#f4f5f6", dim="#9ca3af")
 
 
 def brand_markup():
-    return f'cirqueira<span foreground="{BRAND}" weight="bold">X</span>'
+    return 'CirqueiraX Shot'
 
 
 def logo_image(size):

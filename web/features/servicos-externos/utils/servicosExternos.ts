@@ -13,7 +13,6 @@ import {
   URL_DOWNLOAD_EXTENSAO_YTM_SPOTIFY_SKIN,
   VERSAO_EXTENSAO_YTM_SPOTIFY_SKIN,
 } from '@/features/youtube-music/utils/extensaoYtmSpotifySkin'
-import { Camera, ClipboardList, Image, Music2, PanelTop, Puzzle } from 'lucide-react'
 import versaoAgente from '../../../../agente/VERSAO?raw'
 import versaoCirqueiraShot from '../../../../cirqueirashot/VERSAO?raw'
 import versaoClipV from '../../../../clipv/VERSAO?raw'
@@ -29,6 +28,8 @@ export const URL_DOWNLOAD_LETRA_PAINEL = `/build/letra-painel/cirqueirax-letra-p
 export const URL_DOWNLOAD_AGENTE = `/build/ferramentas/cirqueirax-agente-${VERSAO_AGENTE}.zip`
 export const URL_DOWNLOAD_SHOT = `/build/ferramentas/cirqueirax-shot-${VERSAO_SHOT}.tar.gz`
 export const URL_DOWNLOAD_CLIPV = `/build/ferramentas/cirqueirax-clipv-${VERSAO_CLIPV}.tar.gz`
+
+export const URL_RELEASES_MIXERX = 'https://github.com/GabrielCirqueira/mixerX/releases'
 
 const ROTA_CONEXAO_YOUTUBE_MUSIC = '/musica/gerenciar#conexao-youtube-music'
 const ROTA_LETRA_PAINEL = `/musica/gerenciar#${ANCORA_LETRA_PAINEL}`
@@ -60,12 +61,95 @@ function passosPrograma(arquivo: string, pasta: string) {
 export function montarServicosExternos(origem: string): ServicoExterno[] {
   return [
     {
+      id: 'mixerx',
+      nome: 'MixerX',
+      categoria: 'Programa para Windows e Linux',
+      plataformas: ['Windows', 'Linux'],
+      versao: '1.2.2',
+      logo: '/servicos/mixerx.svg',
+      marca: ['Mixer', 'X'],
+      resumo:
+        'Limpa a voz do microfone com IA local para Discord, OBS e jogos, e equaliza o som do PC nos seus fones, em tempo real.',
+      comoFunciona: [
+        'O MixerX tem dois tratamentos que funcionam separados ou juntos. O primeiro cuida do microfone: tira ruído de ventilador e teclado com a IA DeepFilterNet3 (embutida, sem baixar nada), aplica uma cadeia de estúdio e manda o resultado para um microfone virtual.',
+        'O segundo é o Equalizador do PC: captura o som que o computador toca, passa pelo equalizador de 10 bandas, reforço de graves, compressor e limitador em estéreo de verdade, e toca nos seus fones ou caixas.',
+        'No Linux ele cria sozinho o microfone virtual "MixerX Microfone" e desvia a saída de som. No Windows usa o VB-Audio Virtual Cable para o microfone e um aparelho virtual livre para capturar o som do PC.',
+        'É um programa à parte, feito em Rust com Tauri, e não conversa com o servidor do CirqueiraX.',
+      ],
+      recursos: [
+        'Remoção de ruído com IA local, sem enviar áudio para a internet, com proteção para não cortar palavras curtas.',
+        'Cadeia completa de estúdio: passa-alta, anti-zumbido, noise gate, EQ de 6 bandas, de-esser, compressor e limitador.',
+        '34 vozes divertidas (esquilo, robô, caverna, rádio antigo e muitas outras), com controle de intensidade.',
+        '9 perfis prontos para o microfone, como Discord e jogos, Headset, Notebook e Teclado barulhento.',
+        'Testar meu mic: ouve a própria voz nos fones e grava 10 s para comparar antes e depois.',
+        'Equalizador do PC com 14 perfis prontos (Graves fortes, Rock, Cinema, Jogos, Volume extra e outros).',
+        'Reconecta sozinho se o microfone ou os fones forem desligados, com atalhos globais, bandeja do sistema e aviso "MUTADO" sobre os jogos.',
+        'Modos Fácil, Completo e Avançado, com ajuste automático do ganho em 5 s.',
+      ],
+      requisitos: [
+        'Windows ou Linux de 64 bits.',
+        'No Windows: VB-Audio Virtual Cable para o microfone virtual. O próprio programa mostra o passo a passo.',
+        'No Linux: PulseAudio ou PipeWire (nada para instalar à parte).',
+      ],
+      downloads: [
+        {
+          rotulo: 'Baixar no GitHub (versões)',
+          url: URL_RELEASES_MIXERX,
+          externo: true,
+        },
+      ],
+      roteiros: [
+        {
+          titulo: 'Instalar no Windows',
+          passos: [
+            {
+              texto:
+                'Na página de versões, baixe o instalador MixerX_<versão>_x64-setup.exe da versão mais nova.',
+            },
+            {
+              texto:
+                'Abra o instalador (em português) e siga até o fim. A IA já vem dentro do programa.',
+            },
+            {
+              texto:
+                'Abra o MixerX e siga o assistente de boas-vindas. Para o Discord, escolha "CABLE Output" como microfone.',
+            },
+          ],
+        },
+        {
+          titulo: 'Instalar no Linux',
+          passos: [
+            {
+              texto:
+                'Na página de versões, baixe o pacote .deb (Debian, Ubuntu, Mint) ou o .AppImage (qualquer distribuição).',
+            },
+            {
+              texto:
+                'No .deb, instale pelo terminal na pasta do download. No .AppImage, dê permissão e abra.',
+              comando: 'sudo apt install ./MixerX*.deb',
+            },
+            { texto: 'No Discord ou OBS, escolha "MixerX Microfone" como microfone.' },
+          ],
+        },
+      ],
+      atualizar: [
+        'Baixe a versão mais nova na mesma página e instale por cima. Perfis e configurações ficam guardados na pasta de dados do seu usuário.',
+      ],
+      remover: [
+        'Windows: Configurações → Aplicativos → MixerX → Desinstalar. Linux: "sudo apt remove mixerx" ou apague o arquivo .AppImage.',
+        'Se tiver instalado o VB-Cable só para o MixerX, desinstale-o separadamente.',
+      ],
+      avisos: [
+        'O Equalizador do PC pede uma saída virtual livre no Windows. Se nenhum som chegar ao programa, siga o guia de 4 passos que aparece na página do equalizador.',
+      ],
+    },
+    {
       id: 'extensao-youtube-music',
       nome: 'CirqueiraX — YouTube Music',
       categoria: 'Extensão do navegador',
       plataformas: ['Chrome', 'Edge', 'Brave'],
       versao: VERSAO_EXTENSAO_YOUTUBE,
-      icone: Music2,
+      logo: '/servicos/extensao-youtube-music.svg',
       resumo:
         'Registra no CirqueiraX o que você ouve no YouTube Music deste computador e toca no YouTube Music as músicas que você escolher aqui.',
       comoFunciona: [
@@ -110,7 +194,7 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
       categoria: 'Extensão do navegador',
       plataformas: ['Chrome', 'Edge', 'Brave'],
       versao: VERSAO_EXTENSAO_YTM_SPOTIFY_SKIN,
-      icone: Puzzle,
+      logo: '/servicos/extensao-ytm-spotify-skin.svg',
       resumo:
         'Deixa o YouTube Music com o layout do Spotify e mantém o destaque vermelho do YouTube.',
       comoFunciona: [
@@ -147,7 +231,8 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
       categoria: 'Applet e serviço para Linux',
       plataformas: ['Linux Mint (Cinnamon)', 'XFCE', 'Waybar e Polybar'],
       versao: VERSAO_LETRA_PAINEL,
-      icone: PanelTop,
+      logo: '/servicos/lyrix.svg',
+      marca: ['Lyri', 'x'],
       resumo:
         'O Lyrix mostra na barra de tarefas do Linux a linha da letra que está tocando, sincronizada, com pronúncia, tradução, fila de reprodução e volume.',
       comoFunciona: [
@@ -214,7 +299,7 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
       categoria: 'Serviço em segundo plano',
       plataformas: ['Windows', 'Linux', 'macOS', 'WSL2'],
       versao: VERSAO_AGENTE,
-      icone: Image,
+      logo: '/servicos/agente-prints.svg',
       resumo:
         'Vigia a pasta de capturas de tela do computador e envia cada print novo ao CirqueiraX, que o categoriza sozinho.',
       comoFunciona: [
@@ -312,7 +397,7 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
       categoria: 'Programa para Linux',
       plataformas: ['Linux Mint (Cinnamon, X11)'],
       versao: VERSAO_SHOT,
-      icone: Camera,
+      logo: '/servicos/cirqueirax-shot.svg',
       resumo:
         'Captura de tela com anotações: congela a tela, você escolhe a área e desenha por cima antes de copiar ou salvar.',
       comoFunciona: [
@@ -361,7 +446,8 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
       categoria: 'Programa e applet para Linux',
       plataformas: ['Linux Mint (Cinnamon, X11)'],
       versao: VERSAO_CLIPV,
-      icone: ClipboardList,
+      logo: '/servicos/clipv.svg',
+      marca: ['Clip', 'V'],
       resumo:
         'O "Win+V" do Linux: histórico de tudo que você copia (textos, links, cores, imagens e arquivos), aberto com Super+V.',
       comoFunciona: [

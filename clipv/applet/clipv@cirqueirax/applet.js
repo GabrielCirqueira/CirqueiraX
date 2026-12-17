@@ -11,7 +11,7 @@ const OBJECT_PATH = "/org/cirqueirax/ClipV";
 class ClipVApplet extends Applet.IconApplet {
     constructor(orientation, panelHeight, instanceId) {
         super(orientation, panelHeight, instanceId);
-        this.set_applet_icon_name("clipv");
+        this.set_applet_icon_symbolic_name("clipv-symbolic");
         this.set_applet_tooltip("Área de transferência (Super+V)");
 
         this._addItem("Abrir histórico", "edit-paste", "show");

@@ -27,7 +27,7 @@ class Settings(Gtk.Window):
         title = Gtk.Label(label="ClipV", xalign=0)
         title.get_style_context().add_class("title")
         brand = Gtk.Label(xalign=0)
-        brand.set_markup(f"{brand_markup()}  ·  histórico e capturas de tela")
+        brand.set_markup(f"{brand_markup()}  ·  histórico da área de transferência")
         brand.get_style_context().add_class("brand")
         names.pack_start(title, False, False, 0)
         names.pack_start(brand, False, False, 0)

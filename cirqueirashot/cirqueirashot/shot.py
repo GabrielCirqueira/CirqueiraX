@@ -22,7 +22,7 @@ except (ValueError, ImportError):
 from .themes import ACCENTS, BRAND, brand_markup, logo_image  # noqa: E402
 
 COLORS = ["#ff3b30", "#ffcc00", "#00ba9c", "#0a84ff", "#ffffff", "#111111"]
-COLOR_NAMES = ["Vermelho", "Amarelo", "Verde cirqueiraX", "Azul", "Branco", "Preto"]
+COLOR_NAMES = ["Vermelho", "Amarelo", "Verde CirqueiraX", "Azul", "Branco", "Preto"]
 SIZES = [3, 5, 8]
 SIZE_NAMES = ["Fino", "Médio", "Grosso"]
 

@@ -1,4 +1,7 @@
 export * from './BlocoComando'
 export * from './CartaoServicoExterno'
+export * from './DetalhesServicoExterno'
 export * from './ListaMarcada'
+export * from './LogoServico'
+export * from './NomeServico'
 export * from './PassosInstalacao'

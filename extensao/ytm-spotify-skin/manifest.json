@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YT Music Spotify Skin",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Aproxima o YouTube Music ao layout do Spotify: biblioteca organizada, cabeçalho de playlist compacto, lista de faixas numerada, painel Tocando agora e player em três zonas. Mantém o destaque vermelho do YouTube.",
   "permissions": [
     "storage"

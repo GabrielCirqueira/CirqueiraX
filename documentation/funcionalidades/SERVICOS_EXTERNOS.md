@@ -13,6 +13,7 @@ Página `/servicos-externos` (menu lateral, qualquer usuário logado) que reúne
 | Lyrix (letra na barra) | Applet e serviço Linux | `letra-painel/` | `build/letra-painel/cirqueirax-letra-painel-<versão>.tar.gz` (e `instalar.sh`) |
 | Agente de prints | Serviço (Windows, Linux, macOS, WSL2) | `agente/` | `build/ferramentas/cirqueirax-agente-<versão>.zip` |
 | CirqueiraX Shot | Programa Linux (Cinnamon, X11) | `cirqueirashot/` | `build/ferramentas/cirqueirax-shot-<versão>.tar.gz` |
+| MixerX | Programa Windows e Linux (Rust + Tauri) | repositório próprio | Releases do GitHub (`GabrielCirqueira/mixerX`) |
 | ClipV | Programa e applet Linux (Cinnamon, X11) | `clipv/` | `build/ferramentas/cirqueirax-clipv-<versão>.tar.gz` |
 
 Também aparecem, sem pacote: o histórico do YouTube Music feito pelo servidor e o Syncthing ([SYNCTHING.md](SYNCTHING.md)).
@@ -47,3 +48,12 @@ Dois programas Linux independentes (Python + GTK), instalados por `bash install.
 - **ClipV**: histórico da área de transferência (Super+V) em SQLite, em `~/.local/share/clipv/`; applet `clipv@cirqueirax` na barra do Cinnamon; temas e configurações pela engrenagem. Desinstalar: `bash uninstall.sh` (mantém o histórico) ou `--apagar-historico`.
 
 Nenhum dos dois acessa a rede. Os instaladores verificam e instalam os pacotes do sistema com `apt` (pedem a senha). Não suportam GNOME nem Wayland.
+
+---
+
+## 5. Visual da página e ícones
+
+- A página mostra os serviços em **grade de cartões** (logo, nome com a letra de assinatura, versão, plataformas, resumo, **Baixar** e **Detalhes**), em dois grupos: Programas e Extensões. **Detalhes** abre uma janela com Como funciona, Como instalar e Atualizar e remover; `#id` na URL abre o serviço direto.
+- Os logos vêm de `public/servicos/<id>.svg`, copiados de `documentation/branding/`. Ao mudar um ícone, atualize os dois lugares.
+- O MixerX é distribuído pelo GitHub; o botão abre `https://github.com/GabrielCirqueira/mixerX/releases` em outra aba (`externo: true` no catálogo).
+- Cada programa usa o ícone do guia de branding: PNGs das extensões, `cshot-logo.svg` (Shot), `clipv-logo.svg` e `clipv-symbolic.svg` (ClipV; o applet usa o simbólico na barra), `icon.png`/`icon.svg` nos applets e `agente/icones/`.

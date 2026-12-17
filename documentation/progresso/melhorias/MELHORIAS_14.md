@@ -4,6 +4,23 @@
 
 ---
 
+### ✅ Melhoria 277 — Ícones do Ecossistema e Nova Página de Serviços Externos
+
+- **Status**: Concluído
+- **Data**: 17 de dezembro de 2026
+- **Pedido**: trocar o ícone de cada sistema externo pelo do guia de branding, deixar o design coerente e refazer a página de Serviços externos em grade, com logos, descrição melhor e o MixerX com link para as versões do GitHub.
+- **Solução**:
+  - ícones do branding aplicados: extensões (PNGs 16–128; versões 1.6.1 e 0.10.1), Shot e ClipV (1.0.1; ClipV com ícone simbólico na barra do Cinnamon), applet do Lyrix, pasta `agente/icones/`;
+  - nome escrito "CirqueiraX Shot" e "Clip**V**" (V em verde-água), "CirqueiraX" com maiúsculas nos temas e guias;
+  - página em grade de cartões com logo, grupos Programas e Extensões, janela de **Detalhes** com as abas de antes; MixerX novo (v1.2.2, Windows e Linux, download em `github.com/GabrielCirqueira/mixerX/releases`);
+  - `BRANDING.md` atualizado (ícones aplicados, MixerX não fala com o servidor).
+- **Validação**: página no Chromium (10 cartões, nenhuma imagem quebrada, link do MixerX correto, janela abre e fecha, sem erros de console); tsc e Biome sem erros novos; Python dos dois programas compila.
+- **Não testado**: Shot e ClipV abertos de verdade (só compilação), applets no Cinnamon, o texto de instalação do MixerX em máquina real (nomes dos arquivos da release são os do resumo enviado), tema escuro da página e o celular só por captura.
+- **Limites**: login e rodapé do MixerX ainda usam "cirqueiraX"; o MixerX é outro repositório, então o ícone dele não foi mexido.
+- **Arquivos**: `web/features/servicos-externos/`, `public/servicos/`, `cirqueirashot/`, `clipv/`, `letra-painel/adaptadores/cinnamon/`, `extensao/`, `agente/icones/`, `documentation/branding/BRANDING.md`.
+
+---
+
 ### ✅ Melhoria 276 — Editor de Mídias com Projetos Salvos no Servidor
 
 - **Status**: Concluído

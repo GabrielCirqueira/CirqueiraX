@@ -44,7 +44,7 @@ Botão direito no ícone da barra: abrir, pausar, limpar lista e configurações
 
 ## Configurações
 
-Engrenagem na janela: tema (**cirqueiraX escuro** é o padrão; também Escuro, Claro,
+Engrenagem na janela: tema (**CirqueiraX escuro** é o padrão; também Escuro, Claro,
 Meia-noite, Preto puro e Seguir o sistema), cor de destaque (padrão **#00ba9c**), tamanho da
 janela, máximo de itens na lista, mostrar ou não imagens, guardar ou não imagens, colar
 automaticamente e pausar a captura do histórico.
@@ -110,5 +110,5 @@ uninstall.sh        desinstalador
 desktop_setup.py    coloca o ícone na barra e cria o atalho
 clipv/              o programa (Python + GTK)
 applet/             ícone da barra do Cinnamon
-clipv/themes.py     temas e cores (verde cirqueiraX #00ba9c)
+clipv/themes.py     temas e cores (verde CirqueiraX #00ba9c)
 ```

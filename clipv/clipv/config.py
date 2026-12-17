@@ -41,7 +41,7 @@ class Config:
             if key in DEFAULTS and type(value) is type(DEFAULTS[key]):
                 self._data[key] = value
         if stored and stored.get("ui_version", 0) < 3:
-            # Visual novo: quem nunca mexeu em tema/cor (valores antigos) ganha o cirqueiraX.
+            # Visual novo: quem nunca mexeu em tema/cor (valores antigos) ganha o CirqueiraX.
             if self._data["theme"] in ("escuro", "cirqueirax"):
                 self._data["theme"] = "cirqueirax"
             if self._data["accent"] in ("azul", "cirqueirax"):

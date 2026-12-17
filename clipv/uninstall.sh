@@ -15,7 +15,7 @@ rm -f "$BIN_DIR/clipv" "$BIN_DIR/clipv-toggle" \
       "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/clipv.desktop" \
       "$HOME/.local/share/applications/clipv.desktop"
 rm -rf "$HOME/.local/share/cinnamon/applets/clipv@cirqueirax" "$APP_DIR"
-rm -f "$HOME/.local/share/icons/hicolor/scalable/apps/clipv.svg"
+rm -f "$HOME/.local/share/icons/hicolor/scalable/apps/clipv.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/clipv-symbolic.svg"
 
 if [[ "${1:-}" == "--apagar-historico" ]]; then
     rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/clipv" "${XDG_CONFIG_HOME:-$HOME/.config}/clipv"

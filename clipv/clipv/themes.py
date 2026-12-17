@@ -1,15 +1,15 @@
-"""Temas visuais (histórico, barra de captura e configurações) e a marca cirqueiraX."""
+"""Temas visuais (histórico, barra de captura e configurações) e a marca CirqueiraX."""
 
 from pathlib import Path
 
 from gi.repository import Gdk, GdkPixbuf, Gio, Gtk
 
-BRAND = "#00ba9c"        # verde-água da marca cirqueiraX (brand-400)
-BRAND_NAME = "cirqueiraX"
+BRAND = "#00ba9c"        # verde-água da marca CirqueiraX (brand-400)
+BRAND_NAME = "ClipV"
 ICONS = Path(__file__).parent / "icons"
 
 THEMES = {
-    "cirqueirax": ("cirqueiraX (escuro)",
+    "cirqueirax": ("CirqueiraX (escuro)",
                    dict(bg="#141816", card="#1b201e", hover="#232927", border="rgba(255,255,255,0.09)",
                         fg="#f4f5f6", dim="#9ca3af")),
     "escuro": ("Escuro", dict(bg="#202023", card="#2c2c31", hover="#36363c",
@@ -24,7 +24,7 @@ THEMES = {
 }
 
 ACCENTS = {
-    "cirqueirax": ("cirqueiraX (verde-água)", BRAND),
+    "cirqueirax": ("CirqueiraX (verde-água)", BRAND),
     "azul": ("Azul", "#4c8dff"),
     "verde": ("Verde claro", "#35b86b"),
     "turquesa": ("Turquesa", "#17a8a0"),
@@ -35,8 +35,8 @@ ACCENTS = {
 
 
 def brand_markup():
-    """'cirqueiraX' com o X destacado, para usar em Gtk.Label.set_markup()."""
-    return f'cirqueira<span foreground="{BRAND}" weight="bold">X</span>'
+    """'ClipV' com o V em verde-água, para usar em Gtk.Label.set_markup()."""
+    return f'Clip<span foreground="{BRAND}" weight="bold">V</span>'
 
 
 def logo_image(size):

@@ -48,6 +48,7 @@ cp "$SRC/desktop_setup.py" "$SRC/uninstall.sh" "$APP_DIR/"
 ICON_DIR="$HOME/.local/share/icons/hicolor/scalable/apps"
 mkdir -p "$ICON_DIR"
 cp "$SRC/clipv/icons/clipv-logo.svg" "$ICON_DIR/clipv.svg"
+cp "$SRC/clipv/icons/clipv-symbolic.svg" "$ICON_DIR/clipv-symbolic.svg"
 gtk-update-icon-cache -q -f -t "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
 
 cat > "$BIN_DIR/clipv" <<EOF

@@ -2,7 +2,7 @@
 
 Programa **independente** (não precisa do ClipV): congela a tela como no Windows, deixa
 escolher a área e anotar por cima (pincel, marca-texto, linha, seta, retângulo, elipse,
-texto, números e pixelar). Visual no padrão cirqueiraX (verde-água `#00ba9c`).
+texto, números e pixelar). Visual no padrão CirqueiraX (verde-água `#00ba9c`).
 
 Feito e testado no **Linux Mint 22.1 Cinnamon (X11)**.
 
