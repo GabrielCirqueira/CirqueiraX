@@ -14,6 +14,7 @@ final readonly class LetraEncontradaDTO
     public function __construct(
         public SituacaoLetraMusica $situacao,
         public array $linhas = [],
+        public ?int $duracaoOriginalMs = null,
     ) {
     }
 

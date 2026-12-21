@@ -40,6 +40,8 @@ final readonly class LetraPainelSerializer
             'titulo' => $letra->titulo(),
             'artista' => $letra->artista(),
             'situacao' => $letra->situacao()->value,
+            'versaoAlterada' => $letra->versaoAlterada()?->value,
+            'duracaoOriginalMs' => $letra->duracaoOriginalMs(),
             'traduzida' => $letra->isTraduzida(),
             'idiomaPrincipal' => $this->detectorIdioma->principal($idiomas)->value,
             'linhas' => $linhas,

@@ -88,6 +88,11 @@ def fonte(leitura: Leitura) -> str:
     return "outro"
 
 
+def video_comum(leitura: Leitura) -> bool:
+    url = leitura.url.lower()
+    return ("youtube.com" in url and "music.youtube.com" not in url) or "youtu.be" in url
+
+
 def aceita(player: str, preferencia: str) -> bool:
     nome = player[len(PREFIXO_MPRIS):].lower()
     if preferencia == "auto":

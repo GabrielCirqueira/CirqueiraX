@@ -110,6 +110,7 @@ class Servico:
             "artista": self.leitura.artista,
             "album": self.leitura.album,
             "duracaoMs": self.leitura.duracao_ms,
+            "origem": "video" if mpris.video_comum(self.leitura) else "outro",
         }
         self.pedido = (self.faixa, self.executor.submit(self.cliente.letra, parametros))
 
@@ -187,6 +188,10 @@ class Servico:
             self.preferencias.ajustar(self.faixa, self.preferencias.ajuste(self.faixa) + argumentos[0])
         if metodo == "ZerarSincronia" and self.faixa:
             self.preferencias.ajustar(self.faixa, None)
+        if metodo == "AjustarRitmo" and self.faixa:
+            self.preferencias.ajustar_ritmo(self.faixa, self.preferencias.ajuste_ritmo(self.faixa) + argumentos[0])
+        if metodo == "ZerarRitmo" and self.faixa:
+            self.preferencias.ajustar_ritmo(self.faixa, None)
         if metodo == "Controlar" and self.leitura:
             self.comandos.cancelar_salto()
             self.leitor.controlar(self.leitura.player, argumentos[0])
@@ -267,6 +272,7 @@ class Servico:
             posicaoMs=self.relogio.posicao_ms(agora),
             duracaoMs=leitura.duracao_ms,
             ajusteMs=self.preferencias.ajuste(self.faixa),
+            **self._dados_de_ritmo(leitura),
             fila=self.comandos.fila,
             volume=self.volume.atual,
         )
@@ -279,6 +285,17 @@ class Servico:
         if not leitura.tocando and estado["estado"] not in ("erro", "buscando"):
             estado.update(estado="pausado", proxima=None)
         return self._com_texto(estado)
+
+    def _dados_de_ritmo(self, leitura: Leitura) -> dict:
+        automatico = sincronia.ritmo_da_versao(self.letra, leitura.duracao_ms)
+        ajuste = self.preferencias.ajuste_ritmo(self.faixa)
+        versao = (self.letra or {}).get("versaoAlterada")
+        return {
+            "ritmo": sincronia.ritmo_efetivo(automatico, ajuste),
+            "ritmoAutomatico": automatico,
+            "ajusteRitmoPermil": ajuste,
+            "versaoAlterada": versao if versao in sincronia.VERSOES_ALTERADAS else None,
+        }
 
     def _com_texto(self, estado: dict) -> dict:
         return {**estado, "texto": formatacao.texto_simples(estado)}
@@ -308,7 +325,7 @@ class Servico:
             return {**sem_letra, "rotuloSemLetra": "só texto", "letraSimples": texto} if texto else sem_letra
         if letra.get("situacao") != "sincronizada":
             return sem_letra
-        alvo = estado["posicaoMs"] + int(preferencias["antecipacaoMs"]) + estado["ajusteMs"]
+        alvo = int(estado["posicaoMs"] * estado["ritmo"]) + int(preferencias["antecipacaoMs"]) + estado["ajusteMs"]
         montado = quadro.montar(letra.get("linhas") or [], alvo, estado["duracaoMs"], preferencias)
         return sem_letra if montado is None else {**montado, "idiomaMusica": idioma}
 
@@ -335,6 +352,10 @@ ESTADO_VAZIO = {
     "posicaoMs": 0,
     "duracaoMs": 0,
     "ajusteMs": 0,
+    "ritmo": 1.0,
+    "ritmoAutomatico": 1.0,
+    "ajusteRitmoPermil": 0,
+    "versaoAlterada": None,
     "inicioPrimeiraLinhaMs": 0,
     "linha": None,
     "trecho": None,

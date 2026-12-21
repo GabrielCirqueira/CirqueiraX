@@ -8,6 +8,7 @@ use App\DataObject\Pronuncia\LetraEncontradaDTO;
 use App\Domain\Pronuncia\LeitorLetraMusica;
 use App\Domain\Pronuncia\NormalizadorTituloMusica;
 use App\Enum\SituacaoLetraMusica;
+use App\Enum\VersaoAlteradaMusica;
 use App\Exception\Pronuncia\LetraMusicaException;
 use App\Interface\BuscadorLetraMusicaInterface;
 use GuzzleHttp\ClientInterface;
@@ -24,6 +25,7 @@ final readonly class LrclibClient implements BuscadorLetraMusicaInterface
     private const int CODIGO_NAO_ENCONTRADO = 404;
     private const int MS_POR_SEGUNDO = 1000;
     private const int TOLERANCIA_DURACAO_SEGUNDOS = 4;
+    private const int TOLERANCIA_AGRUPAR_DURACAO_SEGUNDOS = 2;
 
     public function __construct(
         private ClientInterface $client,
@@ -32,9 +34,13 @@ final readonly class LrclibClient implements BuscadorLetraMusicaInterface
     ) {
     }
 
-    public function buscar(string $titulo, string $artista, ?string $album, int $duracaoMs): LetraEncontradaDTO
+    public function buscar(string $titulo, string $artista, ?string $album, int $duracaoMs, ?VersaoAlteradaMusica $versao = null): LetraEncontradaDTO
     {
         $duracao = intdiv($duracaoMs + self::MS_POR_SEGUNDO / 2, self::MS_POR_SEGUNDO);
+        if (null !== $versao) {
+            return $this->buscarVersaoAlterada($titulo, $artista, $duracao, $versao);
+        }
+
         $parametros = array_filter([
             'track_name' => $titulo,
             'artist_name' => $artista,
@@ -58,6 +64,68 @@ final readonly class LrclibClient implements BuscadorLetraMusicaInterface
         }
 
         return null === $candidato ? LetraEncontradaDTO::naoEncontrada() : $this->converter($candidato);
+    }
+
+    private function buscarVersaoAlterada(string $titulo, string $artista, int $duracaoTocando, VersaoAlteradaMusica $versao): LetraEncontradaDTO
+    {
+        $parametros = ['track_name' => $this->normalizador->semSufixos($titulo)];
+        if ('' !== trim($artista)) {
+            $parametros['artist_name'] = $artista;
+        }
+        $resultados = $this->requisitar(self::CAMINHO_BUSCA, $parametros);
+        $candidatos = array_values(array_filter(
+            array_is_list($resultados ?? []) ? ($resultados ?? []) : [],
+            fn (mixed $item): bool => is_array($item) && $this->temConteudo($item) && $this->razaoPlausivel($item, $duracaoTocando, $versao),
+        ));
+        $sincronizadas = array_values(array_filter($candidatos, fn (array $item): bool => $this->sincronizadaPreenchida($item)));
+        $escolhidas = [] !== $sincronizadas ? $sincronizadas : $candidatos;
+        if ([] === $escolhidas) {
+            return LetraEncontradaDTO::naoEncontrada();
+        }
+
+        usort($escolhidas, fn (array $a, array $b): int => [$this->afinidadeDuracao($b, $escolhidas), $this->distanciaRazaoTipica($a, $duracaoTocando, $versao)] <=> [$this->afinidadeDuracao($a, $escolhidas), $this->distanciaRazaoTipica($b, $duracaoTocando, $versao)]);
+
+        return $this->converter($escolhidas[0]);
+    }
+
+    /**
+     * @param array<mixed> $item
+     */
+    private function razaoPlausivel(array $item, int $duracaoTocando, VersaoAlteradaMusica $versao): bool
+    {
+        $duracaoItem = $item['duration'] ?? null;
+        if ($duracaoTocando <= 0 || !is_numeric($duracaoItem) || (float) $duracaoItem <= 0) {
+            return true;
+        }
+        $razao = (float) $duracaoItem / $duracaoTocando;
+
+        return $razao >= $versao->razaoMinima() && $razao <= $versao->razaoMaxima();
+    }
+
+    /**
+     * Quantas outras versões têm quase a mesma duração: a original de estúdio costuma ser a mais repetida.
+     *
+     * @param array<mixed>       $item
+     * @param list<array<mixed>> $todas
+     */
+    private function afinidadeDuracao(array $item, array $todas): int
+    {
+        $duracaoItem = (float) ($item['duration'] ?? 0);
+
+        return count(array_filter($todas, fn (array $outra): bool => abs((float) ($outra['duration'] ?? 0) - $duracaoItem) <= self::TOLERANCIA_AGRUPAR_DURACAO_SEGUNDOS));
+    }
+
+    /**
+     * @param array<mixed> $item
+     */
+    private function distanciaRazaoTipica(array $item, int $duracaoTocando, VersaoAlteradaMusica $versao): float
+    {
+        $duracaoItem = (float) ($item['duration'] ?? 0);
+        if ($duracaoTocando <= 0 || $duracaoItem <= 0) {
+            return 0.0;
+        }
+
+        return abs(log($duracaoItem / $duracaoTocando) - log($versao->razaoTipica()));
     }
 
     /**
@@ -142,17 +210,18 @@ final readonly class LrclibClient implements BuscadorLetraMusicaInterface
      */
     private function converter(array $item): LetraEncontradaDTO
     {
+        $duracaoOriginalMs = isset($item['duration']) && is_numeric($item['duration']) && $item['duration'] > 0 ? (int) round((float) $item['duration'] * self::MS_POR_SEGUNDO) : null;
         $sincronizada = $item['syncedLyrics'] ?? null;
         if (is_string($sincronizada) && $this->textoPreenchido($sincronizada)) {
             $linhas = $this->leitor->lerSincronizada($sincronizada);
             if ([] !== $linhas) {
-                return new LetraEncontradaDTO(SituacaoLetraMusica::Sincronizada, $linhas);
+                return new LetraEncontradaDTO(SituacaoLetraMusica::Sincronizada, $linhas, $duracaoOriginalMs);
             }
         }
 
         $simples = $item['plainLyrics'] ?? null;
         if (is_string($simples) && $this->textoPreenchido($simples)) {
-            return new LetraEncontradaDTO(SituacaoLetraMusica::Simples, $this->leitor->lerSimples($simples));
+            return new LetraEncontradaDTO(SituacaoLetraMusica::Simples, $this->leitor->lerSimples($simples), $duracaoOriginalMs);
         }
 
         return true === ($item['instrumental'] ?? false) ? LetraEncontradaDTO::instrumental() : LetraEncontradaDTO::naoEncontrada();

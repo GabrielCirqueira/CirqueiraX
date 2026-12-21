@@ -43,13 +43,13 @@ def fracao_cantada(estado: dict) -> float:
     if not linha:
         return 0.0
     opcoes = estado["opcoes"]
-    alvo = estado["posicaoMs"] + opcoes["antecipacaoMs"] + estado["ajusteMs"]
+    alvo = estado["posicaoMs"] * estado["ritmo"] + opcoes["antecipacaoMs"] + estado["ajusteMs"]
     return max(0.0, min(1.0, (alvo - linha["inicioMs"]) / max(1, linha["fimMs"] - linha["inicioMs"])))
 
 
 def contagem(estado: dict) -> str:
     opcoes = estado["opcoes"]
-    falta = estado["inicioPrimeiraLinhaMs"] - estado["posicaoMs"] - opcoes["antecipacaoMs"] - estado["ajusteMs"]
+    falta = int((estado["inicioPrimeiraLinhaMs"] - estado["posicaoMs"] * estado["ritmo"] - opcoes["antecipacaoMs"] - estado["ajusteMs"]) / estado["ritmo"])
     if falta < 1000:
         return ""
     return f"{falta // 60000}:{falta // 1000 % 60:02d}"

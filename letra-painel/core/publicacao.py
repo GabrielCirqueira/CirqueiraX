@@ -14,6 +14,8 @@ ASSINATURAS = {
     "DefinirPreferencia": "ss",
     "AjustarSincronia": "i",
     "ZerarSincronia": "",
+    "AjustarRitmo": "i",
+    "ZerarRitmo": "",
     "Traduzir": "",
     "RecarregarLetra": "",
     "Controlar": "s",
@@ -31,6 +33,8 @@ INTROSPECCAO = f"""<node>
     <method name="DefinirPreferencia"><arg type="s" direction="in"/><arg type="s" direction="in"/></method>
     <method name="AjustarSincronia"><arg type="i" direction="in"/></method>
     <method name="ZerarSincronia"/>
+    <method name="AjustarRitmo"><arg type="i" direction="in"/></method>
+    <method name="ZerarRitmo"/>
     <method name="Traduzir"/>
     <method name="RecarregarLetra"/>
     <method name="Controlar"><arg type="s" direction="in"/></method>

@@ -29,7 +29,7 @@ final readonly class ObterLetraMusicaPronunciaService
             ?? $this->buscarNova($dto);
 
         if ($letra->isHoraDeBuscarDeNovo() || $letra->isOutraBuscaSemLetra($dto->titulo, $dto->artista)) {
-            $letra->trocarBusca($dto->titulo, $dto->artista, $dto->album(), $dto->duracaoMs, $this->buscadorLetra->buscar($dto->titulo, $dto->artista, $dto->album(), $dto->duracaoMs));
+            $letra->trocarBusca($dto->titulo, $dto->artista, $dto->album(), $dto->duracaoMs, $this->buscadorLetra->buscar($dto->titulo, $dto->artista, $dto->album(), $dto->duracaoMs, $dto->versao), $dto->versao);
             $this->letraRepository->salvar($letra);
         }
 
@@ -49,8 +49,8 @@ final readonly class ObterLetraMusicaPronunciaService
 
     private function buscarNova(BuscarLetraMusicaDTO $dto): LetraMusicaPronuncia
     {
-        $encontrada = $this->buscadorLetra->buscar($dto->titulo, $dto->artista, $dto->album(), $dto->duracaoMs);
-        $letra = new LetraMusicaPronuncia($dto->codigoFaixa, $dto->titulo, $dto->artista, $dto->album(), $dto->duracaoMs, $encontrada);
+        $encontrada = $this->buscadorLetra->buscar($dto->titulo, $dto->artista, $dto->album(), $dto->duracaoMs, $dto->versao);
+        $letra = new LetraMusicaPronuncia($dto->codigoFaixa, $dto->titulo, $dto->artista, $dto->album(), $dto->duracaoMs, $encontrada, $dto->versao);
         $this->letraRepository->salvar($letra);
 
         return $letra;

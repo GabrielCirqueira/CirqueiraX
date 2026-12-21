@@ -65,6 +65,22 @@ Player (Spotify, navegador) --MPRIS--> serviço local --X-Letra-Token--> Cirquei
 - Waybar e XFCE recebem a linha pintada com marcação Pango; o Polybar recebe texto simples.
 - Letras já vistas ficam em `~/.cache/cirqueirax-letra-painel/` e aparecem mesmo sem internet.
 
+### Músicas do YouTube normal (slowed, sped up)
+
+No YouTube comum (`www.youtube.com`) o player só informa o título do vídeo e o **canal**, não o artista. Por isso o serviço manda `origem=video` e o servidor (`InterpretadorTituloVideo`) lê o título:
+
+- Limpa o que não faz parte da música: letras estilizadas em Unicode, emojis, `(slowed + reverb)`, `[ lyrics ]`, `// Perfectly Slowed`, `(Official Video)`, `ft. Fulano` solto etc.
+- Separa `Artista - Música`. Como há títulos `Música - Artista`, tenta as duas ordens; sem hífen, usa o canal como artista e depois busca só pelo título.
+- Detecta **versão mais lenta** (`slowed`, `slow down`, `daycore`) ou **mais rápida** (`sped up`, `speed up`, `nightcore`) e busca no LRCLIB **sem a trava de duração** (±4 s) que bloqueava essas versões. Entre as letras encontradas, escolhe a duração mais repetida (a original de estúdio), só aceitando razões plausíveis (0,5 a 0,99 para lenta, 1,01 a 2,0 para rápida).
+- Guarda na letra `versaoAlterada` e `duracaoOriginalMs` (colunas novas em `letra_musica_pronuncia`).
+
+**Ritmo da letra.** O serviço divide a duração original pela duração que está tocando (ex.: original 4:33, slowed 5:33 → ×0,82) e multiplica a posição por esse número antes de achar a linha. Só vale quando o título indica versão alterada, a razão está entre 0,4 e 2,5 e difere de 1 em mais de 1,5%; fora disso o ritmo é ×1 (Spotify e músicas normais não mudam). O ritmo automático é uma estimativa: caudas de reverb, introduções e trechos repetidos mudam a duração sem mudar a velocidade, então existe o ajuste manual:
+
+- Menu do applet, aba **Letra**: "Velocidade da letra", com mais lenta/mais rápida 5% e 1% e **Automática**. Mostra `×0,82 · versão mais lenta detectada · ajuste +2,0%`.
+- Shift + roda do mouse na barra: ±1%.
+- Comando: `cirqueirax-letra ritmo 2` (+2 pontos percentuais), `cirqueirax-letra ritmo -1`, `cirqueirax-letra ritmo 0` (volta ao automático).
+- O ajuste é por música e fica só neste computador, como a sincronia (que continua separada: soma ou subtrai segundos depois do ritmo).
+
 ## 3. Configurações
 
 Ficam na conta e chegam aos computadores em até um minuto. **Largura**, **tamanhos** e **player**, quando mudados no próprio computador, valem só para ele. O ajuste de sincronia é por música e fica no computador. Preferências salvas antes da M251 são convertidas na leitura (`ConversorPreferenciasLetraPainel`).
@@ -78,7 +94,7 @@ Token do aparelho (`X-Letra-Token: cxlp_...`), 120 pedidos por minuto:
 | Rota | Uso |
 | :--- | :--- |
 | `GET /api/v1/letra-painel/status` | Testar o token |
-| `GET /api/v1/letra-painel/letra` | `titulo`, `artista`, `codigoFaixa?`, `album?`, `duracaoMs?` |
+| `GET /api/v1/letra-painel/letra` | `titulo`, `artista`, `codigoFaixa?`, `album?`, `duracaoMs?`, `origem?` (`video` para YouTube normal, onde `artista` é o canal). A resposta traz `versaoAlterada` (`mais_lenta`, `mais_rapida` ou `null`) e `duracaoOriginalMs` |
 | `POST /api/v1/letra-painel/letra/{uuid}/traducao` | Traduzir |
 | `GET` / `PUT /api/v1/letra-painel/preferencias` | Ler e salvar |
 
@@ -95,6 +111,7 @@ O token só vale nas rotas do painel. São até 5 aparelhos por usuário, guarda
 | `cirqueirax-letra config --url URL` | Troca o endereço ou o token |
 | `cirqueirax-letra definir larguraBarra larga` | Muda uma configuração |
 | `cirqueirax-letra sincronia 500` | Adianta a letra desta música (negativo atrasa) |
+| `cirqueirax-letra ritmo 2` | Deixa a letra desta música 2% mais rápida (negativo, mais lenta; `0` volta ao automático) |
 | `systemctl --user restart cirqueirax-letra-painel` | Reinicia o serviço |
 | `bash ~/.local/share/cirqueirax-letra-painel/app/servico/desinstalar.sh` | Remove (`--tudo` apaga o token) |
 
@@ -104,4 +121,5 @@ O token só vale nas rotas do painel. São até 5 aparelhos por usuário, guarda
 - Sem letra sincronizada, a barra mostra artista e música (ou nada).
 - **Letra só com texto** (sem tempo, como as de algumas músicas do LRCLIB): a barra mostra a etiqueta **só texto** no lugar de "sem letra"; a dica do mouse traz as primeiras 14 linhas (com a pronúncia ou tradução escolhida em "Mostrar na barra") e a aba **Letra** do menu mostra o texto inteiro, rolável, com o aviso "Letra sem tempo: ela não acompanha a música". O applet não tenta adivinhar a linha atual. O estado `letraSimples` (lista de `{texto, embaixo}`, até 400 linhas) vem de `quadro.texto_sem_tempo`.
 - Se um player informar a posição errada, use o ajuste de sincronia.
+- YouTube normal: remixes e mashups com nome próprio ("Bloody Mary, but a more powerful version") não existem no LRCLIB; vídeos sem artista no título dependem de a letra ter o mesmo nome em outra faixa; versões em loop não têm duração proporcional, então o ritmo automático pode errar e pede o ajuste manual.
 - Pacote: gerado no build pelo plugin `pacoteLetraPainel` (`.tooling/frontend/vite.config.js`). Para publicar uma versão nova, mude `letra-painel/VERSAO`.

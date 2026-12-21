@@ -13,6 +13,8 @@ const CAMINHO = '/com/cirqueirax/LetraPainel'
 const TEMPO_LIMITE_MS = 3000
 const PASSO_SINCRONIA_MS = 500
 const SALTO_SINCRONIA_MS = 5000
+const PASSO_RITMO_PERMIL = 10
+const SALTO_RITMO_PERMIL = 50
 const INTERVALO_PINTURA_MS = 50
 const INTERVALO_ANIMACAO_MS = 90
 const INTERVALO_CONTAGEM_MS = 250
@@ -231,6 +233,19 @@ function corteDaPintura(texto, fracao) {
 
 function rotulo(classe, texto) {
   return new St.Label({ style_class: classe, text: texto || '' })
+}
+
+function descreverRitmo(estado) {
+  const versao = { mais_lenta: 'versão mais lenta', mais_rapida: 'versão mais rápida' }[estado.versaoAlterada]
+  const partes = [`×${estado.ritmo.toFixed(2).replace('.', ',')}`]
+  if (versao && estado.ritmoAutomatico !== 1) {
+    partes.push(`${versao} detectada`)
+  }
+  if (estado.ajusteRitmoPermil) {
+    const ajuste = (estado.ajusteRitmoPermil / 10).toFixed(1).replace('.', ',')
+    partes.push(`ajuste ${estado.ajusteRitmoPermil > 0 ? '+' : ''}${ajuste}%`)
+  }
+  return `Velocidade da letra: ${partes.join(' · ')}`
 }
 
 function formatarContagem(milissegundos) {
@@ -489,7 +504,7 @@ class LetraPainelApplet extends Applet.Applet {
   posicaoAlvo() {
     const estado = this.estado
     const corrida = estado.tocando ? Math.max(0, Date.now() - estado.posicaoLidaEm * 1000) : 0
-    return estado.posicaoMs + corrida + estado.opcoes.antecipacaoMs + estado.ajusteMs
+    return (estado.posicaoMs + corrida) * (estado.ritmo || 1) + estado.opcoes.antecipacaoMs + estado.ajusteMs
   }
 
   redesenhar() {
@@ -678,7 +693,7 @@ class LetraPainelApplet extends Applet.Applet {
   }
 
   atualizarContagem() {
-    const falta = this.estado.inicioPrimeiraLinhaMs - this.posicaoAlvo()
+    const falta = (this.estado.inicioPrimeiraLinhaMs - this.posicaoAlvo()) / (this.estado.ritmo || 1)
     const visivel = this.estado.opcoes.contagemIntro && falta >= 1000
     const mudou = visivel !== this.contagem.visible
     this.contagem.set_text(visivel ? formatarContagem(falta) : '')
@@ -1166,12 +1181,27 @@ class LetraPainelApplet extends Applet.Applet {
     this.criarFileira(aba, passos, 3, (valor) =>
       valor ? this.ajustarSincronia(valor) : this.chamar('ZerarSincronia'),
     )
+    this.menuRitmo = rotulo('cxl-apagado', 'Velocidade da letra')
+    aba.add(this.menuRitmo)
+    const saltosRitmo = [
+      [-SALTO_RITMO_PERMIL, 'Mais lenta 5%'],
+      [SALTO_RITMO_PERMIL, 'Mais rápida 5%'],
+    ]
+    this.criarFileira(aba, saltosRitmo, 2, (valor) => this.ajustarRitmo(valor))
+    const passosRitmo = [
+      [-PASSO_RITMO_PERMIL, 'Mais lenta 1%'],
+      [PASSO_RITMO_PERMIL, 'Mais rápida 1%'],
+      [0, 'Automática'],
+    ]
+    this.criarFileira(aba, passosRitmo, 3, (valor) =>
+      valor ? this.ajustarRitmo(valor) : this.chamar('ZerarRitmo'),
+    )
   }
 
   irParaLinha(indice) {
     const linha = this.estado && this.estado.vizinhas[indice]
     if (linha) {
-      this.posicionar(linha.inicioMs - this.estado.ajusteMs - this.estado.opcoes.antecipacaoMs)
+      this.posicionar((linha.inicioMs - this.estado.ajusteMs - this.estado.opcoes.antecipacaoMs) / (this.estado.ritmo || 1))
     }
   }
 
@@ -1392,10 +1422,15 @@ class LetraPainelApplet extends Applet.Applet {
     this.marcadores.forEach((marcador) => marcador(estado.opcoes))
     const segundos = (estado.ajusteMs / 1000).toFixed(1).replace('.', ',')
     this.menuSincronia.set_text(`Sincronia desta música: ${estado.ajusteMs > 0 ? '+' : ''}${segundos} s`)
+    this.menuRitmo.set_text(descreverRitmo(estado))
   }
 
   controlar(acao) {
     this.chamar('Controlar', new GLib.Variant('(s)', [acao]))
+  }
+
+  ajustarRitmo(permil) {
+    this.chamar('AjustarRitmo', new GLib.Variant('(i)', [permil]))
   }
 
   ajustarSincronia(milissegundos) {
@@ -1411,6 +1446,10 @@ class LetraPainelApplet extends Applet.Applet {
     }
     if (evento.get_state() & Clutter.ModifierType.CONTROL_MASK) {
       this.ajustarVolume(sentido * PASSO_VOLUME)
+      return Clutter.EVENT_STOP
+    }
+    if (evento.get_state() & Clutter.ModifierType.SHIFT_MASK) {
+      this.ajustarRitmo(sentido * PASSO_RITMO_PERMIL)
       return Clutter.EVENT_STOP
     }
     this.ajustarSincronia(sentido * PASSO_SINCRONIA_MS)

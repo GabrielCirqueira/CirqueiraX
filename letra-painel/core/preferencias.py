@@ -56,6 +56,7 @@ CHAVES_DA_MAQUINA = {"larguraBarra", "larguraPx", "tamanhoFonte", "tamanhoProxim
 
 
 LIMITE_AJUSTE_MS = 60_000
+LIMITE_RITMO_PERMIL = 600
 
 
 class Preferencias:
@@ -64,6 +65,7 @@ class Preferencias:
         self.conta: dict = dados.get("conta") or {}
         self.maquina: dict = dados.get("maquina") or {}
         self.ajustes: dict = dados.get("ajustes") or {}
+        self.ritmos: dict = dados.get("ritmos") or {}
 
     def atuais(self) -> dict:
         juntas = {**PADRAO, **self.conta, **self.maquina}
@@ -92,8 +94,17 @@ class Preferencias:
             self.ajustes[faixa] = max(-LIMITE_AJUSTE_MS, min(LIMITE_AJUSTE_MS, milissegundos))
         self._gravar()
 
+    def ajuste_ritmo(self, faixa: str) -> int:
+        return int(self.ritmos.get(faixa, 0))
+
+    def ajustar_ritmo(self, faixa: str, permil: int | None) -> None:
+        self.ritmos.pop(faixa, None)
+        if permil:
+            self.ritmos[faixa] = max(-LIMITE_RITMO_PERMIL, min(LIMITE_RITMO_PERMIL, permil))
+        self._gravar()
+
     def _gravar(self) -> None:
-        config.salvar_local({"conta": self.conta, "maquina": self.maquina, "ajustes": self.ajustes})
+        config.salvar_local({"conta": self.conta, "maquina": self.maquina, "ajustes": self.ajustes, "ritmos": self.ritmos})
 
 
 def valor_valido(chave: str, valor) -> bool:

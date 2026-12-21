@@ -4,6 +4,19 @@
 
 ---
 
+### ✅ Melhoria 282 — Lyrix: Letra para Músicas do YouTube e Velocidade em Versões Slowed e Sped Up
+
+- **Status**: Concluído
+- **Data**: 21 de dezembro de 2026
+- **Pedido**: ouvindo no YouTube normal o Lyrix só mostrava capa e nome, sem letra (no Spotify tem). Pediu letra também no YouTube, e que detecte versões slowed ou sped up e ajuste a rolagem pela música original (original 3:00 contra slowed 3:30 = letra mais lenta), com opção de aumentar e diminuir a velocidade, além do ajuste de atraso que já existia.
+- **Causa**: o player do YouTube informa o título do vídeo ("Artista - Música (slowed + reverb)") e o canal como artista, e a busca de letra só aceitava faixas com duração ±4 s da que toca, o que nunca ocorre numa versão alterada.
+- **Solução**: o serviço manda `origem=video`; o servidor interpreta o título (limpa o ruído, separa artista e música tentando as duas ordens, detecta slowed ou sped up) e busca no LRCLIB sem a trava de duração, escolhendo a duração mais repetida entre as letras achadas. A resposta traz `versaoAlterada` e `duracaoOriginalMs` (migração com 2 colunas em `letra_musica_pronuncia`). O serviço calcula o ritmo (original ÷ tocando) e multiplica a posição antes de achar a linha. Ajuste manual por música: menu do applet (mais lenta/rápida 5% e 1%, Automática), Shift + roda do mouse e `cirqueirax-letra ritmo`. Lyrix 1.8.0.
+- **Validação**: 17 títulos reais do histórico do usuário passaram pelo interpretador; 9 músicas reais foram buscadas no LRCLIB com as durações tocando e todas vieram sincronizadas, com ritmo entre ×0,72 e ×0,91. Simulação do serviço Python: com Arctic Monkeys slowed (5:33 contra 4:33) a primeira linha entra em 35,5 s tocando (29,1 s no original), ritmo ×0,82; Spotify, duração igual e razão absurda ficam em ×1. phpstan, lint do container e mapeamento do Doctrine limpos; `py_compile` e `node --check` ok.
+- **Limites**: não testado no applet do Cinnamon com o YouTube de verdade (só a conta e o menu por simulação); o ritmo automático é estimativa, então versões em loop ou com cauda de reverb longa pedem o ajuste manual. Remixes sem equivalente no LRCLIB continuam sem letra.
+- **Arquivos**: `src/Domain/LetraPainel/InterpretadorTituloVideo.php`, `src/Infra/Lrclib/LrclibClient.php`, `src/Service/LetraPainel/ObterLetraPainelService.php`, `src/Entity/LetraMusicaPronuncia.php`, `migrations/Version20261221130000.php`, `letra-painel/core/` e o applet do Cinnamon.
+
+---
+
 ### ✅ Melhoria 281 — Histórico de YouTube de 19 a 21/12 Registrado na Conta Principal
 
 - **Status**: Concluído

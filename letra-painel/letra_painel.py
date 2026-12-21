@@ -132,6 +132,7 @@ def montar_argumentos() -> argparse.ArgumentParser:
     definir.add_argument("chave")
     definir.add_argument("valor")
     comandos.add_parser("sincronia", help="adianta (+) ou atrasa (-) a letra, em ms").add_argument("milissegundos", type=int)
+    comandos.add_parser("ritmo", help="letra mais rápida (+) ou mais lenta (-), em pontos percentuais; 0 volta ao automático").add_argument("percentual", type=float)
     comandos.add_parser("traduzir", help="traduz a música atual")
     comandos.add_parser("recarregar", help="busca a letra de novo")
     comandos.add_parser("posicao", help="move o applet do Cinnamon").add_argument("zona", choices=[*painel.ZONAS, "remover"])
@@ -168,6 +169,8 @@ def main() -> int:
             chamar(conexao, "DefinirPreferencia", "ss", (argumentos.chave, como_json(argumentos.valor)))
         if argumentos.comando == "sincronia":
             chamar(conexao, "AjustarSincronia", "i", (argumentos.milissegundos,))
+        if argumentos.comando == "ritmo":
+            chamar(conexao, "ZerarRitmo") if argumentos.percentual == 0 else chamar(conexao, "AjustarRitmo", "i", (round(argumentos.percentual * 10),))
         if argumentos.comando == "traduzir":
             chamar(conexao, "Traduzir")
         if argumentos.comando == "recarregar":

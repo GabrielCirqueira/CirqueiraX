@@ -1,6 +1,26 @@
 from __future__ import annotations
 
 TOLERANCIA_MS = 250
+VERSOES_ALTERADAS = ("mais_lenta", "mais_rapida")
+RITMO_MINIMO = 0.4
+RITMO_MAXIMO = 2.5
+DIFERENCA_MINIMA = 0.015
+
+
+def ritmo_da_versao(letra: dict | None, duracao_tocando_ms: int) -> float:
+    if not letra or letra.get("versaoAlterada") not in VERSOES_ALTERADAS:
+        return 1.0
+    original = letra.get("duracaoOriginalMs") or 0
+    if original <= 0 or duracao_tocando_ms <= 0:
+        return 1.0
+    razao = original / duracao_tocando_ms
+    if not RITMO_MINIMO <= razao <= RITMO_MAXIMO or abs(razao - 1) < DIFERENCA_MINIMA:
+        return 1.0
+    return razao
+
+
+def ritmo_efetivo(automatico: float, ajuste_permil: int) -> float:
+    return max(RITMO_MINIMO, min(RITMO_MAXIMO, automatico * (1 + ajuste_permil / 1000)))
 
 
 class Relogio:

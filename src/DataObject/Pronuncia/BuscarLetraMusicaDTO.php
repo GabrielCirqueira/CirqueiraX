@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DataObject\Pronuncia;
 
+use App\Enum\VersaoAlteradaMusica;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class BuscarLetraMusicaDTO
@@ -22,6 +23,7 @@ final readonly class BuscarLetraMusicaDTO
         public ?string $album = null,
         #[Assert\PositiveOrZero]
         public int $duracaoMs = 0,
+        public ?VersaoAlteradaMusica $versao = null,
     ) {
     }
 

@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\DataObject\Pronuncia\LetraEncontradaDTO;
 use App\DataObject\Pronuncia\LinhaLetraDTO;
 use App\Enum\SituacaoLetraMusica;
+use App\Enum\VersaoAlteradaMusica;
 use App\Repository\LetraMusicaPronunciaRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
@@ -39,6 +40,12 @@ class LetraMusicaPronuncia
     #[ORM\Column(type: 'integer')]
     private int $duracaoMs;
 
+    #[ORM\Column(type: 'integer', nullable: true)]
+    private ?int $duracaoOriginalMs = null;
+
+    #[ORM\Column(type: 'string', length: 12, nullable: true, enumType: VersaoAlteradaMusica::class)]
+    private ?VersaoAlteradaMusica $versaoAlterada = null;
+
     #[ORM\Column(type: 'string', length: 20, enumType: SituacaoLetraMusica::class)]
     private SituacaoLetraMusica $situacao;
 
@@ -60,8 +67,9 @@ class LetraMusicaPronuncia
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $criadaEm;
 
-    public function __construct(string $codigoFaixa, string $titulo, string $artista, ?string $album, int $duracaoMs, LetraEncontradaDTO $letra)
+    public function __construct(string $codigoFaixa, string $titulo, string $artista, ?string $album, int $duracaoMs, LetraEncontradaDTO $letra, ?VersaoAlteradaMusica $versao = null)
     {
+        $this->versaoAlterada = $versao;
         $this->uuid = Uuid::v7();
         $this->codigoFaixa = $codigoFaixa;
         $this->titulo = $titulo;
@@ -75,6 +83,7 @@ class LetraMusicaPronuncia
     public function atualizarLetra(LetraEncontradaDTO $letra): void
     {
         $this->situacao = $letra->situacao;
+        $this->duracaoOriginalMs = $letra->duracaoOriginalMs;
         $this->linhas = array_map(static fn (LinhaLetraDTO $linha): array => $linha->paraArray(), $letra->linhas);
         $this->traducoes = null;
         $this->buscadaEm = new \DateTimeImmutable();
@@ -88,8 +97,9 @@ class LetraMusicaPronuncia
         return $this->situacao->isNaoEncontrada() && ($titulo !== $this->titulo || $artista !== $this->artista);
     }
 
-    public function trocarBusca(string $titulo, string $artista, ?string $album, int $duracaoMs, LetraEncontradaDTO $letra): void
+    public function trocarBusca(string $titulo, string $artista, ?string $album, int $duracaoMs, LetraEncontradaDTO $letra, ?VersaoAlteradaMusica $versao = null): void
     {
+        $this->versaoAlterada = $versao;
         $this->titulo = $titulo;
         $this->artista = $artista;
         $this->album = $album;
@@ -156,6 +166,16 @@ class LetraMusicaPronuncia
     public function duracaoMs(): int
     {
         return $this->duracaoMs;
+    }
+
+    public function duracaoOriginalMs(): ?int
+    {
+        return $this->duracaoOriginalMs;
+    }
+
+    public function versaoAlterada(): ?VersaoAlteradaMusica
+    {
+        return $this->versaoAlterada;
     }
 
     public function situacao(): SituacaoLetraMusica

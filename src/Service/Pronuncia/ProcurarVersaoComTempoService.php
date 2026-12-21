@@ -20,7 +20,7 @@ final readonly class ProcurarVersaoComTempoService
     public function executar(LetraMusicaPronuncia $letra): bool
     {
         try {
-            $encontrada = $this->buscadorLetra->buscar($letra->titulo(), $letra->artista(), $letra->album(), $letra->duracaoMs());
+            $encontrada = $this->buscadorLetra->buscar($letra->titulo(), $letra->artista(), $letra->album(), $letra->duracaoMs(), $letra->versaoAlterada());
         } catch (LetraMusicaException) {
             return false;
         }
