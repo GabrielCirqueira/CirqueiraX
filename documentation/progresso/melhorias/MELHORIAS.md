@@ -21,6 +21,7 @@
 > - **M221–M240** → [MELHORIAS_12.md](MELHORIAS_12.md)
 > - **M241–M260** → [MELHORIAS_13.md](MELHORIAS_13.md)
 > - **M261–M280** → [MELHORIAS_14.md](MELHORIAS_14.md)
+> - **M281–M300** → [MELHORIAS_15.md](MELHORIAS_15.md)
 
 | ID | Melhoria / Tarefa | Status | Data | Detalhes |
 |---|---|---|---|---|
@@ -279,6 +280,7 @@
 | M253 | Letra na Barra: Ctrl + Clique, Avançar a Música e Fila de Reprodução | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-253--letra-na-barra-ctrl--clique-avançar-a-música-e-fila-de-reprodução) |
 | M254 | Letra na Barra: Controle de Volume | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-254--letra-na-barra-controle-de-volume) |
 | M255 | Letra na Barra: Escolher na Fila sem Ouvir as Músicas do Meio | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-255--letra-na-barra-escolher-na-fila-sem-ouvir-as-músicas-do-meio) |
+| M281 | Histórico de YouTube de 19 a 21/12 Registrado na Conta Principal | ✅ Concluído | 21/12/2026 | [ver](MELHORIAS_15.md#melhoria-281--histórico-de-youtube-de-19-a-2112-registrado-na-conta-principal) |
 | M280 | Extensão TrackX Registra Músicas do YouTube Normal | ✅ Concluído | 21/12/2026 | [ver](MELHORIAS_14.md#melhoria-280--extensão-trackx-registra-músicas-do-youtube-normal) |
 | M279 | Azure DevOps: Recentes Quebrando com Título Longo | ✅ Concluído | 21/12/2026 | [ver](MELHORIAS_14.md#melhoria-279--azure-devops-recentes-quebrando-com-título-longo) |
 | M278 | Novos Nomes dos Sistemas Externos | ✅ Concluído | 17/12/2026 | [ver](MELHORIAS_14.md#melhoria-278--novos-nomes-dos-sistemas-externos) |
