@@ -1,4 +1,10 @@
-import { consultarSessaoVideo, solicitarExportacaoVideo } from '@/features/editor-video/api'
+import {
+  baixarMidiaVideo,
+  baixarSaidaProjetoVideo,
+  consultarSessaoVideo,
+  solicitarExportacaoVideo,
+} from '@/features/editor-video/api'
+import type { DestinoExportacaoVideo } from '@/features/editor-video/types'
 import {
   EnvioVideoCanceladoError,
   enviarVideoEmPartes,
@@ -53,7 +59,12 @@ export function useExportacaoVideos() {
     )
   }
 
-  async function processar(video: VideoLote, categoriaId: string | null, signal: AbortSignal) {
+  async function processar(
+    video: VideoLote,
+    destino: DestinoExportacaoVideo,
+    categoriaId: string | null,
+    signal: AbortSignal
+  ) {
     atualizarItem(video.id, { etapa: 'enviando', percentual: 0 })
     const arquivo = video.arquivo
     const sessao =
@@ -76,7 +87,7 @@ export function useExportacaoVideos() {
     const inteiro = video.inicioSegundos <= 0 && video.fimSegundos >= video.duracaoSegundos
     let atual = await solicitarExportacaoVideo(sessao.id, {
       modo: 'unir',
-      destino: 'salvar_biblioteca',
+      destino,
       projetoUuid: null,
       nomeBase: sugerirNomeBaseVideo(video.nome),
       categoriaId,
@@ -105,10 +116,27 @@ export function useExportacaoVideos() {
     }
     if (atual.status === 'erro')
       throw new Error(atual.erro ?? 'O servidor não conseguiu renderizar.')
+    if (destino === 'apenas_baixar') {
+      for (const arquivoGerado of atual.arquivosGerados) {
+        if (atual.projetoUuid) {
+          await baixarSaidaProjetoVideo(
+            atual.projetoUuid,
+            arquivoGerado.indice,
+            arquivoGerado.nomeArquivo
+          )
+        } else if (arquivoGerado.mediaItemUuid) {
+          await baixarMidiaVideo(arquivoGerado.mediaItemUuid, arquivoGerado.nomeArquivo)
+        }
+      }
+    }
     atualizarItem(video.id, { etapa: 'concluido', percentual: 100 })
   }
 
-  async function enviarParaCategoria(videos: VideoLote[], categoriaId: string | null) {
+  async function exportar(
+    videos: VideoLote[],
+    destino: DestinoExportacaoVideo,
+    categoriaId: string | null
+  ) {
     controladorRef.current?.abort()
     const controlador = new AbortController()
     controladorRef.current = controlador
@@ -128,7 +156,7 @@ export function useExportacaoVideos() {
     for (const video of videos) {
       if (signal.aborted) break
       try {
-        await processar(video, categoriaId, signal)
+        await processar(video, destino, categoriaId, signal)
       } catch (erro) {
         if (signal.aborted || erro instanceof EnvioVideoCanceladoError) break
         atualizarItem(video.id, { etapa: 'erro', erro: extrairMensagemErroVideo(erro) })
@@ -139,6 +167,14 @@ export function useExportacaoVideos() {
     setProgresso((atual) =>
       atual ? { ...atual, finalizada: true, cancelada: signal.aborted } : atual
     )
+  }
+
+  function enviarParaCategoria(videos: VideoLote[], categoriaId: string | null) {
+    return exportar(videos, 'salvar_biblioteca', categoriaId)
+  }
+
+  function baixar(videos: VideoLote[]) {
+    return exportar(videos, 'apenas_baixar', null)
   }
 
   function cancelar() {
@@ -154,6 +190,7 @@ export function useExportacaoVideos() {
     progresso,
     emAndamento: progresso !== null && !progresso.finalizada,
     enviarParaCategoria,
+    baixar,
     cancelar,
     fechar,
   }

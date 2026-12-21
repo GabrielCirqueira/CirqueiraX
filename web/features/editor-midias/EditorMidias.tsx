@@ -27,7 +27,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { AreaSoltarMidias } from './components/AreaSoltarMidias'
 import { CabecalhoMidias } from './components/CabecalhoMidias'
 import { GradeMidias } from './components/GradeMidias'
-import { ModalExportarMidias } from './components/ModalExportarMidias'
+import { type AbrangenciaExportacao, ModalExportarMidias } from './components/ModalExportarMidias'
 import { VisualizadorVideoLote } from './components/VisualizadorVideoLote'
 import { useExportacaoVideos } from './hooks/useExportacaoVideos'
 import { ehArquivoDeVideo, useLoteVideos } from './hooks/useLoteVideos'
@@ -297,17 +297,30 @@ const EditorMidiasView = memo(function EditorMidiasView({ uuid }: { uuid: string
 
   function exportar(
     destino: ProgressoExportacaoLote['destino'],
-    abrangencia: 'todas' | 'selecionadas',
+    abrangencia: AbrangenciaExportacao,
     categoriaId: string | null
   ) {
-    const fotosEscolhidas = (abrangencia === 'selecionadas' ? fotosSelecionadas : fotos).filter(
-      (foto) => foto.situacao === 'pronta'
-    )
-    const videosEscolhidos = (abrangencia === 'selecionadas' ? videosSelecionados : videos).filter(
-      (video) => video.situacao === 'pronto'
-    )
+    const fotosBase =
+      abrangencia === 'foco'
+        ? focada
+          ? [focada]
+          : []
+        : abrangencia === 'selecionadas'
+          ? fotosSelecionadas
+          : fotos
+    const videosBase =
+      abrangencia === 'foco'
+        ? focado
+          ? [focado]
+          : []
+        : abrangencia === 'selecionadas'
+          ? videosSelecionados
+          : videos
+    const fotosEscolhidas = fotosBase.filter((foto) => foto.situacao === 'pronta')
+    const videosEscolhidos = videosBase.filter((video) => video.situacao === 'pronto')
     if (destino === 'zip') {
-      expFotos.exportarZip(fotosEscolhidas)
+      if (fotosEscolhidas.length > 0) expFotos.exportarZip(fotosEscolhidas)
+      if (videosEscolhidos.length > 0) expVideos.baixar(videosEscolhidos)
       return
     }
     if (fotosEscolhidas.length > 0) expFotos.enviarParaCategoria(fotosEscolhidas, categoriaId)
@@ -592,6 +605,13 @@ const EditorMidiasView = memo(function EditorMidiasView({ uuid }: { uuid: string
         selecionadasFotos={fotosSelecionadas.filter((foto) => foto.situacao === 'pronta').length}
         selecionadosVideos={
           videosSelecionados.filter((video) => video.situacao === 'pronto').length
+        }
+        midiaEmFoco={
+          focada?.situacao === 'pronta'
+            ? { tipo: 'imagem', nome: focada.nome }
+            : focado?.situacao === 'pronto'
+              ? { tipo: 'video', nome: focado.nome }
+              : null
         }
         categorias={categorias}
         progressoFotos={expFotos.progresso}

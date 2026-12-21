@@ -23,7 +23,8 @@ import { type ReactNode, memo, useState } from 'react'
 import type { ProgressoExportacaoVideos } from '../types'
 
 type Destino = ProgressoExportacaoLote['destino']
-type Abrangencia = 'todas' | 'selecionadas'
+export type AbrangenciaExportacao = 'todas' | 'selecionadas' | 'foco'
+type Abrangencia = AbrangenciaExportacao
 
 const VALOR_SEM_CATEGORIA = ''
 const ROTULO_ETAPA: Record<string, string> = {
@@ -40,6 +41,7 @@ export interface ModalExportarMidiasProps {
   totalVideos: number
   selecionadasFotos: number
   selecionadosVideos: number
+  midiaEmFoco: { tipo: 'imagem' | 'video'; nome: string } | null
   categorias: CategoriaOpcao[]
   progressoFotos: ProgressoExportacaoLote | null
   progressoVideos: ProgressoExportacaoVideos | null
@@ -93,6 +95,7 @@ function Formulario({
   totalVideos,
   selecionadasFotos,
   selecionadosVideos,
+  midiaEmFoco,
   categorias,
   onFechar,
   onExportar,
@@ -103,12 +106,32 @@ function Formulario({
   const totalSelecionadas = selecionadasFotos + selecionadosVideos
   const [destino, setDestino] = useState<Destino>(podeCategorizar ? 'categoria' : 'zip')
   const [abrangencia, setAbrangencia] = useState<Abrangencia>(
-    totalSelecionadas > 0 ? 'selecionadas' : 'todas'
+    midiaEmFoco ? 'foco' : totalSelecionadas > 0 ? 'selecionadas' : 'todas'
   )
   const [categoriaId, setCategoriaId] = useState(VALOR_SEM_CATEGORIA)
-  const fotos = abrangencia === 'selecionadas' ? selecionadasFotos : totalFotos
-  const videos = abrangencia === 'selecionadas' ? selecionadosVideos : totalVideos
-  const enviados = destino === 'zip' ? fotos : fotos + videos
+  const emFoco = abrangencia === 'foco'
+  const fotos = emFoco
+    ? midiaEmFoco?.tipo === 'imagem'
+      ? 1
+      : 0
+    : abrangencia === 'selecionadas'
+      ? selecionadasFotos
+      : totalFotos
+  const videos = emFoco
+    ? midiaEmFoco?.tipo === 'video'
+      ? 1
+      : 0
+    : abrangencia === 'selecionadas'
+      ? selecionadosVideos
+      : totalVideos
+  const enviados = fotos + videos
+  const opcoesAbrangencia = [
+    ...(midiaEmFoco ? [{ value: 'foco', label: 'Só esta mídia' }] : []),
+    ...(totalSelecionadas > 0
+      ? [{ value: 'selecionadas', label: `Selecionadas (${totalSelecionadas})` }]
+      : []),
+    { value: 'todas', label: `Tudo (${totalFotos + totalVideos})` },
+  ]
   const categoria = categorias.find((item) => item.uuid === categoriaId)
   const vaiParaGoogleFotos = podeGoogleFotos && Boolean(categoria?.googlePhotosAlbumId)
 
@@ -122,20 +145,20 @@ function Formulario({
         </Text>
       </VStack>
 
-      {totalSelecionadas > 0 && (
+      {opcoesAbrangencia.length > 1 && (
         <SegmentGroup.Root
           size="sm"
           value={abrangencia}
           onValueChange={({ value }) => setAbrangencia(value as Abrangencia)}
         >
           <SegmentGroup.Indicator />
-          <SegmentGroup.Items
-            items={[
-              { value: 'selecionadas', label: `Selecionadas (${totalSelecionadas})` },
-              { value: 'todas', label: `Tudo (${totalFotos + totalVideos})` },
-            ]}
-          />
+          <SegmentGroup.Items items={opcoesAbrangencia} />
         </SegmentGroup.Root>
+      )}
+      {emFoco && midiaEmFoco && (
+        <Text fontSize="xs" color="fg.muted" truncate title={midiaEmFoco.nome}>
+          {midiaEmFoco.nome}
+        </Text>
       )}
 
       <Text fontSize="xs" color="fg.muted">
@@ -158,8 +181,8 @@ function Formulario({
         <OpcaoDestino
           ativo={destino === 'zip'}
           icone={<FileArchive size={18} />}
-          titulo="Baixar imagens em ZIP"
-          descricao="Só as imagens entram no ZIP. Vídeos grandes não cabem nele: use a categoria para eles."
+          titulo="Baixar no computador"
+          descricao="Imagens num arquivo ZIP. Cada vídeo é renderizado pelo servidor, um de cada vez, e baixado como arquivo separado."
           onClick={() => setDestino('zip')}
         />
       </VStack>
@@ -206,7 +229,7 @@ function Formulario({
             onExportar(destino, abrangencia, destino === 'categoria' ? categoriaId || null : null)
           }
         >
-          {destino === 'zip' && `Baixar ${fotos} em ZIP`}
+          {destino === 'zip' && `Baixar ${enviados}`}
           {destino === 'categoria' &&
             (vaiParaGoogleFotos ? `Enviar ${enviados} ao Google Fotos` : `Enviar ${enviados}`)}
         </Button>

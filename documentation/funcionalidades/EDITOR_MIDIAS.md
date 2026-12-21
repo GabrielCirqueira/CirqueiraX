@@ -29,7 +29,9 @@ Realces, sombras e opacidade existem só na foto e não são aplicados aos víde
 | Destino | Fotos | Vídeos |
 | :--- | :--- | :--- |
 | Categoria (Google Fotos) | geradas no navegador e enviadas a `POST /api/v1/media-itens/edicoes`, 2 por vez | enviados em partes de 16 MB à sessão do editor de vídeo e renderizados na fila do servidor, **um de cada vez** |
-| ZIP | sim | não entram (vídeos grandes não cabem no ZIP) |
+| Baixar no computador | num arquivo ZIP | renderizados na fila do servidor (destino `apenas_baixar`), **um de cada vez**, e baixados como arquivos separados (fora do ZIP, porque vídeos grandes não cabem nele) |
+
+O modal exporta **só a mídia aberta** ("Só esta mídia", escolhida por padrão quando há uma foto ou vídeo aberto), **as selecionadas** ou **tudo**.
 
 Como no restante do sistema, o Google Fotos depende da **categoria**: se ela tem álbum vinculado e o dono tem a permissão `google_fotos`, a mídia sobe sozinha com a data do cartão. O vídeo sai com o corte (um trecho) e os ajustes comuns; o progresso de cada um (envio, fila, renderização) aparece no modal.
 

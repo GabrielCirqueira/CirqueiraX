@@ -4,6 +4,19 @@
 
 ---
 
+### ✅ Melhoria 284 — Editor de Mídias: Exportar Vídeos no Download e Exportar Só Uma Mídia
+
+- **Status**: Concluído
+- **Data**: 21 de dezembro de 2026
+- **Pedido**: com 11 imagens e 4 vídeos, ao exportar tudo só saíram as imagens; e não dava para abrir uma mídia e exportar só ela.
+- **Causa**: o destino "ZIP" chamava a exportação só com as fotos (o modal avisava que vídeos não entravam e não oferecia outro jeito de baixá-los); e o modal só conhecia "Selecionadas" e "Tudo", ignorando a mídia aberta.
+- **Solução**: o destino virou "Baixar no computador": as imagens vão no ZIP e cada vídeo é renderizado pelo servidor (um de cada vez, `apenas_baixar`) e baixado como arquivo. O modal ganhou "Só esta mídia", escolhida por padrão quando há uma foto ou vídeo aberto, e mostra o nome dela.
+- **Validação**: no Chromium com a API simulada, 2 fotos e 1 vídeo: "Baixar no computador" com tudo baixou o ZIP das fotos e o `teste.mp4`; com o vídeo aberto, só 1 exportação e 1 download; com uma foto aberta, o modal diz 1 imagem e 0 vídeo. tsc e Biome limpos no editor de mídias.
+- **Não testado**: com os seus 4 vídeos reais no servidor (renderização de verdade). O navegador pode pedir permissão para baixar vários arquivos.
+- **Arquivos**: `web/features/editor-midias/EditorMidias.tsx`, `components/ModalExportarMidias.tsx`, `hooks/useExportacaoVideos.ts`.
+
+---
+
 ### ✅ Melhoria 283 — Lyrix: YouTube no Chromium Continuava Sem Letra
 
 - **Status**: Concluído
