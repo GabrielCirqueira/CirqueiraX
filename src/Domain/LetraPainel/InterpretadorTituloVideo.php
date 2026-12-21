@@ -27,7 +27,9 @@ final readonly class InterpretadorTituloVideo
     {
         $normalizado = $this->normalizar($titulo);
 
-        return new TituloVideoInterpretadoDTO($this->variantes($this->limpar($normalizado) ?: $normalizado, $canal), $this->detectarVersao($normalizado));
+        $limpo = $this->limpar($normalizado) ?: $normalizado;
+
+        return new TituloVideoInterpretadoDTO($this->variantes($limpo, $canal), $this->detectarVersao($normalizado), 1 === preg_match(self::PADRAO_SEPARADOR_ARTISTA, $limpo));
     }
 
     private function normalizar(string $texto): string

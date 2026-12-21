@@ -4,6 +4,18 @@
 
 ---
 
+### ✅ Melhoria 283 — Lyrix: YouTube no Chromium Continuava Sem Letra
+
+- **Status**: Concluído
+- **Data**: 21 de dezembro de 2026
+- **Pedido**: depois de atualizar o Lyrix para a 1.8.0, "Love You Like A Love Song - Selena Gomez (Slowed + Reverb)" continuava "sem letra".
+- **Causa**: o Chromium no Linux publica a música no MPRIS sem o endereço do vídeo. Sem o endereço o serviço mandava `origem=outro` e o servidor não interpretava o título (a M282 só reconhecia vídeo pelo endereço `youtube.com`). Por isso os códigos eram `busca:...` e não `yt:...`. A busca em si já achava a letra (3:09 de original contra 4:07 tocando, ritmo ×0,77).
+- **Solução**: o serviço manda `origem=navegador` quando o player é um navegador sem endereço. O servidor, nesse caso, só usa a leitura de vídeo se o título tiver `Artista - Música` ou marca de slowed/sped up; o resto segue o caminho de antes. Sem código de faixa, o código de cache vem do título completo (antes, do trecho antes do hífen, que juntava versões diferentes do mesmo vídeo). Lyrix 1.8.1.
+- **Validação**: ver no relatório da entrega (teste na API de produção com o título exato e `origem=navegador`).
+- **Arquivos**: `letra-painel/core/mpris.py`, `letra-painel/core/servico.py`, `src/Service/LetraPainel/ObterLetraPainelService.php`, `src/Domain/LetraPainel/InterpretadorTituloVideo.php`.
+
+---
+
 ### ✅ Melhoria 282 — Lyrix: Letra para Músicas do YouTube e Velocidade em Versões Slowed e Sped Up
 
 - **Status**: Concluído

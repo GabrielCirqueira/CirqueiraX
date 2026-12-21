@@ -14,6 +14,7 @@ final readonly class TituloVideoInterpretadoDTO
     public function __construct(
         public array $variantes,
         public ?VersaoAlteradaMusica $versao,
+        public bool $artistaNoTitulo,
     ) {
     }
 }

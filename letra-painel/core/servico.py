@@ -110,7 +110,7 @@ class Servico:
             "artista": self.leitura.artista,
             "album": self.leitura.album,
             "duracaoMs": self.leitura.duracao_ms,
-            "origem": "video" if mpris.video_comum(self.leitura) else "outro",
+            "origem": mpris.origem_do_pedido(self.leitura),
         }
         self.pedido = (self.faixa, self.executor.submit(self.cliente.letra, parametros))
 

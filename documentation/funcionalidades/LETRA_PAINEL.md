@@ -67,7 +67,7 @@ Player (Spotify, navegador) --MPRIS--> serviço local --X-Letra-Token--> Cirquei
 
 ### Músicas do YouTube normal (slowed, sped up)
 
-No YouTube comum (`www.youtube.com`) o player só informa o título do vídeo e o **canal**, não o artista. Por isso o serviço manda `origem=video` e o servidor (`InterpretadorTituloVideo`) lê o título:
+No YouTube comum o player só informa o título do vídeo e o **canal**, não o artista. Quando o player dá o endereço (`www.youtube.com`) o serviço manda `origem=video`; o Chromium no Linux não dá, e então manda `origem=navegador`. Em ambos o servidor (`InterpretadorTituloVideo`) lê o título:
 
 - Limpa o que não faz parte da música: letras estilizadas em Unicode, emojis, `(slowed + reverb)`, `[ lyrics ]`, `// Perfectly Slowed`, `(Official Video)`, `ft. Fulano` solto etc.
 - Separa `Artista - Música`. Como há títulos `Música - Artista`, tenta as duas ordens; sem hífen, usa o canal como artista e depois busca só pelo título.
@@ -94,7 +94,7 @@ Token do aparelho (`X-Letra-Token: cxlp_...`), 120 pedidos por minuto:
 | Rota | Uso |
 | :--- | :--- |
 | `GET /api/v1/letra-painel/status` | Testar o token |
-| `GET /api/v1/letra-painel/letra` | `titulo`, `artista`, `codigoFaixa?`, `album?`, `duracaoMs?`, `origem?` (`video` para YouTube normal, onde `artista` é o canal). A resposta traz `versaoAlterada` (`mais_lenta`, `mais_rapida` ou `null`) e `duracaoOriginalMs` |
+| `GET /api/v1/letra-painel/letra` | `titulo`, `artista`, `codigoFaixa?`, `album?`, `duracaoMs?`, `origem?` (`video`: YouTube normal, onde `artista` é o canal; `navegador`: player de navegador sem endereço da página, como o Chromium no Linux, e o servidor só trata como vídeo se o título tiver `Artista - Música` ou marca de slowed/sped up; `outro`). A resposta traz `versaoAlterada` (`mais_lenta`, `mais_rapida` ou `null`) e `duracaoOriginalMs` |
 | `POST /api/v1/letra-painel/letra/{uuid}/traducao` | Traduzir |
 | `GET` / `PUT /api/v1/letra-painel/preferencias` | Ler e salvar |
 

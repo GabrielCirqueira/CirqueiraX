@@ -21,7 +21,7 @@ final readonly class BuscarLetraPainelDTO
         public ?string $album = null,
         #[Assert\PositiveOrZero]
         public int $duracaoMs = 0,
-        #[Assert\Choice(choices: ['video', 'outro'], message: 'Origem inválida.')]
+        #[Assert\Choice(choices: ['video', 'navegador', 'outro'], message: 'Origem inválida.')]
         public ?string $origem = null,
     ) {
     }

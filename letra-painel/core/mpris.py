@@ -88,9 +88,14 @@ def fonte(leitura: Leitura) -> str:
     return "outro"
 
 
-def video_comum(leitura: Leitura) -> bool:
+def origem_do_pedido(leitura: Leitura) -> str:
     url = leitura.url.lower()
-    return ("youtube.com" in url and "music.youtube.com" not in url) or "youtu.be" in url
+    if ("youtube.com" in url and "music.youtube.com" not in url) or "youtu.be" in url:
+        return "video"
+    nome = leitura.player[len(PREFIXO_MPRIS):].lower()
+    if not url and any(navegador in nome for navegador in NAVEGADORES):
+        return "navegador"
+    return "outro"
 
 
 def aceita(player: str, preferencia: str) -> bool:
