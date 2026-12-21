@@ -17,6 +17,9 @@
   const SEGUNDOS_INICIO_DA_MUSICA = 3
   const SEPARADOR_BYLINE = '•'
   const CHAVE_ABA = 'aba'
+  const CHAVE_TODOS_VIDEOS = 'registrarTodosVideos'
+  const CATEGORIA_MUSICA = 'Music'
+  const NO_YOUTUBE_NORMAL = location.hostname === 'www.youtube.com'
   const INTERVALO_PRESENCA_MS = 5000
   const PADRAO_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/
   const PADRAO_CAPA =
@@ -28,6 +31,17 @@
   let ultimoTick = Date.now()
   let ultimaPresenca = 0
   let ultimoAgora = { chave: '', em: 0 }
+  let registrarTodosVideos = false
+
+  chrome.storage.local
+    .get(CHAVE_TODOS_VIDEOS)
+    .then((dados) => {
+      registrarTodosVideos = Boolean(dados[CHAVE_TODOS_VIDEOS])
+    })
+    .catch(() => undefined)
+  chrome.storage.onChanged.addListener((mudancas) => {
+    if (CHAVE_TODOS_VIDEOS in mudancas) registrarTodosVideos = Boolean(mudancas[CHAVE_TODOS_VIDEOS].newValue)
+  })
 
   window.addEventListener('message', (evento) => {
     if (evento.source !== window || evento.data?.origem !== ORIGEM) return
@@ -76,7 +90,15 @@
     return primeiro || dadosPlayerRecentes()?.autor || ''
   }
 
-  function lerCapa() {
+  function videoDeMusica() {
+    if (!NO_YOUTUBE_NORMAL) return true
+    const dados = dadosPlayerRecentes()
+    if (!dados || dados.ehShort) return false
+    return registrarTodosVideos || dados.categoria === CATEGORIA_MUSICA
+  }
+
+  function lerCapa(videoId) {
+    if (NO_YOUTUBE_NORMAL) return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
     const endereco = document.querySelector('ytmusic-player-bar img.image')?.src ?? ''
     return PADRAO_CAPA.test(endereco) ? endereco : null
   }
@@ -102,10 +124,10 @@
   function lerMusica(video) {
     const videoId = lerVideoId()
     const titulo = dadosPlayerRecentes()?.titulo || texto('ytmusic-player-bar .title')
-    if (!videoId || !titulo) return null
+    if (!videoId || !titulo || !videoDeMusica()) return null
     const duracao = emAnuncio() ? null : duracaoSegundos(video)
     const duracaoMs = duracao ? Math.round(duracao * 1000) : null
-    return { videoId, titulo, canal: lerCanal(), urlCapa: lerCapa(), duracaoMs }
+    return { videoId, titulo, canal: lerCanal(), urlCapa: lerCapa(videoId), duracaoMs }
   }
 
   function posicaoInicial(musica, video) {

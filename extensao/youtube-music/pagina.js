@@ -23,7 +23,11 @@
     const posicao = typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : null
     const duracao = typeof player.getDuration === 'function' ? player.getDuration() : null
     const estado = typeof player.getPlayerState === 'function' ? player.getPlayerState() : null
+    const resposta = typeof player.getPlayerResponse === 'function' ? player.getPlayerResponse() : null
+    const categoria = resposta?.microformat?.playerMicroformatRenderer?.category ?? null
     return {
+      categoria,
+      ehShort: location.pathname.startsWith('/shorts/'),
       posicaoS: Number.isFinite(posicao) && posicao >= 0 ? posicao : null,
       duracaoS: Number.isFinite(duracao) && duracao > 0 ? duracao : null,
       estadoPlayer: Number.isInteger(estado) ? estado : null,

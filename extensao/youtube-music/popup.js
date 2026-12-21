@@ -3,7 +3,8 @@ const CHAVE_ESTADO = 'estado'
 const CHAVE_ABA = 'aba'
 const PADRAO_TOKEN = /^cxyt_[a-f0-9]{64}$/
 const VALIDADE_PRESENCA_MS = 15000
-const TEXTO_SEM_ABA = 'Nenhuma aba sendo lida. Abra o YouTube Music ou recarregue a aba (F5).'
+const CHAVE_TODOS_VIDEOS = 'registrarTodosVideos'
+const TEXTO_SEM_ABA = 'Nenhuma aba sendo lida. Abra o YouTube ou o YouTube Music, ou recarregue a aba (F5).'
 const TEXTO_SITUACAO_ABA = {
   tocando: (titulo) => `Lendo: ${titulo}`,
   pausada: (titulo) => `Pausada: ${titulo}`,
@@ -21,6 +22,7 @@ const elementos = {
   formulario: document.getElementById('formulario'),
   token: document.getElementById('token'),
   remover: document.getElementById('remover'),
+  todosVideos: document.getElementById('todos-videos'),
 }
 
 function formatarMomento(milissegundos) {
@@ -55,14 +57,20 @@ function descreverEstado(temToken, estado, aba) {
       tipo: 'erro',
     }
   if (!abaAtiva(aba))
-    return { texto: 'Token ok, mas nenhuma aba do YouTube Music está sendo lida.', tipo: 'erro' }
+    return { texto: 'Token ok, mas nenhuma aba do YouTube ou do YouTube Music está sendo lida.', tipo: 'erro' }
   return { texto: 'Conectada. As músicas desta aba estão sendo registradas.', tipo: 'ok' }
 }
 
 async function renderizar() {
-  const dados = await chrome.storage.local.get([CHAVE_TOKEN, CHAVE_ESTADO, CHAVE_ABA])
+  const dados = await chrome.storage.local.get([
+    CHAVE_TOKEN,
+    CHAVE_ESTADO,
+    CHAVE_ABA,
+    CHAVE_TODOS_VIDEOS,
+  ])
   const estado = dados[CHAVE_ESTADO] ?? {}
   const aba = dados[CHAVE_ABA]
+  elementos.todosVideos.checked = Boolean(dados[CHAVE_TODOS_VIDEOS])
   const situacao = descreverEstado(Boolean(dados[CHAVE_TOKEN]), estado, aba)
   elementos.aba.textContent = descreverAba(aba)
   mostrarSituacao(situacao.texto, situacao.tipo)
@@ -96,6 +104,10 @@ elementos.remover.addEventListener('click', async () => {
   await chrome.storage.local.remove([CHAVE_TOKEN, CHAVE_ESTADO])
   await renderizar()
 })
+
+elementos.todosVideos.addEventListener('change', () =>
+  chrome.storage.local.set({ [CHAVE_TODOS_VIDEOS]: elementos.todosVideos.checked })
+)
 
 chrome.storage.onChanged.addListener(renderizar)
 setInterval(renderizar, VALIDADE_PRESENCA_MS)

@@ -4,6 +4,20 @@
 
 ---
 
+### ✅ Melhoria 280 — Extensão TrackX Registra Músicas do YouTube Normal
+
+- **Status**: Concluído
+- **Data**: 21 de dezembro de 2026
+- **Pedido**: músicas ouvidas no YouTube normal (`www.youtube.com`) não eram capturadas, só as do YouTube Music.
+- **Causa**: a extensão só estava ativa em `music.youtube.com`.
+- **Solução**: a extensão (1.7.0) também lê `www.youtube.com`. Como lá toca qualquer vídeo, só registra os da categoria **Música** do YouTube e ignora Shorts; no popup, a opção "Registrar também vídeos que não são música" libera todos. Capa pela miniatura do vídeo; o servidor não mudou.
+- **Validação**: página simulada do YouTube no Chromium com player e API da extensão simulados: música → 1 evento (título, canal e capa certos); vídeo "Entertainment" → 0; mesma opção ligada → 1; Shorts → 0. JS e manifest válidos.
+- **Não testado**: na extensão carregada no Chrome de verdade, em vídeos reais (se o YouTube marca como Música cada vídeo "slowed + reverb" que você ouve) e se o servidor mostra bem faixas que não vieram do YouTube Music. Vídeo de música enviado como outra categoria só entra com a opção ligada.
+- **Limites**: precisa baixar e recarregar o pacote novo; não lê o app do YouTube no celular nem `m.youtube.com`.
+- **Arquivos**: `extensao/youtube-music/` (manifest, pagina, conteudo, fundo, popup), textos em `web/features/`, `YOUTUBE_MUSIC.md`.
+
+---
+
 ### ✅ Melhoria 279 — Azure DevOps: Recentes Quebrando com Título Longo
 
 - **Status**: Concluído

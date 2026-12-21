@@ -155,7 +155,7 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
         'Registra no CirqueiraX o que você ouve no YouTube Music deste computador e toca no YouTube Music as músicas que você escolher aqui.',
       comoFunciona: [
         EXPLICACAO_EXTENSAO.replace('pela conexão acima', 'pela conexão da conta'),
-        'A extensão só conversa com music.youtube.com e com este servidor. Cada computador usa um token próprio, que você gera na página de gerenciamento da música e pode revogar a qualquer momento.',
+        'A extensão só conversa com music.youtube.com, www.youtube.com e este servidor. Cada computador usa um token próprio, que você gera na página de gerenciamento da música e pode revogar a qualquer momento.',
         AVISO_TOKEN_UNICO,
       ],
       recursos: [
@@ -163,6 +163,7 @@ export function montarServicosExternos(origem: string): ServicoExterno[] {
         'Botão ▶ dos relatórios toca a faixa direto no YouTube Music do computador.',
         'Popup com o estado da aba ("Lendo: nome da música") e botão para salvar o token.',
         'Funciona com a aba do navegador ou com o YouTube Music instalado como app do Chrome.',
+        'Também registra músicas tocadas no YouTube normal (www.youtube.com): só vídeos da categoria Música, sem Shorts. No popup dá para ligar "Registrar também vídeos que não são música".',
       ],
       requisitos: [
         'Navegador Chrome ou Chromium com "Modo do desenvolvedor" ligado em chrome://extensions.',

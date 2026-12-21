@@ -23,6 +23,7 @@ function emSerie(tarefa) {
 }
 
 const ENDERECO_YOUTUBE_MUSIC = 'https://music.youtube.com/*'
+const ENDERECO_YOUTUBE = 'https://www.youtube.com/*'
 const URL_VIDEO_YOUTUBE_MUSIC = 'https://music.youtube.com/watch?v='
 const PADRAO_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/
 const MENSAGEM_ORIGEM_DESCONHECIDA = 'Pedido de uma página que não é o CirqueiraX.'
@@ -33,7 +34,7 @@ function agendarEnvio() {
 }
 
 async function injetarNasAbasAbertas() {
-  const abas = await chrome.tabs.query({ url: ENDERECO_YOUTUBE_MUSIC }).catch(() => [])
+  const abas = await chrome.tabs.query({ url: [ENDERECO_YOUTUBE_MUSIC, ENDERECO_YOUTUBE] }).catch(() => [])
   for (const aba of abas) {
     const alvo = { tabId: aba.id }
     await chrome.scripting

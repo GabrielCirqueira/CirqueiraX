@@ -383,3 +383,8 @@ Ambiente isolado (MySQL e app temporários): geração e limite de 5 tokens, nom
 - `conteudo.js` publica `{ tipo: 'agora', estado }` (vídeo, título, posição, tocando, lido em) na troca de música/pausa/avanço e a cada 2 s tocando; `fundo.js` guarda em `chrome.storage.session` e repassa às abas do sistema; `ponte.js` entrega à página como `tocando-agora` e responde `estado-agora` ao abrir.
 - O painel usa esse estado por até 15 s (`utils/tempoRealExtensao.ts`) e mescla com `tocandoAgora` do servidor; sem extensão na aba, continua só com o servidor.
 - A aba **Tocando agora** de Inglês & Pronúncia usa o mesmo estado para mostrar a letra acompanhando o tempo, com prioridade sobre o Spotify (M225). Ver [LETRAS_MUSICA.md](LETRAS_MUSICA.md).
+
+
+## Extensão no YouTube normal (versão 1.7.0)
+
+A extensão TrackX também lê `www.youtube.com`. O `pagina.js` (mundo da página) manda a categoria do vídeo (`getPlayerResponse().microformat.playerMicroformatRenderer.category`) e se é Shorts; o `conteudo.js` só registra no YouTube normal quando a categoria é `Music` e não é Shorts. A capa vem de `i.ytimg.com/vi/<id>/hqdefault.jpg`. O popup tem a opção "Registrar também vídeos que não são música" (`registrarTodosVideos` no `chrome.storage.local`). Não muda o servidor: os eventos são os mesmos. Quem já tem a extensão precisa baixar e recarregar o pacote novo.
