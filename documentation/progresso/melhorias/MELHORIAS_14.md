@@ -4,6 +4,18 @@
 
 ---
 
+### ✅ Melhoria 279 — Azure DevOps: Recentes Quebrando com Título Longo
+
+- **Status**: Concluído
+- **Data**: 21 de dezembro de 2026
+- **Pedido**: na página do Azure, os "Recentes" mostravam o título inteiro do item e quebravam o layout.
+- **Causa**: o botão dentro de cada chip não encolhia, então o texto longo esticava o chip além do limite e o corte com "…" nunca acontecia.
+- **Solução**: cada chip tem largura máxima de 260 px (toda a largura no celular), o botão e o texto podem encolher, e o título completo aparece na dica ao passar o mouse.
+- **Validação**: no Chromium, 3 títulos de ~150 caracteres e 1 curto: chips de 260 px em tela de 900 px e de 340 px em 380 px, sem rolagem horizontal. Não testado com a página real do Azure.
+- **Arquivos**: `web/features/azure-devops/components/BuscaItemAzureDevops.tsx`.
+
+---
+
 ### ✅ Melhoria 278 — Novos Nomes dos Sistemas Externos
 
 - **Status**: Concluído

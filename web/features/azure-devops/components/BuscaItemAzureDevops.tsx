@@ -85,7 +85,9 @@ export const BuscaItemAzureDevops = memo(function BuscaItemAzureDevops({
               borderWidth="1px"
               borderColor="border.subtle"
               borderRadius="full"
-              maxW="320px"
+              maxW={{ base: 'full', md: '260px' }}
+              minW={0}
+              overflow="hidden"
               _hover={{ borderColor: 'cirqueira.blue.500/60' }}
               transition="border-color 0.2s"
             >
@@ -96,14 +98,17 @@ export const BuscaItemAzureDevops = memo(function BuscaItemAzureDevops({
                 p={0}
                 gap={1.5}
                 minW={0}
+                flex="1"
+                overflow="hidden"
+                justifyContent="flex-start"
                 onClick={() => {
                   setReferencia(String(busca.id))
                   onBuscar(String(busca.id))
                 }}
-                title={`${busca.total} itens · ${tempoRelativo(busca.buscadoEm)}`}
+                title={`#${busca.id} ${busca.titulo} · ${busca.total} itens · ${tempoRelativo(busca.buscadoEm)}`}
               >
                 <SeloTipo tipo={busca.tipo} compacto />
-                <Text fontSize="xs" color="fg" truncate>
+                <Text fontSize="xs" color="fg" minW={0} truncate>
                   #{busca.id} {busca.titulo}
                 </Text>
               </Button>
