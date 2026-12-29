@@ -14,7 +14,7 @@ use Symfony\Component\Process\Process;
 final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterface
 {
     private const float TIMEOUT_EXTRACAO_METADATA_SEGUNDOS = 60.0;
-    private const float TIMEOUT_DOWNLOAD_VIDEO_SEGUNDOS = 300.0;
+    private const float TIMEOUT_DOWNLOAD_VIDEO_SEGUNDOS = 21600.0;
     /**
      * H.264 + AAC primeiro: é o único par que abre no WhatsApp, no iPhone e em qualquer player.
      * Instagram e Facebook separam vídeo e áudio em VP9/AV1, mas oferecem um arquivo único em H.264.
@@ -110,6 +110,10 @@ final class YtDlpClient implements ExtratorVideoInterface, ExtratorAudioInterfac
                 '--no-playlist',
                 '--no-mtime',
                 '--force-overwrites',
+                '--concurrent-fragments',
+                '4',
+                '--socket-timeout',
+                '60',
                 '--write-info-json',
                 '--format',
                 self::FORMATO_VIDEO_PREFERIDO,

@@ -2,7 +2,12 @@ import { addToast } from '@/shared/components/ui/toaster'
 import { Globe } from 'lucide-react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { criarPedidoDownload } from '../api'
+import { consultarPedidoDownload, criarPedidoDownload } from '../api'
+import type { PedidoDownloadResposta } from '../types'
+import {
+  PedidoDownloadExpiradoError,
+  aguardarPedidoDownload,
+} from '../utils/aguardarPedidoDownload'
 import { type PlataformaDetectada, identificarPlataforma } from '../utils/plataformaVideo'
 
 // Itens concluídos saem da fila; nela só ficam os pendentes, o que está baixando e os que falharam
@@ -16,6 +21,7 @@ export interface ItemFilaDownload {
   status: StatusItemFila
   plataforma: PlataformaDetectada
   titulo?: string
+  pedidoId?: string
   erro?: string
   adicionadoEm: number
   iniciadoEm?: number
@@ -243,16 +249,32 @@ export const useFilaDownloadsStore = create<FilaDownloadsState>()(
         }))
 
         try {
-          const resposta = await criarPedidoDownload({
-            url: proximo.url,
-            categoriaId: proximo.categoriaId,
-          })
+          const registrarPedido = (pedidoId: string | undefined) =>
+            set((s) => ({
+              itens: s.itens.map((it) => (it.id === proximo.id ? { ...it, pedidoId } : it)),
+            }))
 
-          const titulo =
-            (resposta as any)?.mediaItem?.metadata?.titulo ||
-            (resposta as any)?.titulo ||
-            resposta.plataformaDescricao ||
-            'Vídeo'
+          const iniciarPedido = async () => {
+            const criado = await criarPedidoDownload({
+              url: proximo.url,
+              categoriaId: proximo.categoriaId,
+            })
+            registrarPedido(criado.id)
+            return criado.id
+          }
+
+          let resposta: PedidoDownloadResposta
+          try {
+            resposta = await aguardarPedidoDownload(
+              consultarPedidoDownload,
+              proximo.pedidoId ?? (await iniciarPedido())
+            )
+          } catch (erro) {
+            if (!(erro instanceof PedidoDownloadExpiradoError) || !proximo.pedidoId) throw erro
+            resposta = await aguardarPedidoDownload(consultarPedidoDownload, await iniciarPedido())
+          }
+
+          const titulo = resposta.titulo || 'Vídeo'
 
           // Concluído sai da fila; o vídeo já aparece na lista de downloads
           set((s) => ({
@@ -283,6 +305,7 @@ export const useFilaDownloadsStore = create<FilaDownloadsState>()(
                 ? {
                     ...it,
                     status: 'erro',
+                    pedidoId: undefined,
                     erro: mensagemErro,
                     finalizadoEm: Date.now(),
                   }

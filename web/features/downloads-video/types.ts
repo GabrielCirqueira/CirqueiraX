@@ -80,12 +80,17 @@ export interface CategoriaOpcao {
   googlePhotosAlbumId?: string | null
 }
 
+export type StatusPedidoDownload = 'na_fila' | 'baixando' | 'concluido' | 'erro'
+
 export interface PedidoDownloadResposta {
+  id: string
   url: string
-  origem: string
-  plataforma: string
-  plataformaDescricao: string
-  status: string
+  status: StatusPedidoDownload
+  erro: string | null
+  titulo: string | null
+  mediaItemUuid: string | null
+  criadoEm: string
+  atualizadoEm: string
 }
 
 export interface CategorizarLoteInput {

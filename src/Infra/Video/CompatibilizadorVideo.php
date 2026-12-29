@@ -15,7 +15,7 @@ final readonly class CompatibilizadorVideo
     private const array PIXEL_COMPATIVEL = ['yuv420p', 'yuvj420p'];
     private const string EXTENSAO_COMPATIVEL = 'mp4';
     private const int TIMEOUT_ANALISE_SEGUNDOS = 30;
-    private const int TIMEOUT_CONVERSAO_SEGUNDOS = 3600;
+    private const int TIMEOUT_CONVERSAO_SEGUNDOS = 14400;
     private const string FILTRO_NORMALIZAR_SAIDA_SDR = 'scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709,format=yuv420p';
 
     public function __construct(

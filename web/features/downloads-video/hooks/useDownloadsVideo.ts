@@ -72,8 +72,8 @@ export function useCriarDownload() {
 
   return useMutation({
     mutationFn: (input: PedidoDownloadInput) => criarPedidoDownload(input),
-    onSuccess: (res) => {
-      addToast({ title: `Download de ${res.plataformaDescricao} iniciado!`, color: 'success' })
+    onSuccess: () => {
+      addToast({ title: 'Download iniciado! Ele continua no servidor.', color: 'success' })
       queryClient.invalidateQueries({ queryKey: ['media-itens'] })
     },
     onError: () => {

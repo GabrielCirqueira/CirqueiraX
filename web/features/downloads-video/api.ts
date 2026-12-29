@@ -32,9 +32,12 @@ export async function detalharMediaItem(uuid: string): Promise<MediaItem> {
 export async function criarPedidoDownload(
   input: PedidoDownloadInput
 ): Promise<PedidoDownloadResposta> {
-  const { data } = await api.post<RespostaApi<PedidoDownloadResposta>>('/api/v1/downloads', input, {
-    timeout: 300_000,
-  })
+  const { data } = await api.post<RespostaApi<PedidoDownloadResposta>>('/api/v1/downloads', input)
+  return data.data
+}
+
+export async function consultarPedidoDownload(id: string): Promise<PedidoDownloadResposta> {
+  const { data } = await api.get<RespostaApi<PedidoDownloadResposta>>(`/api/v1/downloads/${id}`)
   return data.data
 }
 

@@ -6,13 +6,14 @@ A tela **Downloads** (`/downloads`) baixa vídeos do **YouTube, TikTok, Instagra
 
 ## 1. Fluxo do download
 
-O `POST /api/v1/downloads` é **síncrono**: o controller chama `BaixarVideoService::executar` e responde `201` quando o vídeo termina. O axios usa timeout de 300 s nessa rota. Quem dá a sensação de fila é o navegador, que envia um link por vez.
+O `POST /api/v1/downloads` é **assíncrono**: valida a URL, guarda o pedido no cache (`pedido_download.{id}`, 48 h), despacha `BaixarVideoMessage` para a fila `download_video` e responde `202` na hora com `{ id, status, ... }`. O worker `messenger-download-video` roda `BaixarVideoService::executar` sem o limite de 300 s da requisição (yt-dlp com até 6 h; conversão para H.264 com até 4 h) e o navegador acompanha com `GET /api/v1/downloads/{id}` a cada 3 s: `na_fila` → `baixando` → `concluido` (com `titulo` e `mediaItemUuid`) ou `erro` (com a mensagem). Por isso vídeos longos, como uma live de 2h30, não dependem mais de timeout de nginx, PHP-FPM ou axios. A fila do navegador continua baixando um link por vez e guarda o `pedidoId`: se a aba for recarregada, ela retoma o acompanhamento em vez de baixar de novo. Para links do X/Twitter, o yt-dlp baixa 4 fragmentos HLS em paralelo (`--concurrent-fragments 4`) e desiste de conexões paradas por mais de 60 s (`--socket-timeout 60`).
 
 ```
 [ Usuário cola um ou mais links ] ──► Fila no navegador (um por vez)
                     │
                     ▼
-         POST /api/v1/downloads { url, categoriaId? }
+         POST /api/v1/downloads { url, categoriaId? }  → 202 { id }
+         GET  /api/v1/downloads/{id} a cada 3 s até concluir
                     │
     ├─ 1. ValidadorUrlPlataforma valida a URL
     │
@@ -33,7 +34,7 @@ O `POST /api/v1/downloads` é **síncrono**: o controller chama `BaixarVideoServ
     └─ 7. Se veio categoria: classifica e distribui
 ```
 
-`BaixarVideoMessage` e seu handler continuam no código, mas a aplicação não despacha essa mensagem hoje.
+Reiniciar o container (deploy) interrompe o download em andamento; o pedido fica sem concluir e basta mandar o link de novo.
 
 ### Duplicidade
 

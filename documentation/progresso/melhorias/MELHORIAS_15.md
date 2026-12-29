@@ -4,6 +4,19 @@
 
 ---
 
+### ✅ Melhoria 285 — Downloads: Vídeos Longos (2h30) em Segundo Plano
+
+- **Status**: Concluído
+- **Data**: 29 de dezembro de 2026
+- **Pedido**: baixar um vídeo do X/Twitter de 2h30 dava erro de timeout e de tamanho; o sistema tinha que suportar downloads grandes.
+- **Causa**: o `POST /api/v1/downloads` baixava o vídeo dentro da própria requisição, e tudo nela parava em 5 minutos: o yt-dlp (300 s), o PHP-FPM (`max_execution_time` 300), o nginx (300 s) e o axios (300 s). Um vídeo de 2h30 é HLS com milhares de fragmentos e leva bem mais que isso.
+- **Solução**: o pedido virou assíncrono. `POST /api/v1/downloads` responde `202` com um id e despacha para a fila nova `download_video`, com worker próprio (`messenger-download-video`); `GET /api/v1/downloads/{id}` informa `na_fila`, `baixando`, `concluido` ou `erro`. No worker, o yt-dlp pode levar até 6 h e a conversão para H.264 até 4 h, com 4 fragmentos em paralelo e queda de conexão parada em 60 s. O front acompanha a cada 3 s, aguenta queda curta de rede e, se a aba for recarregada, retoma o mesmo pedido sem baixar de novo.
+- **Validação**: serviço do pedido com cache e fila simulados (criar, andamento, erro, 404 para outro usuário e para id inexistente, URL inválida recusada antes de enfileirar); lógica de acompanhamento do front com servidor falso (espera, erro, 404, queda de rede curta e longa, 403). phpstan e `lint:container` limpos; fila e rotas conferidas em `debug:messenger` e `debug:router`.
+- **Não testado**: um download real de 2h30 do X no servidor. Reiniciar o container (deploy) durante um download o interrompe.
+- **Arquivos**: `DownloadController`, `PedidoDownloadService`, `BaixarVideoMessageHandler`, `BaixarVideoMessage`, `YtDlpClient`, `CompatibilizadorVideo`, `messenger.yaml`, `supervisord*.conf`, e `downloads-video` no front (`api.ts`, `types.ts`, `useFilaDownloadsStore.ts`, `utils/aguardarPedidoDownload.ts`).
+
+---
+
 ### ✅ Melhoria 284 — Editor de Mídias: Exportar Vídeos no Download e Exportar Só Uma Mídia
 
 - **Status**: Concluído

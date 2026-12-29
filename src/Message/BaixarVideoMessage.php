@@ -15,6 +15,7 @@ final readonly class BaixarVideoMessage
         public string $url,
         OrigemMedia|string $origem = OrigemMedia::BOT_TELEGRAM,
         public ?string $categoriaId = null,
+        public ?string $pedidoId = null,
     ) {
         $this->origem = is_string($origem) ? (OrigemMedia::tryFrom($origem) ?? OrigemMedia::BOT_TELEGRAM) : $origem;
     }
@@ -37,5 +38,10 @@ final readonly class BaixarVideoMessage
     public function categoriaId(): ?string
     {
         return $this->categoriaId;
+    }
+
+    public function pedidoId(): ?string
+    {
+        return $this->pedidoId;
     }
 }
