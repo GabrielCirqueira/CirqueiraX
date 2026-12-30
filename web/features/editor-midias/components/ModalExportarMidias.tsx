@@ -31,6 +31,7 @@ const ROTULO_ETAPA: Record<string, string> = {
   enviando: 'Enviando',
   na_fila: 'Na fila do servidor',
   renderizando: 'Renderizando',
+  reconectando: 'Sem conexão, tentando de novo...',
   concluido: 'Pronto',
   erro: 'Erro',
 }

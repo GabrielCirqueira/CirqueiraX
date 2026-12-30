@@ -16,6 +16,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { iniciarSessaoVideoDeItemProjeto } from '../api'
 import type { ProgressoExportacaoVideos, ProgressoVideoExportacao, VideoLote } from '../types'
+import { comReconexao, erroDeConexao, esperar } from '../utils/reconexao'
 
 const INTERVALO_CONSULTA_MS = 3000
 const CHAVES_INVALIDADAS = [['central-midias'], ['media-itens'], ['editor-video']]
@@ -23,22 +24,24 @@ const PERCENTUAL_FIM_ENVIO = 40
 const PERCENTUAL_RENDER_PESO = 60
 const INTERVALO_CLIPES_MINUTOS = 0
 
-function esperar(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal.aborted) {
-      reject(new EnvioVideoCanceladoError())
-      return
-    }
-    const timer = window.setTimeout(resolve, ms)
-    signal.addEventListener(
-      'abort',
-      () => {
-        window.clearTimeout(timer)
-        reject(new EnvioVideoCanceladoError())
-      },
-      { once: true }
+async function solicitarExportacaoSegura(
+  sessaoId: string,
+  pedido: Parameters<typeof solicitarExportacaoVideo>[1],
+  signal: AbortSignal,
+  aoReconectar: () => void
+) {
+  try {
+    return await solicitarExportacaoVideo(sessaoId, pedido)
+  } catch (erro) {
+    if (!erroDeConexao(erro)) throw erro
+    const atual = await comReconexao(
+      () => consultarSessaoVideo(sessaoId, signal),
+      signal,
+      aoReconectar
     )
-  })
+    if (atual.status !== 'pronto') return atual
+    return comReconexao(() => solicitarExportacaoVideo(sessaoId, pedido), signal, aoReconectar)
+  }
 }
 
 export function useExportacaoVideos() {
@@ -66,13 +69,20 @@ export function useExportacaoVideos() {
     signal: AbortSignal
   ) {
     atualizarItem(video.id, { etapa: 'enviando', percentual: 0 })
+    const aoReconectar = () => atualizarItem(video.id, { etapa: 'reconectando' })
     const arquivo = video.arquivo
+    const origemServidor = video.origemServidor
     const sessao =
-      !arquivo && video.origemServidor
-        ? await iniciarSessaoVideoDeItemProjeto(
-            video.origemServidor.projetoUuid,
-            video.origemServidor.itemUuid,
-            signal
+      !arquivo && origemServidor
+        ? await comReconexao(
+            () =>
+              iniciarSessaoVideoDeItemProjeto(
+                origemServidor.projetoUuid,
+                origemServidor.itemUuid,
+                signal
+              ),
+            signal,
+            aoReconectar
           )
         : await enviarVideoEmPartes({
             arquivo: arquivo as File,
@@ -85,8 +95,8 @@ export function useExportacaoVideos() {
               }),
           })
     const inteiro = video.inicioSegundos <= 0 && video.fimSegundos >= video.duracaoSegundos
-    let atual = await solicitarExportacaoVideo(sessao.id, {
-      modo: 'unir',
+    const pedido = {
+      modo: 'unir' as const,
       destino,
       projetoUuid: null,
       nomeBase: sugerirNomeBaseVideo(video.nome),
@@ -102,7 +112,8 @@ export function useExportacaoVideos() {
         },
       ],
       ajustes: video.ajustes,
-    })
+    }
+    let atual = await solicitarExportacaoSegura(sessao.id, pedido, signal, aoReconectar)
     while (atual.status !== 'concluido' && atual.status !== 'erro') {
       atualizarItem(video.id, {
         etapa: atual.status === 'renderizando' ? 'renderizando' : 'na_fila',
@@ -112,7 +123,11 @@ export function useExportacaoVideos() {
         ),
       })
       await esperar(INTERVALO_CONSULTA_MS, signal)
-      atual = await consultarSessaoVideo(sessao.id, signal)
+      atual = await comReconexao(
+        () => consultarSessaoVideo(sessao.id, signal),
+        signal,
+        aoReconectar
+      )
     }
     if (atual.status === 'erro')
       throw new Error(atual.erro ?? 'O servidor não conseguiu renderizar.')

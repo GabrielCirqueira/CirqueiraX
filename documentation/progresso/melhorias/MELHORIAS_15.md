@@ -4,6 +4,19 @@
 
 ---
 
+### ✅ Melhoria 287 — Editor de Mídias: Exportar Vídeos Aguenta Queda de Conexão
+
+- **Status**: Concluído
+- **Data**: 30 de dezembro de 2026
+- **Pedido**: ao exportar 8 vídeos para o Google Fotos, todos deram "Sem conexão com o servidor. Tente novamente."
+- **Causa**: nos logs do servidor, as consultas do navegador somem às 08:30:36 e voltam às 08:32:59: a conexão do usuário caiu por cerca de 2,5 minutos. A tela tratava a primeira consulta de andamento sem resposta como falha definitiva do vídeo, e os outros 7 falhavam na hora, porque cada um tentava criar a sessão sem rede. O servidor não teve erro: o vídeo 1 continuou renderizando e foi para a fila normalmente.
+- **Solução**: a exportação de vídeos agora refaz as chamadas que falham por conexão (sem resposta, 502, 503 ou 504), com espera crescente de 2 a 10 s e até 60 tentativas (cerca de 9 minutos), em três pontos: criar a sessão do vídeo, consultar o andamento e pedir a exportação. A etapa aparece como "Sem conexão, tentando de novo..." e volta ao normal quando a rede volta. Se a resposta do pedido de exportação se perder, a tela consulta a sessão antes de pedir de novo: se já estiver na fila, só continua acompanhando, sem pedir duas vezes (o servidor também recusa o segundo pedido). Cancelar interrompe a espera.
+- **Validação**: harness no Chromium com o hook real e a API simulada, 3 vídeos. Com o código antigo e uma queda de 9 s no meio da renderização, os 3 deram "Sem conexão com o servidor. Tente novamente." (o erro do relato). Com a correção, os 3 terminaram concluídos, e a tela mostrou "reconectando" durante a queda. Com a resposta do pedido de exportação perdida, os 3 terminaram e cada sessão recebeu um único pedido. tsc e Biome limpos no editor de mídias.
+- **Não testado**: uma queda real de rede com vídeos reais enviados ao Google Fotos. Uma queda acima de cerca de 9 minutos ainda marca o vídeo com erro (o servidor segue renderizando). Recarregar a página durante a exportação ainda interrompe o acompanhamento.
+- **Arquivos**: `web/features/editor-midias/hooks/useExportacaoVideos.ts`, `utils/reconexao.ts`, `types.ts`, `components/ModalExportarMidias.tsx`.
+
+---
+
 ### ✅ Melhoria 286 — Compressor e Conversor de Vídeos (nova tela e nova permissão)
 
 - **Status**: Concluído

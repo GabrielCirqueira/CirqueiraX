@@ -28,7 +28,13 @@ export interface VideoLote {
   erro: string | null
 }
 
-export type EtapaExportacaoVideo = 'enviando' | 'na_fila' | 'renderizando' | 'concluido' | 'erro'
+export type EtapaExportacaoVideo =
+  | 'enviando'
+  | 'na_fila'
+  | 'renderizando'
+  | 'reconectando'
+  | 'concluido'
+  | 'erro'
 
 export interface ProgressoVideoExportacao {
   id: string
