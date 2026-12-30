@@ -130,6 +130,8 @@ services:
 
     App\Interface\ArmazemEditorVideoInterface: '@App\Infra\EditorVideo\ArmazemSessoesEditorVideoClient'
     App\Interface\ArmazemProjetosVideoInterface: '@App\Infra\EditorVideo\ArmazemProjetosVideoClient'
+    App\Interface\ArmazemConversaoVideoInterface: '@App\Infra\ConversorVideo\ArmazemTarefasConversaoVideoClient'
+    App\Interface\ConversorVideoInterface: '@App\Infra\ConversorVideo\ConversorFfmpegVideoClient'
     App\Interface\RenderizadorVideoInterface: '@App\Infra\EditorVideo\RenderizadorFfmpegVideoClient'
     App\Interface\ArmazenamentoProjetoImagemInterface: '@App\Infra\Storage\ArmazenamentoProjetoImagemClient'
     App\Interface\ArmazenamentoProjetoMidiasInterface: '@App\Infra\Storage\ArmazenamentoProjetoMidiasClient'
@@ -139,6 +141,11 @@ services:
             $projectDir: '%kernel.project_dir%'
 
     App\Infra\EditorVideo\ArmazemSessoesEditorVideoClient:
+        arguments:
+            $mediaStoragePath: '%env(MEDIA_STORAGE_PATH)%'
+            $projectDir: '%kernel.project_dir%'
+
+    App\Infra\ConversorVideo\ArmazemTarefasConversaoVideoClient:
         arguments:
             $mediaStoragePath: '%env(MEDIA_STORAGE_PATH)%'
             $projectDir: '%kernel.project_dir%'

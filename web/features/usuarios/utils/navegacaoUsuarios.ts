@@ -12,6 +12,7 @@ export const HREF_POR_FUNCIONALIDADE: Record<FuncionalidadeSistema, string> = {
   prints: '/prints',
   editor_imagem: '/editor-imagem',
   editor_video: '/editor-video',
+  conversor_video: '/conversor-video',
   extrair_texto: '/extrair-texto',
   pronuncia: '/pronuncia',
   azure_devops: '/azure-devops',

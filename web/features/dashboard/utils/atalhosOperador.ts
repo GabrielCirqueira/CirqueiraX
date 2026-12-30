@@ -3,6 +3,7 @@ import {
   AudioLines,
   BookOpen,
   Camera,
+  Clapperboard,
   DownloadCloud,
   Film,
   Images,
@@ -96,6 +97,14 @@ export const ATALHOS_OPERADOR: AtalhoOperador[] = [
     funcionalidade: 'editor_video',
     icone: Film,
     cor: 'cirqueira.orange.400',
+  },
+  {
+    rota: '/conversor-video',
+    rotulo: 'Compressor de Vídeo',
+    descricao: 'Comprimir e converter vídeos',
+    funcionalidade: 'conversor_video',
+    icone: Clapperboard,
+    cor: 'cirqueira.amber.400',
   },
   {
     rota: '/extrair-texto',

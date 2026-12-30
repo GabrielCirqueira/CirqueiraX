@@ -4,6 +4,18 @@
 
 ---
 
+### ✅ Melhoria 286 — Compressor e Conversor de Vídeos (nova tela e nova permissão)
+
+- **Status**: Concluído
+- **Data**: 29 de dezembro de 2026
+- **Pedido**: uma funcionalidade nova para enviar vídeos muito grandes e comprimir o tamanho em MB, com opções de compressão (sem perder qualidade, máxima compressão e outras), converter para MP4 e outras coisas úteis; em tela própria, com permissão própria e limite de 3 GB.
+- **Solução**: tela `/conversor-video` e API `/api/v1/conversor-video`, protegidas pela permissão nova `conversor_video`. O vídeo sobe em partes de 4 MB (com retentativas), é conferido pelo tipo real do arquivo e por `ffprobe`, e a conversão roda na fila nova `conversor_video` (worker `messenger-conversor-video`), então a página pode ser fechada. Ações: comprimir (4 perfis de qualidade ou tamanho final em MB, em duas passadas), converter (MP4, MKV, WebM, MOV; "Manter original" só reempacota), extrair áudio (MP3, M4A, Opus, WAV, FLAC) e gerar GIF. Também: vários vídeos de uma vez, H.264 ou H.265, resolução, remover áudio, cortar trecho, tone mapping de HDR para SDR e aviso quando o resultado fica maior que o original. Sem tabela nova: o estado fica em `tarefa.json` na pasta da tarefa, e origem e resultado são apagados após 12 horas. O limite de 3 GB vale no navegador e no servidor.
+- **Validação**: com ffmpeg real, em um vídeo de teste de 20 s (1080p, 21 MB): comprimir equilibrado (61%), sem perdas, máxima H.265 em 720p (7%), tamanho alvo de 4 MB (saiu 3,81 MB) e de 3 MB em H.265/MKV (saiu 2,86 MB), remux para MKV e MOV (menos de 1 s), WebM/VP9 em 480p, sem áudio em 360p, corte de 5 s a 12 s, MP3, WAV, Opus e GIF; HDR convertido para H.264 saiu SDR bt709 e em H.265 manteve `smpte2084`/10 bits; as recusas (alvo maior que o original, formato errado, corte inválido, GIF de 2 h, alvo de 1 MB para 2 h com o mínimo de 131 MB informado) funcionaram. phpstan e `lint:container` limpos. Front: tsc e Biome limpos e teste no Chromium com a API simulada (22 verificações: envio em partes, recusa de arquivo não vídeo e de 4 GB, avisos de tamanho alvo, progresso, "60% menor", download autenticado, GIF/áudio, celular sem rolagem horizontal, sem erros na página).
+- **Não testado**: um envio e uma conversão reais de 3 GB no servidor de produção (só vídeos de teste curtos, com ffmpeg real, e a tela com API simulada). O servidor tem pouco disco livre (cerca de 14 GB): um vídeo de 3 GB exige uns 8 GB livres e o envio é recusado com mensagem clara quando falta espaço. Um deploy durante uma conversão a interrompe.
+- **Arquivos**: `src/Controller/ConversorVideo/`, `src/Service/ConversorVideo/`, `src/Domain/ConversorVideo/`, `src/Infra/ConversorVideo/`, `src/DataObject/ConversorVideo/`, `src/Enum/` (ações, formatos, codecs, perfis, resoluções, status), `ProcessarConversaoVideoMessage` e handler, `TarefaConversaoVideoSerializer`, `FuncionalidadeSistema`, `ResolverPermissaoPorRotaService`, `messenger.yaml`, `services.yaml`, `supervisord*.conf`, e `web/features/conversor-video/` com Sidebar, rota, atalho do dashboard e `funcionalidadesSistema.ts`. Documentação em [CONVERSOR_VIDEO.md](../../funcionalidades/CONVERSOR_VIDEO.md).
+
+---
+
 ### ✅ Melhoria 285 — Downloads: Vídeos Longos (2h30) em Segundo Plano
 
 - **Status**: Concluído

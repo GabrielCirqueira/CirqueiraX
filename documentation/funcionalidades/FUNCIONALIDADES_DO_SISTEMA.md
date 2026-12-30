@@ -180,6 +180,18 @@ Você escolhe entre 8 cores e 3 espessuras, e o editor lembra suas preferências
 
 > O original nunca é alterado. Ao salvar, o sistema cria uma **nova mídia**, que mantém a origem e a data da imagem original.
 
+### Compressor e Conversor de Vídeos
+
+Envie vídeos de até 3 GB e deixe-os menores sem perder a imagem que importa, ou troque de formato.
+
+- **Comprimir:** escolha a qualidade (**Sem perder qualidade**, **Alta**, **Equilibrada**, **Máxima compressão**) ou informe o **tamanho final em MB** (atalhos para WhatsApp, e-mail, Discord e Telegram). O sistema avisa antes se o tamanho pedido for pequeno demais para o vídeo.
+- **Converter:** MP4, MKV, WebM ou MOV. Escolhendo "Manter original", o vídeo só troca de embalagem e sai em segundos, sem perda.
+- **Extrair áudio:** MP3, M4A, Opus, WAV ou FLAC.
+- **Virar GIF:** de um trecho de até 2 minutos.
+- Vários vídeos de uma vez, corte de trecho, troca de resolução e remoção do áudio. O trabalho roda no servidor: pode fechar a página e voltar depois. Os arquivos ficam 12 horas para baixar.
+
+Precisa da permissão **Compressor e Conversor de Vídeo**. Detalhes em [CONVERSOR_VIDEO.md](CONVERSOR_VIDEO.md).
+
 ### Extrair Texto
 
 Cole uma imagem com Ctrl+V e o texto dela é lido na hora, já indo para a área de transferência. Funciona só no navegador, em português e inglês, sem salvar nada. Detalhes em [EXTRAIR_TEXTO.md](EXTRAIR_TEXTO.md).

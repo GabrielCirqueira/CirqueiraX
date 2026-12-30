@@ -90,6 +90,10 @@ const router = createBrowserRouter(
               lazy={() => lazyWithRetry(() => import('@/features/editor-video/EditorVideo'))}
             />
             <Route
+              path="conversor-video"
+              lazy={() => lazyWithRetry(() => import('@/features/conversor-video/ConversorVideo'))}
+            />
+            <Route
               path="extrair-texto"
               lazy={() => lazyWithRetry(() => import('@/features/extrair-texto/ExtrairTexto'))}
             />

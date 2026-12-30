@@ -9,7 +9,7 @@ O rebaixar individual continua síncrono: roda dentro da requisição e, depois,
 ## 1. Infraestrutura
 
 - **Transporte:** Doctrine, na tabela `messenger_messages`.
-- **Filas:** `async`, `livro_audio`, `spotify_importacao`, `transcricao`, `youtube_coleta`, `youtube_identificacao`, `youtube_importacao`, `transferencia_playlist`, `editor_video`, `download_video` e `failed`.
+- **Filas:** `async`, `livro_audio`, `spotify_importacao`, `transcricao`, `youtube_coleta`, `youtube_identificacao`, `youtube_importacao`, `transferencia_playlist`, `editor_video`, `download_video`, `conversor_video` e `failed`.
 - **Novas tentativas:** `max_retries: 3`, `multiplier: 2`.
 - **Roteamento** (`config/packages/messenger.yaml`): livros em áudio → `livro_audio`; importação do Spotify → `spotify_importacao`; transcrição → `transcricao`; YouTube Music → `youtube_coleta`, `youtube_identificacao`, `youtube_importacao`; transferência de playlists → `transferencia_playlist`; edição de vídeo → `editor_video`; o resto (`'App\Message\*'`) → `async`.
 
@@ -28,6 +28,7 @@ O rebaixar individual continua síncrono: roda dentro da requisição e, depois,
 | `messenger-transferencia-playlist` | `messenger:consume transferencia_playlist` (256M) | 1 |
 | `messenger-editor-video` | `messenger:consume editor_video` (256M) | 1 |
 | `messenger-download-video` | `messenger:consume download_video` (256M) | 1 |
+| `messenger-conversor-video` | `messenger:consume conversor_video` (256M) | 1 |
 
 Em produção, comandos de console rodam como `www-data` (`docker exec -u www-data …`); como root, o cache fica sem permissão e o scheduler para.
 
@@ -87,6 +88,7 @@ ClassificarMediaItemService ◄─┘
 | `ExecutarTransferenciaPlaylistMessage` | Confirmação da prévia, fila `transferencia_playlist` | Cria a playlist e adiciona as faixas no destino |
 | `SincronizarVinculoPlaylistMessage` | Sincronizar vínculo, fila `transferencia_playlist` | Leva as faixas novas de uma playlist vinculada para a outra |
 | `RebaixarMediaItemMessage` | Rebaixar em lote | Baixa de novo um vídeo |
+| `ProcessarConversaoVideoMessage` | `POST /api/v1/conversor-video/tarefas/{id}/converter`, fila `conversor_video` (1 worker) | Comprime, converte, extrai áudio ou gera GIF com ffmpeg, gravando o progresso no arquivo da tarefa. Detalhes em [CONVERSOR_VIDEO.md](../funcionalidades/CONVERSOR_VIDEO.md) |
 | `LimparVideosAntigosMessage` | Scheduler | Remove vídeos com mais de 7 dias |
 | `AtualizarYtDlpMessage` | Scheduler | Atualiza o yt-dlp e o curl_cffi em `/opt/yt-dlp` (1x por dia) |
 | `ExpirarAudiosAntigosMessage` | Scheduler | Expira MP3 e encerra áudios presos |

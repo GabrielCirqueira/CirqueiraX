@@ -99,6 +99,15 @@ framework:
                     redeliver_timeout: 28800
                 retry_strategy:
                     max_retries: 0
+            conversor_video:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    queue_name: conversor_video
+                    use_notify: true
+                    check_delayed_interval: 60000
+                    redeliver_timeout: 86400
+                retry_strategy:
+                    max_retries: 0
             failed: 'doctrine://default?queue_name=failed'
 
         default_bus: messenger.bus.default
@@ -122,6 +131,7 @@ framework:
             'App\Message\ProcessarEdicaoVideoMessage': editor_video
             'App\Message\GerarPreviaCorVideoMessage': editor_video_previa
             'App\Message\BaixarVideoMessage': download_video
+            'App\Message\ProcessarConversaoVideoMessage': conversor_video
             'App\Message\*': async
 
 

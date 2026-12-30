@@ -29,6 +29,7 @@ final class ResolverPermissaoPorRotaService
         ['prefixo' => '/api/v1/prints', 'funcionalidades' => [FuncionalidadeSistema::Prints]],
         ['prefixo' => '/api/v1/editor-imagem', 'funcionalidades' => [FuncionalidadeSistema::EditorImagem]],
         ['prefixo' => '/api/v1/editor-video', 'funcionalidades' => [FuncionalidadeSistema::EditorVideo]],
+        ['prefixo' => '/api/v1/conversor-video', 'funcionalidades' => [FuncionalidadeSistema::ConversorVideo]],
         ['prefixo' => '/api/v1/extrair-texto', 'funcionalidades' => [FuncionalidadeSistema::ExtrairTexto]],
         ['prefixo' => '/api/v1/upload-manual', 'funcionalidades' => [FuncionalidadeSistema::UploadManual]],
         ['prefixo' => '/api/v1/google-fotos', 'funcionalidades' => [FuncionalidadeSistema::GoogleFotos]],

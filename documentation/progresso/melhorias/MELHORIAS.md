@@ -280,6 +280,7 @@
 | M253 | Letra na Barra: Ctrl + Clique, Avançar a Música e Fila de Reprodução | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-253--letra-na-barra-ctrl--clique-avançar-a-música-e-fila-de-reprodução) |
 | M254 | Letra na Barra: Controle de Volume | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-254--letra-na-barra-controle-de-volume) |
 | M255 | Letra na Barra: Escolher na Fila sem Ouvir as Músicas do Meio | ✅ Concluído | 08/12/2026 | [ver](MELHORIAS_13.md#melhoria-255--letra-na-barra-escolher-na-fila-sem-ouvir-as-músicas-do-meio) |
+| M286 | Compressor e Conversor de Vídeos (nova tela e nova permissão) | ✅ Concluído | 29/12/2026 | [ver](MELHORIAS_15.md#melhoria-286--compressor-e-conversor-de-vídeos-nova-tela-e-nova-permissão) |
 | M285 | Downloads: Vídeos Longos (2h30) em Segundo Plano | ✅ Concluído | 29/12/2026 | [ver](MELHORIAS_15.md#melhoria-285--downloads-vídeos-longos-2h30-em-segundo-plano) |
 | M284 | Editor de Mídias: Exportar Vídeos no Download e Exportar Só Uma Mídia | ✅ Concluído | 21/12/2026 | [ver](MELHORIAS_15.md#melhoria-284--editor-de-mídias-exportar-vídeos-no-download-e-exportar-só-uma-mídia) |
 | M283 | Lyrix: YouTube no Chromium Continuava Sem Letra | ✅ Concluído | 21/12/2026 | [ver](MELHORIAS_15.md#melhoria-283--lyrix-youtube-no-chromium-continuava-sem-letra) |

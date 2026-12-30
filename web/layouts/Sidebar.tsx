@@ -10,6 +10,7 @@ import { Box, Center, Flex, HStack, IconButton, Text, VStack } from '@chakra-ui/
 import {
   AudioLines,
   BookOpen,
+  Clapperboard,
   Code2,
   DownloadCloud,
   House,
@@ -49,6 +50,12 @@ const navItems = [
     label: 'Editor de mídias',
     icon: WandSparkles,
     cor: 'cirqueira.rose.300',
+  },
+  {
+    href: '/conversor-video',
+    label: 'Compressor de Vídeo',
+    icon: Clapperboard,
+    cor: 'cirqueira.orange.400',
   },
   { href: '/extrair-texto', label: 'Extrair Texto', icon: ScanText, cor: 'cirqueira.purple.400' },
   { href: '/pronuncia', label: 'Inglês & Pronúncia', icon: Languages, cor: 'cirqueira.cyan.400' },

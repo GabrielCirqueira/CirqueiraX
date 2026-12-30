@@ -26,6 +26,8 @@ Administrador ignora a lista JSON: o backend e o frontend tratam como acesso tot
 | `transcricoes` | `/transcricoes` |
 | `prints` | `/prints` |
 | `editor_imagem` | `/editor-imagem` |
+| `editor_video` | `/editor-video` |
+| `conversor_video` | `/conversor-video` |
 | `extrair_texto` | `/extrair-texto` |
 | `pronuncia` | `/pronuncia` (correções e dicionário exigem `ROLE_ADMIN`) |
 | `azure_devops` | `/azure-devops` |
